@@ -3090,7 +3090,10 @@ class GatewayApplication:
         bundle = session.context_bundle
         if bundle["contract"] == USER_DATA_CONTEXT_LAYOUT_CONTRACT:
             projected = apply_user_data_layout(messages, bundle["stable_message"], bundle["dynamic_message"])
-            if (session.route.upstream_model == "deepseek-v4-pro" or session.claude_cache_compat):
+            # Official Google compatibility merges SYSTEM frames at the front.
+            # Project only authenticated host data; preserve genuine system roles.
+            if (session.route.upstream_model == "deepseek-v4-pro" or session.claude_cache_compat
+                    or is_google_chat_route(session.route)):
                 projected = project_historical_host_data(projected)
             return projected
         boundary = (len(messages) if bundle["contract"] == TAIL_CONTEXT_LAYOUT_CONTRACT
@@ -3493,7 +3496,8 @@ class GatewayApplication:
                 if self.config.context_layout == "tail-context-v2":
                     context_layout = {"contract": TAIL_CONTEXT_LAYOUT_CONTRACT,
                                       "insertion_rule": "after-client-messages"}
-                    if ((selected_route.upstream_model == "deepseek-v4-pro" or self.config.uses_claude_user_data_layout(selected_route))
+                    if ((selected_route.upstream_model == "deepseek-v4-pro" or self.config.uses_claude_user_data_layout(selected_route)
+                             or is_google_chat_route(selected_route))
                             and input_origin == "human_message"
                             and any(m.get("role") == "user" for m in messages)
                             and isinstance(wake.get("context_layout_capabilities"), list)

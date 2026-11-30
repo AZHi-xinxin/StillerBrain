@@ -135,7 +135,7 @@ async def probe(mode):
             stale = await call('revise_tool_guidance', {'card_id': card['card_id'], 'expected_card_version': 1,
                 'scenario_tags': ['这个旧版本不得覆盖新版本']})
             assert 'tool_card_version_conflict' in stale['reason_codes'] and snapshot() == before
-            for bad in (['密码轮换为 SYNTHETIC_TAG_SECRET_987'], ['到家\n开灯'], ['\x00'], ['\x85'], [''],
+            for bad in (['stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'], ['到家\n开灯'], ['\x00'], ['\x85'], [''],
                         ['相同', '相同'], ['字' * 129]):
                 for name, args in (
                     ('remember_tool_guidance', {'tool_name': 'BadSynthetic', 'purpose': '合成负控。'}),
@@ -143,7 +143,7 @@ async def probe(mode):
                     before = snapshot()
                     result = await call(name, {**args, 'scenario_tags': bad})
                     assert result['decision'] == 'reject' and snapshot() == before
-                    assert 'SYNTHETIC_TAG_SECRET_987' not in json.dumps(result)
+                    assert 'stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' not in json.dumps(result)
             before = snapshot()
             machine_key = await call('remember_tool_guidance', {'tool_name': 'BadMachineKey',
                 'purpose': '合成负控。', 'operation_key': '回家了', 'scenario_tags': tags})

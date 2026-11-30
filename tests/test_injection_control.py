@@ -161,7 +161,7 @@ class InjectionControlTests(unittest.TestCase):
             store.emergency_off(
             owner_id="owner-a",
             model_id="model-a",
-            reason="token=abcdefghijklmnopqrstuvwxyz123456",
+            reason="stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             wake_id="wake-1",
             wake_seq=1,
             expected_row_version=0,

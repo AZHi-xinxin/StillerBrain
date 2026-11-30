@@ -334,19 +334,18 @@ class DailyMemoryServiceTests(unittest.TestCase):
         self.assertEqual(self.counts(), (0, 0, 0))
 
     def test_original_keyword_assignment_context_and_encoded_secret_are_checked_before_write(self):
-        # Splitting the first example would turn the first keyword into a safe
-        # variable reference, and detach the actual value into another label.
-        examples = ('密码："$DEMO_PASSWORD"，实际值为 SYNTHETIC_VALUE',
-                    '["ordinary","token\\uff1aSYNTHETIC_VALUE"]')
+        # ST internal capabilities remain isolated in both raw and decoded keywords.
+        examples = ('stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', '["ordinary","stexec_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]')
         with patch.object(self.daily, "_configured_protected", wraps=self.daily._configured_protected) as gate:
             for keywords in examples:
                 result = self.daily.remember(content="Safe synthetic body", keywords=keywords)
                 self.assertEqual(result["reason_codes"], ["credential_or_secret_detected"])
                 self.assertEqual(gate.call_args.args[0]["keywords"], keywords)
-                self.assertNotIn("SYNTHETIC_VALUE", json.dumps(result))
+                self.assertNotIn("stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", json.dumps(result))
+                self.assertNotIn("stexec_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", json.dumps(result))
             for field in ("kind", "emotion"):
                 result = self.daily.remember(content="Safe synthetic body",
-                                             **{field: "token: SYNTHETIC_VALUE"})
+                                             **{field: "stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})
                 self.assertEqual(result["reason_codes"], ["credential_or_secret_detected"])
         self.assertEqual(self.counts(), (0, 0, 0))
 

@@ -342,5 +342,5 @@ def usage_guide() -> dict[str, Any]:
         },
         "advanced": "summary/manual/review供编辑/复核；view='recall'只读查询入口。view='manual'+module说明；view='review'分页page=0，续页expected_material_hash；全部页齐才形成展示证明。核心提交、后来复核、再后来激活的真实唤醒流程；普通记忆专用修订和整合直接保存；旧候选按已读hash处理。",
         "transport": "使用 ST 无需 Shell 或 workspace，无需从文件提取工具结果。execution_ref由网关提供；直连需人类独立授权direct上下文，有效 scope 内用remember_memory。",
-        "privacy": "不存令牌/密码；授权不回显；帮助不含私人记忆。",
+        "privacy": "记忆内容由作者决定；内部授权不回显；帮助不含私人记忆。",
     }

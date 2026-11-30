@@ -258,20 +258,26 @@ async def probe(mode):
             await rejected('remember_memory', {**base, 'keywords': twice}, 'invalid_keywords')
 
         elif mode == 'credentials':
-            values = ('token：SYNTHETIC_PRIVATE_VALUE_747',
-                      '密码轮换：SYNTHETIC_OLD_747 → SYNTHETIC_NEW_747',
-                      '密码："$DEMO_PASSWORD"，实际值为 SYNTHETIC_PRIVATE_VALUE_747',
-                      '["普通标签","token\\uff1aSYNTHETIC_PRIVATE_VALUE_747"]')
+            values = ('stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'stexec_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+                      'orb_atlas_' + 'c' * 43,
+                      '["普通标签","' + 'stgrant_' + '\\u0061' * 43 + '"]')
             for value in values:
                 result = await rejected('remember_memory', {**base, 'keywords': value}, 'credential_or_secret_detected')
                 assert 'SYNTHETIC_PRIVATE_VALUE_747' not in json.dumps(result)
                 assert 'SYNTHETIC_OLD_747' not in json.dumps(result)
+                assert all(secret not in json.dumps(result) for secret in
+                           ('stgrant_' + 'a' * 43, 'stexec_' + 'b' * 43, 'orb_atlas_' + 'c' * 43))
             stored = await save('learning_memory', ['普通'])
             result = await rejected('revise_memory', {'target_ref': stored['ref'],
                 'changes': {'keywords': values[-1]}}, 'credential_or_secret_detected')
             assert 'SYNTHETIC_PRIVATE_VALUE_747' not in json.dumps(result)
-            for value in ('token用量2100', '["token预算3000","普通标签"]'):
-                await save('learning_memory', value)
+            for value in ('token用量2100', '["token预算3000","普通标签"]',
+                          '密码轮换：DEMO_OLD → DEMO_NEW', 'Bearer SYNTHETIC_ONLY_747'):
+                saved = await save('learning_memory', value)
+                assert current_keywords('learning_memory', saved)
+            authored = '["普通标签","token\\uff1aSYNTHETIC_VALUE"]'
+            saved = await save('learning_memory', authored)
+            assert current_keywords('learning_memory', saved) == ['普通标签', 'token：SYNTHETIC_VALUE']
 
         elif mode == 'priority':
             for ref in ('invented', None, '', 1):

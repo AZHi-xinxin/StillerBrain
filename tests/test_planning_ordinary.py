@@ -146,7 +146,7 @@ class OrdinaryPlanningTests(unittest.TestCase):
             ({"idempotency_key": ""}, "invalid_idempotency_key"),
             ({"content": "  "}, "invalid_original_text"),
             ({"content": " " + "x" * 1000000}, "original_text_too_long"),
-            ({"content": "password: synthetic-not-a-real-credential"}, "credential_content_rejected"),
+            ({"content": "stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "credential_content_rejected"),
             ({"kind": "unknown"}, "invalid_plan_kind"),
             ({"track": "unknown"}, "invalid_plan_track"),
             ({"start_at": "2026-09-08", "due_at": "2026-09-07"}, "due_before_start"),

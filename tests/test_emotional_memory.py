@@ -279,7 +279,7 @@ class EmotionalMemoryTests(unittest.TestCase):
         with self.assertRaisesRegex(EmotionalMemoryError, "credential_or_secret_detected"):
             self.remember(
                 "危险内容",
-                original_text="我记住了 token: abcdefghijklmnopqrstuvwxyz。",
+                original_text="我记住了 stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa。",
             )
         self.assertEqual(before, self.version())
         self.assertEqual(
@@ -837,7 +837,7 @@ class EmotionalMemoryTests(unittest.TestCase):
         for text, error in ((None, "display_text_required"), (False, "display_text_required"),
                             (42, "display_text_required"), ({}, "display_text_required"),
                             ("", "display_text_required"), ("字" * 151, "display_text_too_long"),
-                            ("token=synthetic-pin-guard-only", "credential_or_secret_detected")):
+                            ("stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "credential_or_secret_detected")):
             with self.subTest(error=error, value_type=type(text).__name__), self.assertRaisesRegex(EmotionalMemoryError, error):
                 self.store.manage_pin(**{**args, "display_text": text})
             self.assertEqual(before, self.version())

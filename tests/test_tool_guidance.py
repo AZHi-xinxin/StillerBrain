@@ -171,7 +171,7 @@ class ToolGuidanceStoreTests(unittest.TestCase):
     def test_secret_and_raw_payload_rejected_before_any_content_or_audit_write(self) -> None:
         before = self.table_counts()
         secret_fields = action_card(
-            call_notes="Authorization: Bearer abcdefghijklmnopqrstuvwxyz"
+            call_notes="stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         )
         secret_reason = str(secret_fields.pop("reason"))
         with self.assertRaisesRegex(ToolGuidanceError, "credential_or_secret_detected"):

@@ -12,7 +12,7 @@ import re
 from dataclasses import dataclass
 from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
-from runtime.credential_guard import contains_credential_or_secret
+from runtime.credential_guard import contains_credential_or_secret, contains_credential_shaped_url_text
 
 MAX_SOURCE = 4 * 1024 * 1024
 MAX_RECORDS = 1000
@@ -76,7 +76,7 @@ def endpoint(value: str, *, source: bool = False, trusted_private_http: bool = F
         raise MigrationError("endpoint_query_not_allowed")
     if source and any(re.search(r"(^|_)(key|token|secret|password|signature|authorization|cookie)($|_)", key.casefold()) or key.casefold() in {"apikey", "api-key", "access-token", "auth"} for key, _ in parse_qsl(parsed.query)):
         raise MigrationError("credential_in_url")
-    if contains_credential_or_secret(value):
+    if contains_credential_shaped_url_text(value):
         raise MigrationError("credential_in_url")
     return urlunsplit((parsed.scheme, parsed.netloc, parsed.path or "/", parsed.query, ""))
 

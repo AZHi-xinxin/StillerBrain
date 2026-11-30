@@ -638,7 +638,7 @@ class ModuleOneOnboardingTests(unittest.TestCase):
             "请保存到学习脑，作为以后可用的方法。": "explicit_store_request",
             "这个连续类推的方法可以记一下吗？": "explicit_store_request",
             "帮我记下来，之后再继续讨论。": "explicit_store_request",
-            "API key=super-secret-value-1234567890": "credential_or_secret_detected",
+            "stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "credential_or_secret_detected",
             "我想自杀，今晚不想活了。": "acute_self_harm_signal",
         }
         for text, reason in rejected.items():
@@ -728,7 +728,7 @@ class ModuleOneOnboardingTests(unittest.TestCase):
                 "explicit_no_store",
             ),
             (
-                "答案揭晓：API key=super-secret-value-1234567890",
+                "答案揭晓：stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 prior,
                 True,
                 "credential_or_secret_detected",

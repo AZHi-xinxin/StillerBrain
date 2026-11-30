@@ -191,16 +191,16 @@ class AIDirectedAuthoringTests(unittest.TestCase):
         for change in ("source", "target"):
             fields = minimal()
             if change == "source":
-                fields["draft_fields"]["/original_text"] += " token: very-secret-value"
+                fields["draft_fields"]["/original_text"] += " stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
             else:
-                fields["rewrite_targets"][0]["target_surface_form"] = "token:secret-value"
+                fields["rewrite_targets"][0]["target_surface_form"] = "stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
             before = self.snapshot()
             result = self.preview(fields)
             self.assertEqual("reject", result["decision"])
             self.assertEqual(before, self.snapshot())
         preview = self.preview()
         before = self.snapshot()
-        final = {**preview["suggested_fields"], "/summary": "token: very-secret-value"}
+        final = {**preview["suggested_fields"], "/summary": "stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
         self.assertEqual("reject", self.confirm(preview, final_fields=final)["decision"])
         self.assertEqual(before, self.snapshot())
         fields = minimal()

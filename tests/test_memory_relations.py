@@ -206,7 +206,7 @@ class MemoryRelationTests(unittest.TestCase):
             with self.assertRaises(MemoryRelationError): self.read(limit=value)
 
     def test_plain_credentials_cannot_be_custom_labels(self):
-        for value in ("Bearer synthetic-long-secret-value", "orb_atlas_" + "A" * 43, "password: synthetic-secret"):
+        for value in ("stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "orb_atlas_" + "A" * 43, "stexec_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"):
             with self.assertRaisesRegex(MemoryRelationError, "credential_or_secret_detected"):
                 self.attach(type="custom", label=value)
 

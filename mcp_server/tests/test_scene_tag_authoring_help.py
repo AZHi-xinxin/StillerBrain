@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import ast
+import asyncio
+import hashlib
 from contextlib import ExitStack
 import json
 import os
@@ -19,6 +21,7 @@ from runtime.self_governance import LEARNING_EPISODE_BOUNDARY_SIGNAL, SelfGovern
 
 
 SPOKEN_PHRASES = ("设个闹钟", "提醒我", "回家了", "还记得")
+ORDINARY_CONTENT_PRIVACY = "记忆内容由作者决定；内部授权不回显；帮助不含私人记忆。"
 
 
 class SceneTagAuthoringHelpTests(unittest.TestCase):
@@ -60,6 +63,8 @@ class SceneTagAuthoringHelpTests(unittest.TestCase):
         self.assertIsInstance(fn.body[0], ast.Return)
         literal = ast.literal_eval(fn.body[0].value)
         self.assertEqual(usage_guide(), literal)
+        self.assertEqual(ORDINARY_CONTENT_PRIVACY, literal["privacy"])
+        self.assertNotIn("不存令牌/密码", json.dumps(literal, ensure_ascii=False))
         self.assertLessEqual(len(json.dumps(literal, ensure_ascii=False, separators=(",", ":"))), 3700)
         self.assertEqual(simple_usage_guide()["wording_guide"]["wording"], literal["wording_guide"]["wording"])
 
@@ -194,6 +199,17 @@ def catalog_probe():
         # Detailed maps remain available on demand, not a required parameter
         # planning checklist in every advertised remember_memory description.
         simple = os.environ['STBRAIN_ACCESS_PROFILE'] == 'simple-memory-v1'
+        before = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in databases}
+        blocks, actual_help = asyncio.run(server.mcp.call_tool("stbrain_help", {}))
+        assert json.loads(blocks[0].text) == actual_help, "help_text_and_structured_output_differ"
+        assert actual_help["state_changed"] is False
+        assert "不存令牌/密码" not in json.dumps(actual_help, ensure_ascii=False)
+        if not simple:
+            assert actual_help["privacy"] == ORDINARY_CONTENT_PRIVACY, "ordinary_content_privacy_missing"
+        else:
+            assert "privacy" not in actual_help, "unrelated_simple_help_changed"
+        assert {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in databases} == before, \
+            "reading_static_help_changed_database"
         guide = (simple_usage_guide() if simple else usage_guide())["wording_guide"]
         examples = json.dumps(guide, ensure_ascii=False)
         for phrase in ("奶奶家", "小王", "下雨", "Tasker", "想念", "零食",

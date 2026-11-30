@@ -88,7 +88,7 @@ class WorkMemoryServiceTests(unittest.TestCase):
         with self.ordinary():
             first = self.service.remember("synthetic", "test")
         with closing(sqlite3.connect(self.database)) as db:
-            db.execute("UPDATE work_memory_versions SET content='password=synthetic-secret'")
+            db.execute("UPDATE work_memory_versions SET content='stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'")
             db.commit()
         with self.ordinary():
             self.assert_reject(self.service.revise(first["target_ref"], lifecycle="retired"), "credential_or_secret_detected")

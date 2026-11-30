@@ -340,7 +340,7 @@ async def probe(mode):
                                  ('correctness_assessment', ''), ('correctness_assessment', 'x' * 2001),
                                  ('diff', 123), ('diff', 'x' * 2001), ('calm_check', 'not an object')):
                 await reject(TOOLS[0], {**args_by_name[TOOLS[0]], field: value})
-            await reject(TOOLS[0], {**args_by_name[TOOLS[0]], 'diff': 'token：SYNTHETIC_SECRET_749203'})
+            await reject(TOOLS[0], {**args_by_name[TOOLS[0]], 'diff': 'stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'})
             # Required content, classification and idempotency are not relaxed.
             for name, field in ((TOOLS[0], 'change_class'), (TOOLS[0], 'action'),
                                 (TOOLS[1], 'reason'), (TOOLS[2], 'idempotency_key')):

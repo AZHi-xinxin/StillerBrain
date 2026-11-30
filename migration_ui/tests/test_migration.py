@@ -99,8 +99,12 @@ class CoreTests(unittest.TestCase):
         with self.assertRaises(MigrationError): write_projection(chunk,'b'*64,{'category':'tool_guidance','tool_name':'invented','purpose':'x'})
         with self.assertRaises(MigrationError): write_projection(Chunk('a'*64,0,0,'Tool '+ 'x'*800),'b'*64,{'category':'tool_guidance','tool_name':'Tool','purpose':'x'})
 
-    def test_credentials_are_rejected_not_rewritten(self):
-        with self.assertRaises(MigrationError): no_secrets('Bearer ' + 's'*32)
+    def test_ordinary_text_allowed_internal_and_configured_credentials_isolated(self):
+        authored = {'content': 'Bearer ' + 's'*32, 'summary': '密码由作者决定记录。'}
+        before = json.dumps(authored, ensure_ascii=False, sort_keys=True)
+        no_secrets(authored)
+        self.assertEqual(before, json.dumps(authored, ensure_ascii=False, sort_keys=True))
+        with self.assertRaises(MigrationError): no_secrets('stgrant_' + 'a'*43)
         with self.assertRaises(MigrationError): no_secrets('content sensitiveExactValue end', ('sensitiveExactValue',))
         no_secrets('The key is stored in env STBRAIN_MCP_TOKEN.')
 

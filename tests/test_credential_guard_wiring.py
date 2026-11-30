@@ -20,12 +20,12 @@ class CredentialGuardWiringTests(unittest.TestCase):
         yield "self_revision_compatibility", self_revision.contains_credential_or_secret
         yield "tool_guidance", lambda v: tool_guidance._forbidden_content(v) == "credential_or_secret_detected"
 
-    def test_all_component_gates_reject_same_synthetic_cases(self):
+    def test_all_component_gates_allow_ordinary_authored_cases(self):
         for name, gate in self.gates():
             for value in ("站点密码轮换：DEMO_OLD → DEMO_NEW", "token：DEMO_VALUE",
                           "密钥变更：DEMO_VALUE", {"record": {"password": "DEMO_VALUE"}}):
                 with self.subTest(component=name, shape=type(value).__name__):
-                    self.assertTrue(gate(value))
+                    self.assertFalse(gate(value))
 
     def test_all_component_gates_preserve_harmless_content(self):
         values = (
@@ -42,7 +42,7 @@ class CredentialGuardWiringTests(unittest.TestCase):
         original = "本轮用量 token: 1200"
         self.assertEqual(injection_control._required_text("reason", original, 500), original)
         with self.assertRaisesRegex(injection_control.InjectionControlError, "credential_or_secret_detected"):
-            injection_control._required_text("reason", "token：DEMO_VALUE", 500)
+            injection_control._required_text("reason", "stgrant_" + "a" * 43, 500)
 
     def test_no_component_retains_private_pattern_copies(self):
         root = Path(self_revision.__file__).parent

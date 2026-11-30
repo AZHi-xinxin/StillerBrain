@@ -204,7 +204,7 @@ class FullOrdinaryRevisionTests(unittest.TestCase):
         for module, changes in (
             ('emotional_memory', {'importance':101}), ('emotional_memory', {'primary_emotion':'made-up'}),
             ('learning_memory', {'confidence':True}), ('planning_memory', {'parent_ref':'bad'}),
-            ('emotional_memory', {'original_text':'api_key=sk-' + 'x'*40}),
+            ('emotional_memory', {'original_text':'stgrant_' + 'x'*43}),
         ):
             self.assertFalse(self.revise(module, changes)['revised'])
         self.assertEqual(before, self.snapshot())

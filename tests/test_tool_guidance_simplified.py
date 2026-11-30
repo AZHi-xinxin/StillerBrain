@@ -247,7 +247,7 @@ class SimplifiedToolGuidanceTests(unittest.TestCase):
         card = self.create()["card"]
         before = self.counts()
         with self.assertRaisesRegex(ToolGuidanceError, "credential_or_secret_detected"):
-            self.revise(card, reminder="Authorization: Bearer synthetic-secret-credential-value")
+            self.revise(card, reminder="stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
         self.assertEqual(before, self.counts())
 
     def test_directory_original_detail_and_missing_lookup_guidance(self):

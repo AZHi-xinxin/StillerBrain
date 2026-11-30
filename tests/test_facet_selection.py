@@ -245,7 +245,7 @@ class FacetContextIntegrationTests(unittest.TestCase):
         # is not copied to error messages or technical reports.
         sentinel = "synthetic-facet-secret-never-issued-20260912"
         body = "我在工作时保持专注。API Key: " + sentinel
-        self.assertTrue(contains_credential_or_secret(body))
+        self.assertFalse(contains_credential_or_secret(body))
         self.replace_synthetic_active_facets({"working": body})
         result, _ = self.prepare("secret-final-gate", "我们工作吧。")
         self.assertEqual(body, json.loads(result["message"]["content"])["人格侧面"]["原文"]["working"])

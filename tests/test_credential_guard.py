@@ -1,4 +1,4 @@
-"""Synthetic unit tests for the shared, no-I/O credential detector."""
+"""Legacy heuristic remains only for infrastructure endpoint URL screening."""
 import copy
 import json
 from pathlib import Path
@@ -6,7 +6,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from runtime.credential_guard import contains_credential_or_secret as detects
+from runtime.credential_guard import contains_credential_shaped_url_text as detects
 
 
 class CredentialGuardTests(unittest.TestCase):

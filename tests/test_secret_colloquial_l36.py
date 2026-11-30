@@ -1,4 +1,4 @@
-"""L36: synthetic-only colloquial credential assignment regressions.
+"""L103: ordinary authored credential-shaped text is allowed unchanged.
 
 No live credentials, stores, network or running services are used. Integration
 cases invoke the existing daily facade and real stores behind a synthetic host.
@@ -35,9 +35,9 @@ class ColloquialCredentialTests(unittest.TestCase):
             "密码我设成了：\n{value}",
         )):
             with self.subTest(case=index):
-                self.assertTrue(detects(template.format(value=_VALUE)))
+                self.assertFalse(detects(template.format(value=_VALUE)))
 
-    def test_values_remain_protected_inside_nested_fields_and_json(self):
+    def test_authored_values_allowed_inside_nested_fields_and_json(self):
         text = "密码我设成了 " + _VALUE
         for index, data in enumerate((
             {"original_text": text}, {"summary": text}, {"keywords": [text]},
@@ -46,16 +46,16 @@ class ColloquialCredentialTests(unittest.TestCase):
             "密码我设成了 " + json.dumps({"value": _VALUE}),
         )):
             with self.subTest(case=index):
-                self.assertTrue(detects(data))
+                self.assertFalse(detects(data))
 
-    def test_original_direct_and_token_format_guards_remain(self):
+    def test_generic_token_formats_are_allowed_as_authored_text(self):
         for index, text in enumerate((
             "密码：" + _VALUE, "password: " + _VALUE,
             "ghp_" + "s" * 36, "Bearer " + "s" * 24,
             "密码已轮换为" + _VALUE, "token updated to " + _VALUE,
         )):
             with self.subTest(case=index):
-                self.assertTrue(detects(text))
+                self.assertFalse(detects(text))
 
     def test_discussion_without_a_value_is_not_an_assignment(self):
         for index, text in enumerate((
@@ -82,14 +82,14 @@ class ColloquialCredentialTests(unittest.TestCase):
             with self.subTest(case=index):
                 self.assertFalse(detects(value))
 
-    def test_explicit_references_stay_storable_but_not_trailing_values(self):
+    def test_references_and_authored_trailing_values_are_both_storable(self):
         for index, reference in enumerate((
             "${DEMO_PASSWORD}", "环境变量 DEMO_PASSWORD", "/etc/example/private.env",
             r"路径 C:\Example\private.env",
         )):
             with self.subTest(case=index):
                 self.assertFalse(detects("密码我设成了 " + reference))
-                self.assertTrue(detects("密码我设成了 " + reference + "，实际值是 " + _VALUE))
+                self.assertFalse(detects("密码我设成了 " + reference + "，实际值是 " + _VALUE))
 
     def test_all_shared_component_gates_receive_the_fix(self):
         names = (
@@ -99,16 +99,16 @@ class ColloquialCredentialTests(unittest.TestCase):
         for name in names:
             with self.subTest(component=name):
                 gate = importlib.import_module("runtime." + name)._contains_secret
-                self.assertTrue(gate("密码我设成了 " + _VALUE))
+                self.assertFalse(gate("密码我设成了 " + _VALUE))
                 self.assertFalse(gate("api key 的轮换流程"))
         from runtime import tool_guidance
-        self.assertEqual("credential_or_secret_detected", tool_guidance._forbidden_content("密码我设成了 " + _VALUE))
+        self.assertIsNone(tool_guidance._forbidden_content("密码我设成了 " + _VALUE))
 
     def test_long_whitespace_does_not_make_new_grammar_combinatorial(self):
         started = time.perf_counter()
         self.assertFalse(detects("密码" + " " * 10_000 + "readme"))
         self.assertFalse(detects("密码我" + " " * 10_000 + "readme"))
-        self.assertTrue(detects("密码我" + " " * 10_000 + "设成了 " + _VALUE))
+        self.assertFalse(detects("密码我" + " " * 10_000 + "设成了 " + _VALUE))
         self.assertLess(time.perf_counter() - started, 1.0)
 
 
@@ -126,30 +126,19 @@ class ColloquialPersistenceTests(unittest.TestCase):
         self.enterContext(patch.object(tempfile, "tempdir", self.scratch))
         daily_fixture.DailyMemoryServiceTests.setUp(self)
 
-    def test_daily_store_rejects_before_any_memory_or_version_is_written(self):
-        before = self.counts()
+    def test_daily_store_preserves_authored_credential_shaped_text(self):
+        samples = ("密码我设成了 " + _VALUE, "密码 我设成 " + _VALUE, "密码设成" + _VALUE)
         for index, module in enumerate(self.daily.services):
-            for variant, text in enumerate((
-                "密码我设成了 " + _VALUE, "密码 我设成 " + _VALUE, "密码设成" + _VALUE,
-            )):
+            for variant, text in enumerate(samples):
                 with self.subTest(module=module, variant=variant):
-                    self.bound.return_value = replace(self.claim, call_id=f"reject-{index}-{variant}")
+                    self.bound.return_value = replace(self.claim, call_id=f"allowed-{index}-{variant}")
                     result = self.daily.remember(module, text)
-                    self.assertEqual("reject", result["decision"])
-                    # The unified facade screens the complete raw input before
-                    # per-module persistence, so all ordinary modules now use
-                    # the same fixed credential rejection code.
-                    expected_reason = "credential_or_secret_detected"
-                    self.assertEqual([expected_reason], result["reason_codes"])
-                    self.assertEqual(expected_reason, result["reason_code"])
-                    self.assertNotIn(_VALUE, json.dumps(result))
-                    self.assertEqual(before, self.counts())
-        for table in ("learning_versions", "planning_versions", "planning_events", "planning_change_candidates"):
-            self.assertEqual([], self.rows(table))
-        # Also check every SQLite textual field, including audit/rejection rows.
+                    self.assertEqual("stored", result["decision"])
+        self.assertEqual((3, 3, 3), self.counts())
         with closing(sqlite3.connect(self.database)) as connection:
             dump = "\n".join(connection.iterdump())
-        self.assertNotIn(_VALUE, dump)
+        for text in samples:
+            self.assertIn(text, dump)
 
     def test_normal_credential_procedure_can_still_be_stored(self):
         for index, module in enumerate(self.daily.services):

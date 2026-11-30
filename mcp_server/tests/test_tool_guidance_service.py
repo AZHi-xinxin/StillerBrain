@@ -304,7 +304,7 @@ class ToolGuidanceAccessServiceTests(unittest.TestCase):
     def test_service_rejects_secrets_without_echoing_them(self) -> None:
         self.onboarding.allowed = True
         self.onboarding.add_wake("ref:one", "wake:one", 1)
-        secret = "Bearer abcdefghijklmnopqrstuvwxyz"
+        secret = "stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         rejected = self.remember(call_notes=f"Authorization: {secret}")
         self.assertEqual("reject", rejected["decision"])
         self.assertEqual(["credential_or_secret_detected"], rejected["reason_codes"])

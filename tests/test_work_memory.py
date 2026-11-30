@@ -164,12 +164,12 @@ class WorkMemoryTests(unittest.TestCase):
         self.error("credential_or_secret_detected", self.revise, saved["target_ref"], content="changed")
 
     def test_static_credential_detection_blocks_save_edit_and_read(self):
-        for content, tag in (("API_KEY=synthetic-secret-value", "safe"), ("safe", "password=synthetic-secret")):
+        for content, tag in (("stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "safe"), ("safe", "stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")):
             self.error("credential_or_secret_detected", self.remember, content, tag)
         saved = self.remember()
-        self.error("credential_or_secret_detected", self.revise, saved["target_ref"], content="Authorization: Bearer synthetic-secret-value")
+        self.error("credential_or_secret_detected", self.revise, saved["target_ref"], content="stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
         with closing(sqlite3.connect(self.database)) as db:
-            db.execute("UPDATE work_memory_versions SET content='API_KEY=synthetic-secret-value'")
+            db.execute("UPDATE work_memory_versions SET content='stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'")
             db.commit()
         self.error("credential_or_secret_detected", self.read, target_ref=saved["target_ref"])
 

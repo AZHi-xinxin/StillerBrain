@@ -1,9 +1,9 @@
-"""Content-only credential screening, shared by every memory component.
+"""Memory content policy and infrastructure-only URL screening.
 
-This is a deterministic heuristic, not a guarantee that arbitrary prose contains
-no secret. It performs no I/O, mutates no input and returns no matching text.
-Callers retain their independent exact-value/issued-capability checks. NFKC is
-used only on the detection copy. Adjacent fields are never concatenated.
+Ordinary human/AI-authored memory is not rejected based on password labels,
+API-key formats, Bearer strings, or other guesses about its meaning. Callers
+retain their separate configured-secret and issued-capability isolation checks;
+authentication and access authorization do not depend on this content policy.
 """
 from __future__ import annotations
 
@@ -136,9 +136,10 @@ def _value_segment(text: str) -> str:
     return _VALUE_BOUNDARY.split(text, maxsplit=1)[0].strip()
 
 
-def contains_credential_or_secret(value: Any) -> bool:
-    """Screen JSON-like data for credential values without I/O or mutation.
+def contains_credential_shaped_url_text(value: Any) -> bool:
+    """Legacy lexical screening for infrastructure URL validation only.
 
+    Do not use this heuristic to reject, filter, or suppress memory content.
     Explicit references may be stored. Numeric ``token`` values are exempt only
     in a named usage container or a local count/budget expression. Secret-key
     containers propagate their value semantics down to their scalar leaves.
@@ -249,5 +250,42 @@ def contains_credential_or_secret(value: Any) -> bool:
             finally:
                 active.remove(identity)
         return credential_kind is not None and secret_leaf(item, credential_kind, usage)
+
+    return bool(visit(value))
+
+
+_INTERNAL_CAPABILITY = re.compile(r"(?:stgrant_|stexec_|orb_atlas_)[A-Za-z0-9_-]{43}")
+
+
+def contains_credential_or_secret(value: Any) -> bool:
+    """Compatibility predicate limited to ST's internal capability syntax.
+
+    Existing memory callers use this name, but ordinary authored text no longer
+    undergoes credential heuristics. Content is neither rewritten nor silently
+    omitted. Only ST-internal capability-shaped values remain isolated here;
+    exact configured values and issued unprefixed capabilities are checked by
+    their existing separate boundaries. Cyclic/deep non-JSON inputs still fail
+    closed to avoid unbounded traversal; this does not inspect prose semantics.
+    """
+    active: set[int] = set()
+
+    def visit(item: Any, depth: int = 0) -> bool:
+        if depth > 64:
+            return True
+        if isinstance(item, str):
+            return _INTERNAL_CAPABILITY.search(item) is not None
+        if isinstance(item, (Mapping, Sequence, Set)) and not isinstance(item, (str, bytes, bytearray)):
+            identity = id(item)
+            if identity in active:
+                return True
+            active.add(identity)
+            try:
+                if isinstance(item, Mapping):
+                    return any(visit(key, depth + 1) or visit(child, depth + 1)
+                               for key, child in item.items())
+                return any(visit(child, depth + 1) for child in item)
+            finally:
+                active.remove(identity)
+        return False
 
     return bool(visit(value))

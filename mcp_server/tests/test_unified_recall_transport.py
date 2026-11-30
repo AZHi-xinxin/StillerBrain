@@ -433,9 +433,12 @@ async def probe(mode):
             old = saved['emotional_memory'][1]['id']
             sql("UPDATE emotion_memories SET summary='token: SYNTHETIC_PRIVATE_SECRET_949' WHERE memory_id=?", (old,))
             guarded = await recall()
-            assert guarded['partial'] and guarded['next_cursor'] is None
-            assert 'SYNTHETIC_PRIVATE_SECRET' not in json.dumps(guarded)
-            assert (await recall(query='密码：SYNTHETIC_PRIVATE_SECRET_482'))['reason_code'] == 'credential_or_secret_detected'
+            # Authored ordinary credential-shaped text is now readable; explicit
+            # disclosure/foreign-owner checks above remain independent.
+            assert 'SYNTHETIC_PRIVATE_SECRET_949' in json.dumps(guarded)
+            ordinary_query = await recall(query='密码：SYNTHETIC_PRIVATE_SECRET_482')
+            assert ordinary_query.get('decision') != 'reject'
+            assert ordinary_query.get('reason_code') != 'credential_or_secret_detected'
             for module in ('self_revision', 'hallucination_vault'):
                 assert (await recall(module=module))['decision'] == 'reject'
 

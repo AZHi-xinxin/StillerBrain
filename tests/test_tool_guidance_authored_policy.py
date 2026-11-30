@@ -107,7 +107,7 @@ class AuthoredToolPolicyTests(unittest.TestCase):
         for fields, code in (({"risk_level": "safe"}, "invalid_risk_level"),
                 ({"confirmation_policy": "automatic"}, "invalid_confirmation_policy"),
                 ({"capability_class": "execute_anything"}, "invalid_capability_class"),
-                ({"purpose": "Authorization: Bearer synthetic-private-token-value"}, "credential_or_secret_detected")):
+                ({"purpose": "stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "credential_or_secret_detected")):
             with self.subTest(code=code):
                 before = self.snapshot()
                 with self.assertRaisesRegex(ToolGuidanceError, code):

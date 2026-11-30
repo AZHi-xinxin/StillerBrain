@@ -108,7 +108,7 @@ class PersonReferenceAdvisoryTests(unittest.TestCase):
 
     def test_text_validation_preserves_free_narrative_person_and_reports_limit(self):
         for text, reason in ((None, "required"), ("  ", "required"), ("文" * 2001, "max_2000"),
-                             ("password=synthetic_value", "credential_or_secret")):
+                             ("stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "credential_or_secret")):
             with self.subTest(reason=reason), self.operation():
                 with self.assertRaisesRegex(PersonReferenceAdvisoryError, reason):
                     self.store.manage(**self.identity, action="set", text=text)
@@ -176,7 +176,7 @@ class PersonReferenceAdvisoryTests(unittest.TestCase):
         self.assertNotIn("message", service.manual()["authoring_advisory"])
         self.assertEqual(before, service.status())
         with self.operation():
-            rejected = service.manage_advisory(action="set", text="密码=synthetic_value")
+            rejected = service.manage_advisory(action="set", text="stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
         self.assertEqual(["credential_or_secret_detected"], rejected["reason_codes"])
         self.assertEqual(2, len(self.rows()))
 

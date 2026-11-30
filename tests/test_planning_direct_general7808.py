@@ -121,7 +121,7 @@ class DirectPlanningTests(unittest.TestCase):
         created = self.create(calm_check={"dependencies_checked": False, "notes": "可选说明"})
         self.assertFalse(created["review_performed"])
         self.rejected("ai_confirmation_required", lambda: self.create(ai_confirmation=False))
-        self.rejected("credential_content_rejected", lambda: self.create(calm_check={"notes": "token=syntheticcredential0123456789"}))
+        self.rejected("credential_content_rejected", lambda: self.create(calm_check={"notes": "stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}))
 
     def test_create_and_revision_retries_do_not_duplicate_any_record(self):
         args = self.create_args()

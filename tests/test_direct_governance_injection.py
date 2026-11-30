@@ -120,7 +120,7 @@ class DirectGovernanceInjectionTests(unittest.TestCase):
         self.assertEqual([(0,)], self.query("SELECT COUNT(*) FROM self_governance_revisions"))
         self.assertEqual([(0,)], self.query("SELECT COUNT(*) FROM injection_control_revisions"))
         with self.assertRaisesRegex(InjectionControlError, "credential_or_secret_detected"):
-            self.inj_commit(reason="token=synthetic-test-only-value")
+            self.inj_commit(reason="stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
         result = self.gov_commit(reason="token=synthetic-test-only-value")
         self.assertEqual("committed", result["decision"])
 

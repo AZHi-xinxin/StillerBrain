@@ -179,7 +179,7 @@ class DailyTextPreservationTests(unittest.TestCase):
         self.assert_no_memories()
 
     def test_preservation_does_not_bypass_secret_validation(self):
-        text = " \tapi_key=synthetic-noncredential-fixture\n "
+        text = " \tstgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n "
         for remember, error in ((self.remember_learning, LearningMemoryError), (self.remember_emotional, EmotionalMemoryError)):
             with self.assertRaisesRegex(error, "^credential_or_secret_detected$"):
                 remember(text, preserve_original_text=True)

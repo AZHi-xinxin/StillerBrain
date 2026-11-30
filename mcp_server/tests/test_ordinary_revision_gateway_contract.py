@@ -568,7 +568,7 @@ async def probe(mode):
             for module, (saved, _) in originals.items():
                 field = 'current_understanding' if module == 'learning_memory' else 'original_text'
                 await reject_gateway({'target_ref': saved['ref'], 'changes': {
-                    field: '密码轮换为 SYNTHETIC_PRIVATE_PASSWORD_903'}},
+                    field: 'stgrant_' + 'a' * 43}},
                     {'credential_or_secret_detected', 'credential_content_rejected'})
                 good = await gateway({'target_ref': saved['ref'], 'changes': {field: body}})
                 assert good.get('decision') == 'revised'

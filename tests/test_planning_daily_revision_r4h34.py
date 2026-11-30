@@ -173,12 +173,12 @@ class PlanningDailyRevisionTests(unittest.TestCase):
                  ({"importance": 101}, "invalid_importance"),
                  ({"importance": -1}, "invalid_importance"),
                  ({"title": "Same title"}, "no_effective_change"),
-                 ({"summary": "password: synthetic-not-real"}, "credential_content_rejected")]
+                 ({"summary": "stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "credential_content_rejected")]
         for changes, code in cases:
             with self.subTest(code=code):
                 self.assert_rejected_unchanged(code, lambda: self.revise(initial, changes=changes))
         self.assert_rejected_unchanged("credential_content_rejected",
-            lambda: self.revise(initial, reason="token=synthetic-not-a-real-token"))
+            lambda: self.revise(initial, reason="stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"))
 
     def test_item_cas_and_module_cas_are_independent_and_stale_retry_does_not_duplicate(self) -> None:
         initial = self.ordinary()

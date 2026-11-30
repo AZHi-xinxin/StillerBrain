@@ -233,7 +233,7 @@ class PlanningMemoryStoreTests(unittest.TestCase):
                     **kwargs,
                     "expected_row_version": int(first["planning_row_version"]),
                     "idempotency_key": "secret",
-                    "reason": "token=abcdefghijklmnop",
+                    "reason": "stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                 }
             )
         self.wake_seq = 1

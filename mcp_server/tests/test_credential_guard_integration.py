@@ -25,11 +25,11 @@ from unittest.mock import patch
 
 MODULES = ('emotional_memory', 'learning_memory', 'planning_memory')
 SAMPLES = {
-    'chinese_rotation': '站点密码轮换：DEMO_OLD_921 → DEMO_NEW_921',
-    'fullwidth_token': 'token：DEMO_FULLWIDTH_921',
+    'internal_grant': 'stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    'internal_execution': 'stexec_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
 }
-SAFE_TEXT = '  该 AI 本轮 token 预算：3000，继续做课程整理。  '
-NEW_SAFE_TEXT = '  该 AI 本轮 token 用量：2100，保留自己的原文。  '
+SAFE_TEXT = '  普通作者原文：密码是耐心。API key: DEMO_VALUE；Bearer SYNTHETIC_ONLY_921  '
+NEW_SAFE_TEXT = '  新版作者原文：password: DEMO_NEW；密钥由作者自己决定记录。  '
 
 
 class CredentialGuardIntegrationTests(unittest.TestCase):
@@ -69,7 +69,7 @@ class CredentialGuardIntegrationTests(unittest.TestCase):
         self.assertTrue(proof['core_self_definition_unchanged'])
         return proof
 
-    def test_registered_daily_writes_reject_rotation_and_fullwidth_in_all_three_modules(self):
+    def test_registered_daily_writes_reject_internal_capabilities_in_all_three_modules(self):
         self.assertEqual(6, self.probe('daily-rejection')['checks'])
 
     def test_registered_optional_fields_cannot_hide_credential_values(self):
@@ -205,6 +205,7 @@ async def run_probe(mode):
             require(before == snapshot(), 'rejected_write_changed_database')
             serialized = canonical(result)
             require('DEMO_' not in serialized, 'rejected_value_echoed')
+            require(all(value not in serialized for value in SAMPLES.values()), 'internal_capability_echoed')
 
         async def seed_plan():
             result = await call('remember_memory', {'module': 'planning_memory',
@@ -263,7 +264,7 @@ async def run_probe(mode):
         elif mode == 'metadata-rejection':
             for module in MODULES:
                 for field in ('summary', 'title', 'reason', 'keywords'):
-                    value = SAMPLES['fullwidth_token']
+                    value = SAMPLES['internal_execution']
                     args = {'module': module, 'content': SAFE_TEXT,
                             field: [value] if field == 'keywords' else value}
                     await reject_unchanged('remember_memory', args)
@@ -403,6 +404,7 @@ async def run_probe(mode):
                     require('message' not in denied and 'context_bundle' not in denied,
                             'old_snapshot_content_returned')
                     require('DEMO_' not in canonical(denied), 'old_snapshot_value_echoed')
+                    require(value not in canonical(denied), 'old_internal_capability_echoed')
                     require(before == snapshot(), 'denial_rewrote_old_snapshot_or_metadata')
                     checks += 1
         elif mode in {'historical-context', 'context-positive'}:

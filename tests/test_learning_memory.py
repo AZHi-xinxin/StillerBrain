@@ -172,7 +172,7 @@ class LearningMemoryRuntimeTests(unittest.TestCase):
 
     def test_secret_rejection_leaves_no_content_hash_or_version(self) -> None:
         with self.assertRaisesRegex(LearningMemoryError, "credential_or_secret_detected"):
-            self.remember(current_understanding="API key=super-secret-value-1234567890")
+            self.remember(current_understanding="stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
         self.assertEqual(self.store.status(owner_id=self.owner, model_id=self.model)["row_version"], 0)
         with closing(sqlite3.connect(self.main_db)) as connection:
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM learning_items").fetchone()[0], 0)
@@ -1583,7 +1583,7 @@ class LearningMemoryRuntimeTests(unittest.TestCase):
         }
         second = {
             "title": "说法乙", "summary": "乙结论",
-            "current_understanding": "token=super-secret-value-1234567890",
+            "current_understanding": "stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "source_basis": "reported", "confidence": 30, "uncertainties": ["未核验"],
         }
         with self.assertRaisesRegex(LearningMemoryError, "credential_or_secret_detected"):

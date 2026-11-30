@@ -392,7 +392,7 @@ class AuthoringRewriteReceiptTests(unittest.TestCase):
         with self.assertRaisesRegex(AuthoringError, "credential_or_secret_detected"):
             self._preview(
                 draft_fields={
-                    "/original_text": "她回来了 token: very-secret-value",
+                    "/original_text": "她回来了 stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                     "/summary": "她回来了。",
                 }
             )
@@ -403,7 +403,7 @@ class AuthoringRewriteReceiptTests(unittest.TestCase):
                     "surface_form": "她",
                     "occurrence_index": 0,
                     "entity_ref": "person:xinxin",
-                    "target_surface_form": "token:secret-value",
+                    "target_surface_form": "stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
                     "mention_kind": "pronoun",
                     "target_alias_ref": "alias://secret",
                     "target_alias_version": 1,

@@ -349,8 +349,8 @@ async def probe(mode):
                              'invalid_tool_arguments')
                 await reject('revise_tool_guidance', target(card, source_type=bad_source, confidence=51),
                              'invalid_tool_arguments')
-            for secret in ('密码轮换为 SYNTHETIC_PRIVATE_PASSWORD_749',
-                           'ｔｏｋｅｎ：SYNTHETIC_PRIVATE_TOKEN_751'):
+            for secret in ('stgrant_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+                           'stexec_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'):
                 await reject('remember_tool_guidance', {**fields('ai_inferred', 51), 'purpose': secret},
                              'credential_or_secret_detected')
                 await reject('revise_tool_guidance', target(card, confidence=51, purpose=secret),

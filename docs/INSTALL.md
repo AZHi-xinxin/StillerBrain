@@ -52,14 +52,14 @@ python3.12 --version
 
 ## 3. 下载并打开源码
 
-打开 [StillerBrain 仓库](https://github.com/AZHi-xinxin/StillerBrain)，点击绿色 **Code → Download ZIP**，下载后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。
+打开 [0.2.9 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v0.2.9)，下载附件 `StillerBrain-0.2.9-source.zip` 后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。该正式包带有匹配源码的完整性清单。
 
 Windows 可以在文件夹空白处右键，选择“在终端中打开”，使用 PowerShell；Linux 在终端中切换到这个文件夹。
 
 熟悉 Git 的使用者也可以这样下载：
 
 ```sh
-git clone https://github.com/AZHi-xinxin/StillerBrain.git
+git clone --depth 1 --branch v0.2.9 https://github.com/AZHi-xinxin/StillerBrain.git
 cd StillerBrain
 ```
 

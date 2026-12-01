@@ -146,7 +146,7 @@ async def probe(mode):
             assert result['state_changed'] is False
             return result
 
-        assert len(server.mcp._tool_manager.list_tools()) == 64  # Includes feeling tools and the host-only transport.
+        assert len(server.mcp._tool_manager.list_tools()) == 69  # Includes feeling tools and the host-only transport.
         empty = await recall()
         assert empty['items'] == [] and empty['exhaustive'] and not empty['partial'], empty
         # Reading before first activation does not grant ordinary writes or open core review.

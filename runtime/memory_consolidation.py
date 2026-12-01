@@ -17,6 +17,8 @@ import uuid
 
 from .credential_guard import contains_credential_or_secret
 from .emotion_plan_bindings import normalize_bound_plan_refs
+from .memory_hints import DISMISSALS_SCHEMA, keyword_hints, is_dismissed, validate_hint_id, compact_notice
+from .memory_timeline_paging import decode_cursor, digest, page_timelines, recent_group_key
 
 MODULES = {'emotion': 'emotional_memory', 'learning': 'learning_memory',
            'plan': 'planning_memory', 'tool-card': 'tool_guidance'}
@@ -92,6 +94,7 @@ class MemoryConsolidationStore:
             raise ValueError('consolidation_requires_shared_database')
         with self.connection() as db:
             db.execute(SCHEMA); db.execute(ALIASES)
+            db.execute(DISMISSALS_SCHEMA)
             if "parents_json" not in {r["name"] for r in db.execute("PRAGMA table_info(memory_consolidations)")}:
                 db.execute("ALTER TABLE memory_consolidations ADD COLUMN parents_json TEXT NOT NULL DEFAULT '[]'")
 
@@ -198,19 +201,57 @@ class MemoryConsolidationStore:
         selected = {(x['module'], x['id']) for x in items}
         return unique([ref for ref in refs if identity(ref) not in selected])
 
-    def timelines(self, *, owner_id, model_id, query='', module=None, refs=None, include_content=False, offset=0, limit=20, include_archived=False):
+    def timelines(self, *, owner_id, model_id, query='', module=None, refs=None, include_content=False, offset=0, limit=20, include_archived=False, hint_id=None, cursor=None, view='groups', kind='all'):
         scope = owner_id, model_id
+        continuation = None
+        if view == 'overview':
+            view = 'groups'
+        if cursor is not None:
+            if (query, module, refs, include_content, offset, limit, include_archived, hint_id, view, kind) != ('', None, None, False, 0, 20, False, None, 'groups', 'all'):
+                raise ValueError('memory_timeline_cursor_with_filters')
+            continuation = decode_cursor(cursor, scope)
+            selected = continuation['selection']
+            query, module, refs = selected['query'], selected['module'], selected['refs']
+            include_content, offset, limit = selected['include_content'], selected['offset'], selected['limit']
+            include_archived, hint_id = selected['include_archived'], selected['hint_id']
+            view, kind = selected['view'], selected['kind']
+        if kind == 'relate':
+            kind = 'relation'
+        if view not in ('groups', 'hints'):
+            raise ValueError('invalid_memory_timeline_view')
+        if kind not in ('all', 'merge', 'relation'):
+            raise ValueError('invalid_memory_hint_kind')
         if module in MODULES.values():
             module = next(k for k,v in MODULES.items() if v == module)
         if module is not None and module not in MODULES:
             raise ValueError('invalid_memory_module')
         if not isinstance(query, str) or type(offset) is not int or offset < 0 or type(limit) is not int or limit < 1:
             raise ValueError('invalid_timeline_arguments')
+        if type(include_content) is not bool or type(include_archived) is not bool or (refs is not None and not isinstance(refs, list)):
+            raise ValueError('invalid_timeline_arguments')
+        if hint_id is not None:
+            validate_hint_id(hint_id)
+            if refs:
+                raise ValueError('invalid_timeline_arguments')
         semantic_status = 'not_requested'
         with self.connection() as db:
             db.execute('BEGIN')
-            if refs:
-                items = [self._read(db, scope, *identity(ref)) for ref in unique(refs)]
+            requested_hint = None
+            def read_selected(ref):
+                try:
+                    return self._read(db, scope, *identity(ref))
+                except ValueError as exc:
+                    if continuation and str(exc) == 'memory_not_found':
+                        raise ValueError('memory_timeline_cursor_expired') from None
+                    raise
+            if hint_id is not None:
+                requested_hint = next((hint for hint in keyword_hints(db, owner_id=owner_id,
+                    model_id=model_id, include_dismissed=True) if hint['hint_id'] == hint_id), None)
+                if requested_hint is None:
+                    raise ValueError('memory_timeline_cursor_expired' if continuation else 'memory_hint_not_found')
+                items = [read_selected(ref) for ref in requested_hint['refs']]
+            elif refs:
+                items = [read_selected(ref) for ref in unique(refs)]
             else:
                 items = []
                 for brain in ([module] if module else self.stores):
@@ -219,7 +260,7 @@ class MemoryConsolidationStore:
                         item = self._read(db, scope, brain, row[0])
                         if include_archived or (item['lifecycle'] == 'active' and item['state'] != 'archived'):
                             items.append(item)
-            if query.strip():
+            if query.strip() and requested_hint is None:
                 # Reuse the configured local semantic retrieval channel. It is
                 # optional: keyword/text matches remain usable without a model.
                 from .semantic_retrieval import Document, search
@@ -256,14 +297,61 @@ class MemoryConsolidationStore:
                     'memory_count': len(group), 'source_count': len(leaves), 'keywords': keywords,
                     'bound_memory_count': len({identity(r) for r in bindings}), 'bound_memory_refs': bindings,
                     'first_event_at': leaves[0]['event_at'], 'last_event_at': leaves[-1]['event_at'],
-                    'timeline': entries, 'merge_suggested': len(group) > 3,
+                    'timeline': entries, 'merge_suggested': False,
                     'prior_summaries': [{k:v for k,v in x.items() if include_content or k != 'content'} for x in unique(y for x in group for y in x['prior_summaries'])],
                     'field_differences': self._differences(group),
                     'summaries': [{'ref': x['ref'], 'summary': x['summary']} for x in group]})
-            result.sort(key=lambda x: (-x['memory_count'], x['first_event_at'], x['title']))
-            return {'groups': result[offset:offset+limit], 'total': len(result), 'semantic_status':semantic_status,
-                    'next_offset': offset+limit if offset+limit < len(result) else None,
-                    'notice': '分组是整理候选，不代表事实相同；AI选择来源并重写摘要。time_basis标明来源时间、计划开始时间、知识截至时间或存入时间，不从正文猜日期；created_at始终是实际存入时间。'}
+            # This is the explicit tool read only, never automatic recall or
+            # keyword_hints order. Full membership breaks equal-time ties.
+            result.sort(key=recent_group_key)
+            all_refs = {identity(ref) for group in result for ref in group['memory_refs']}
+            # Canonical hints use the full keyword membership, never a preview
+            # or a search subset. Pagination is only a read projection.
+            hints = [hint for hint in keyword_hints(db, owner_id=owner_id, model_id=model_id,
+                     query=query.strip() or None, match_query=False)
+                     if any(identity(ref) in all_refs for ref in hint['refs'])]
+            if requested_hint is not None:
+                hints = [requested_hint]
+            for group in result:
+                members = {identity(ref) for ref in group['memory_refs']}
+                group['merge_suggested'] = any(hint['kind'] == 'merge' and not is_dismissed(db,
+                    owner_id=owner_id, model_id=model_id, hint_id=hint['hint_id']) and
+                    {identity(ref) for ref in hint['refs']} <= members for hint in hints)
+            # Explicit hint selection always retains its complete candidate.
+            # Otherwise kind filters displayed hints only, never group members.
+            if requested_hint is None and kind != 'all':
+                hints = [hint for hint in hints if hint['kind'] == kind]
+            selection = dict(query=query, module=module, refs=refs, include_content=include_content,
+                             offset=offset, limit=limit, include_archived=include_archived, hint_id=hint_id,
+                             view=view, kind=kind)
+            # Bind full current contents, historical sources, hint eligibility,
+            # relationships. Unrelated memories do not invalidate a selected
+            # group's read. No mutable pagination cache or global revision.
+            snapshot = digest([items, result, hints])
+            return page_timelines(scope=scope, selection=selection, groups=result, hints=hints,
+                                  snapshot=snapshot, semantic_status=semantic_status, cursor=continuation)
+
+    def dismiss(self, *, owner_id, model_id, hint_id, access, reason=None):
+        """Acknowledge only this scope's exact group; ordinary memories are untouched."""
+        if not isinstance(access, dict) or not access.get('wake_id'):
+            raise ValueError('authenticated_ordinary_operation_required')
+        if (access.get('owner_id', owner_id), access.get('model_id', model_id)) != (owner_id, model_id):
+            raise ValueError('authenticated_ordinary_operation_required')
+        validate_hint_id(hint_id)
+        if reason is not None and not isinstance(reason, str):
+            raise ValueError('invalid_memory_hint_reason')
+        explanation = {'reason': reason, 'reason_persisted': False} if reason is not None else {}
+        with self.connection() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if is_dismissed(db, owner_id=owner_id, model_id=model_id, hint_id=hint_id):
+                return {'decision': 'dismissed', 'state_changed': False, 'hint_id': hint_id, **explanation}
+            current = keyword_hints(db, owner_id=owner_id, model_id=model_id,
+                                    include_dismissed=True, actionable_only=False)
+            if not any(hint['hint_id'] == hint_id for hint in current):
+                raise ValueError('memory_hint_not_found')
+            db.execute('INSERT INTO memory_hint_dismissals(owner_id,model_id,hint_id,dismissed_at) VALUES (?,?,?,?)',
+                       (owner_id, model_id, hint_id, now()))
+            return {'decision': 'dismissed', 'state_changed': True, 'hint_id': hint_id, **explanation}
 
     @staticmethod
     def _differences(items):
@@ -283,16 +371,24 @@ class MemoryConsolidationStore:
         return row[0] if row else 0
 
     def merge(self, *, owner_id, model_id, source_refs, summary, access, title=None, content=None, keywords=None, fields=None, reason='AI 自主整理记忆'):
+        if not isinstance(source_refs, list) or len(source_refs) < 2:
+            raise ValueError('choose_two_or_more_memories')
+        keys = list(dict.fromkeys(identity(ref) for ref in source_refs))
+        # Reject impossible cross-brain merges before any read/transaction.
+        # This also makes an absent foreign ref incapable of disguising the
+        # actionable same-brain requirement behind a database lookup error.
+        if len({module for module, _ in keys}) > 1:
+            raise ValueError('choose_memories_from_one_brain_keep_other_brains_linked')
+        if len(keys) < 2:
+            raise ValueError('choose_two_or_more_memories')
         if not isinstance(summary, str) or not summary.strip():
             raise ValueError('ai_written_summary_required')
-        if not isinstance(source_refs, list) or len(set(source_refs)) < 2:
-            raise ValueError('choose_two_or_more_memories')
         if contains_credential_or_secret([summary,title,content,keywords,fields,reason]):
             raise ValueError('credential_or_secret_detected')
         scope = owner_id, model_id
         with self.connection() as db:
             db.execute('BEGIN IMMEDIATE')
-            items = [self._read(db, scope, *key) for key in dict.fromkeys(identity(r) for r in source_refs)]
+            items = [self._read(db, scope, *key) for key in keys]
             for ref in source_refs:
                 if '@' in ref and int(ref.rsplit('@',1)[1]) != next(x['version'] for x in items if identity(ref) == (x['module'],x['id'])):
                     raise ValueError('source_changed_read_current_version')
@@ -492,26 +588,7 @@ def append_consolidation_notice(db, *, owner_id, model_id, query, dynamic, enabl
     """
     if not query:
         return dynamic
-    from .force_recall import literal_position, _target, _blocked
-    candidates = []
-    for module, (table, key, _) in TABLES.items():
-        if not enabled(MODULES[module]) or not MemoryConsolidationStore._exists(db, table):
-            continue
-        rows = list(db.execute(f'SELECT {key} FROM {table} WHERE owner_id=? AND model_id=?',(owner_id,model_id)))
-        for row in rows:
-            item = _target(db,(owner_id,model_id),module,row[0])
-            if item is None or _blocked(module,item,query):
-                continue
-            words = item.get('keywords', [])
-            matched = [word for word in words if literal_position(query,[word]) >= 0]
-            if matched:
-                candidates.append((module,row[0],matched))
-    groups = {}
-    for module, mid, words in candidates:
-        for word in words:
-            groups.setdefault((module,word.casefold()),set()).add(mid)
-    hits = [(key,len(ids)) for key,ids in groups.items() if len(ids)>3]
-    if not hits:
+    hints = keyword_hints(db, owner_id=owner_id, model_id=model_id, query=query, enabled=enabled)
+    if not hints:
         return dynamic
-    return {**dynamic,'memory_consolidation_notice': {
-        'topic_count':len(hits), 'message': '本轮关键词命中中有'+str(len(hits))+'个主题各超过3条普通记忆；可用memory_timelines查看时间线，再自行决定是否merge_memories并重写摘要。'}}
+    return {**dynamic, 'memory_consolidation_notice': compact_notice(hints)}

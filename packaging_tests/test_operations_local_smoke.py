@@ -75,8 +75,9 @@ class LocalServicesSmokeTests(unittest.TestCase):
         self.request("MCP", "/mcp", {"jsonrpc": "2.0", "method": "notifications/initialized"}, "STBRAIN_MCP_TOKEN")
         tools = self.request("MCP", "/mcp", {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}, "STBRAIN_MCP_TOKEN")
         names = {tool["name"] for tool in tools["result"]["tools"]}
-        self.assertEqual(62, len(names))
-        self.assertTrue({"memory_force_recall", "memory_timelines", "merge_memories"} <= names)
+        self.assertEqual(67, len(names))
+        self.assertTrue({"memory_force_recall", "memory_timelines", "merge_memories",
+                         "dismiss_memory_hint", "save_person", "read_person", "search_people", "delete_person"} <= names)
         self.assertIn("memory_desires", names)
         self.assertTrue({"emotion_list", "emotion_manage", "memory_emotions"} <= names)
         self.assertIn("stage_memory_image_upload", names)

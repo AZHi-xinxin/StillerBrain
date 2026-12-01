@@ -30,6 +30,12 @@ from rikkahub_gateway.tests.test_gateway_execution_recovery import ExecutionCont
 
 class CompactAuthorityTests(unittest.TestCase):
     def test_real_candidate_submit_omits_internal_ref_and_version(self):
+        self.real_candidate_submit()
+
+    def test_flat_candidate_submit_keeps_exact_inner_execution_claim(self):
+        self.real_candidate_submit(flat=True)
+
+    def real_candidate_submit(self, *, flat=False):
         from mcp_server.service import SelfModelAccessService
         from mcp_server.public_contract import PUBLIC_SUBMIT_INPUT_SCHEMA
         from runtime.self_revision import SelfModelStore
@@ -53,7 +59,14 @@ class CompactAuthorityTests(unittest.TestCase):
         content = {'任意中文字段': '我的内容', 'facets': {'我的侧面': {'自选正文': '原样保存'}}}
         args = {'intent': 'submit', 'payload': {'content': content}}
         ref, batch = self.issue('submit_self_model_candidate', args)
-        result = self.call('submit_self_model_candidate', args, execution_ref=ref, include_ref=True)
+        if flat:
+            # Syntax convenience cannot authorize different authored content or
+            # consume the original lease after a failed attempt.
+            denied = self.call('submit', {'content': 'different synthetic body'}, execution_ref=ref, include_ref=True)
+            self.assertEqual('reject', denied['decision'])
+            self.assertEqual(1, self.store.batch_status(**batch)['counts']['issued'])
+        result = self.call('submit' if flat else 'submit_self_model_candidate',
+                           {'content': content} if flat else args, execution_ref=ref, include_ref=True)
         self.assertEqual('pending', result['decision'], result.get('reason_codes'))
         self.assertEqual(1, self.store.batch_status(**batch)['counts']['completed'])
         candidate = service.store.list_candidates(self.common['model_id'])[0]

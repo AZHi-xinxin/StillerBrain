@@ -19,6 +19,30 @@ from .ordinary_revision_schema import install_ordinary_revision_schema
 
 
 PUBLIC_CONTRACT_VERSION = "public-tools/21"
+
+
+def argument_repair_guidance(action, schema, arguments, *, published_field_names=()):
+    """Explain rejection without echoing values or arbitrary private key names.
+
+    Schema-owned names may be named; unknown names receive a neutral label and
+    count. This helper never validates, drops arguments or changes permission.
+    """
+    allowed = sorted(key for key in schema.get('properties', {}) if key != 'execution_ref')
+    extra = [key for key in arguments if key not in schema.get('properties', {})]
+    public_names = set(published_field_names)
+    unsupported = sorted({key if key in public_names else '<未公布字段>' for key in extra})
+    result = {
+        'action': action,
+        'allowed_arguments': allowed,
+        'message': f'本动作 {action} 只接受公布的参数：' + ('、'.join(allowed) or '无参数') + '。',
+        'next_action': ('移除不支持的字段；' if extra else '按字段要求修正参数；')
+                       + '本次未执行，原权限保持不变。',
+    }
+    if extra:
+        result.update(unsupported_arguments=unsupported, unsupported_argument_count=len(extra))
+    return result
+
+
 PERSON_REWRITE_MODULE_SCHEMA_VERSION_DESCRIPTION = (
     "可省略；preview 由服务提供当前版本，confirm 从该预览的不可变上下文提供。显式提供时仍检查。目标记忆模块当前的 schema 版本；按 module 选择："
     + "；".join(f"{module}={version}" for module, version in AUTHORING_SCHEMA_VERSIONS.items())
@@ -31,16 +55,17 @@ BrainOpenView: TypeAlias = Literal["summary", "manual", "review", "recall"]
 BrainManualModule: TypeAlias = Literal[
     "self_revision", "emotional_memory", "learning_memory", "tool_guidance",
     "planning_memory", "self_governance_profile", "injection_control",
-    "hallucination_vault", "shared_person_authoring", "emotion_layer",
+    "hallucination_vault", "shared_person_authoring", "emotion_layer", "people_memory",
 ]
 BRAIN_MANUAL_MODULES = (
     "self_revision", "emotional_memory", "learning_memory", "tool_guidance",
     "planning_memory", "self_governance_profile", "injection_control",
-    "hallucination_vault", "shared_person_authoring", "emotion_layer",
+    "hallucination_vault", "shared_person_authoring", "emotion_layer", "people_memory",
 )
 
 PUBLIC_TOOL_NAMES: tuple[str, ...] = (
-    "memory_timelines", "merge_memories",
+    "save_person", "read_person", "search_people", "delete_person",
+    "memory_timelines", "merge_memories", "dismiss_memory_hint",
     "memory_force_recall",
     "memory_desires",
     "emotion_list", "emotion_manage", "memory_emotions",
@@ -1110,6 +1135,10 @@ def compact_next_calls(status: dict[str, Any], context: dict[str, Any]) -> list[
     """
     if context.get("write_context_available") is not True:
         return []
+    if status.get("state", {}).get("stage") == "candidate_review" and status.get("wake_boundary_required"):
+        # Alternatives such as revise/withdraw remain available explicitly, but
+        # waiting for activation must not look like an instruction to rewrite.
+        return []
     ref, version = context.get("write_context_ref"), context.get("row_version")
     if not isinstance(ref, str) or type(version) is not int:
         return []
@@ -1126,8 +1155,10 @@ def compact_next_calls(status: dict[str, Any], context: dict[str, Any]) -> list[
             schema = payload_schema_for_intent(intent)
             payload = {key: prop["const"] for key, prop in schema.get("properties", {}).items()
                        if "const" in prop}
-            args["payload"] = payload
-            fill = ["payload." + key for key in schema.get("required", []) if key not in payload]
+            if intent == "confirm_edit" and status.get("challenge_id"):
+                payload["challenge_id"] = status["challenge_id"]
+            args.update(payload)
+            fill = [key for key in schema.get("required", []) if key not in payload]
         else:
             args.update(candidate_id=state.get("current_candidate_id"),
                         expected_active_revision=state.get("base_revision_id"), ai_confirmation=True)
@@ -1253,6 +1284,17 @@ def install_public_tool_input_contracts(mcp: Any) -> None:
         parameters = copy.deepcopy(tool.parameters)
         parameters["additionalProperties"] = False
         tool.parameters = parameters
+
+    for name in ("read_person", "delete_person"):
+        parameters = manager.get_tool(name).parameters
+        parameters["properties"]["person"]["description"] = (
+            "人物ID、名字或别名；把返回的person_id值填在这里。也可改用person_id参数。"
+            "至少一项非空，两项同时填写须字面相同；不猜测冲突值。"
+        )
+        parameters["properties"]["person_id"]["description"] = (
+            "person的兼容别名，可直接填返回的人物ID；仅需二选一。"
+            "两项同时填写须字面相同，冲突不执行。"
+        )
 
     from .daily_argument_metadata import literal_daily_argument_metadata
 

@@ -316,7 +316,7 @@ class SelfModelAccessService:
         ordinary_modules = {
             "emotional_memory", "learning_memory", "tool_guidance", "planning_memory",
             "self_governance_profile", "injection_control", "shared_person_authoring",
-            "emotion_layer",
+            "emotion_layer", "people_memory",
         }
         return bool(status["module_one_unlocked"]) or (
             self.ordinary_memory_access and module in ordinary_modules
@@ -564,6 +564,14 @@ class SelfModelAccessService:
             )
             if validation_help is not None:
                 result["validation_help"] = validation_help
+        if result.get("state_changed") is True and isinstance(result.get("state"), dict):
+            # Use the transaction's new state, not a second open/read that could
+            # advance the flow. Templates are options, never automatic writes.
+            result["next_calls"] = compact_next_calls(result, {
+                "write_context_available": True,
+                "write_context_ref": write_context_ref,
+                "row_version": result["state"]["row_version"],
+            })
         return _strip_private_binding_fields(result)
 
     def _current_candidate_matches(self, candidate_id: str) -> bool:
@@ -1051,7 +1059,7 @@ class SelfModelAccessService:
         result["review_material_presented"] = False
         available_modules = ["self_revision"]
         if self.onboarding is not None:
-            available_modules.append("emotion_layer")
+            available_modules.extend(("emotion_layer", "people_memory"))
         versioned_modules = (
             ("emotional_memory", self.emotional, "row_version"),
             ("learning_memory", self.learning, "learning_row_version"),
@@ -1135,7 +1143,7 @@ class SelfModelAccessService:
         result["manual_module"] = module
         # No blanket claim that an entire brain or every candidate was presented.
         result.pop("review_material_presented", None)
-        if module == "emotion_layer":
+        if module in {"emotion_layer", "people_memory"}:
             from .usage_guide import module_usage_guide
             result[module] = module_usage_guide(module, simple=self.ordinary_memory_access)
             result["manual_available"] = True

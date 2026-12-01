@@ -26,6 +26,46 @@ MODES = ('emotional_memory', 'learning_memory', 'planning_memory',
          'schema', 'rejections', 'permissions', 'neutral_defaults', 'keyword_diagnostics', 'plan_bindings', 'consolidation')
 
 
+def reconstruct_timeline_pages(pages):
+    document = {}
+    def put(path, value, fragment=None):
+        nonlocal document
+        if not path:
+            document = value
+            return
+        obj = document
+        for pos, key in enumerate(path):
+            last = pos == len(path)-1
+            if isinstance(obj, list):
+                while len(obj) <= key:
+                    obj.append(None)
+                existing = obj[key]
+            else:
+                existing = obj.get(key)
+            if last:
+                if fragment is not None:
+                    existing = existing or ''
+                    assert len(existing) == fragment['offset'], (path, len(existing), fragment)
+                    value = existing + fragment['text']
+                    assert len(value) <= fragment['total_characters']
+                    assert fragment['complete'] == (len(value) == fragment['total_characters'])
+                obj[key] = value
+            else:
+                if existing is None:
+                    existing = [] if isinstance(path[pos+1], int) else {}
+                    obj[key] = existing
+                obj = existing
+    for page in pages:
+        assert len(json.dumps(page, ensure_ascii=False, indent=2).encode('utf-8')) <= 16384
+        if 'entries' not in page:
+            assert len(pages) == 1
+            return {k: page[k] for k in ('groups', 'hints')}
+        for entry in page['entries']:
+            put(entry['path'], entry.get('value'), entry if 'text' in entry else None)
+    return document
+
+
+
 class OrdinaryRevisionGatewayContractTests(unittest.TestCase):
     def test_consolidation_real_host_direct_and_compact_paths(self):
         self.run_probe('consolidation')
@@ -157,7 +197,7 @@ async def probe(mode):
 
         common = {'owner_id': server.OWNER_ID, 'model_id': server.MODEL_ID}
         tools = server.mcp._tool_manager.list_tools()
-        assert len(tools) == 64  # Includes three feeling tools and the host-only image transport.
+        assert len(tools) == 69  # Includes three feeling tools and the host-only image transport.
         schemas = {tool.name: copy.deepcopy(tool.parameters) for tool in tools}
         entries = [{'canonical_name': name, 'schema_hash': canonical_hash(schema)}
                    for name, schema in schemas.items()]
@@ -350,8 +390,18 @@ async def probe(mode):
                 edited=await gateway({'target_ref':merged['ref'],'changes':{'summary':'自由修改后的摘要。'*80}})
                 assert edited['decision']=='revised',edited
                 view=await call('stbrain_manage',{'action':'memory_timelines','arguments':{'refs':[merged['ref']], 'include_content':True}})
+                # A bounded read can span several real compact responses. Use
+                # only its returned cursor, preserving every original source.
+                pages=[view]
+                while pages[-1]['has_more']:
+                    pages.append(await call('stbrain_manage',{'action':'memory_timelines',
+                        'arguments':{'cursor':pages[-1]['next_cursor']}}))
+                    assert len(pages)<100, 'synthetic_timeline_cursor_failed_to_finish'
+                assert all(len(json.dumps(page,ensure_ascii=False,indent=2).encode('utf-8'))<=16384 for page in pages)
+                view=reconstruct_timeline_pages(pages)
                 assert view['groups'][0]['source_count']==4,view
-                assert len(view['groups'][0]['timeline'][0]['content'])==2800
+                assert [item['content'] for item in view['groups'][0]['timeline']]==['长正文。'*700]*4
+                assert view['groups'][0]['summaries'][0]['summary']=='自由修改后的摘要。'*80
             help_result=await call('stbrain_help',{})
             assert 'memory_consolidation' in help_result
             discovery=await call('stbrain_tools',{'category':'organize'})

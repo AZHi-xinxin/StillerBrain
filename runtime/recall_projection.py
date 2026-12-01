@@ -196,7 +196,28 @@ def project_dynamic(dynamic: Mapping, *, include_sources: bool = False) -> dict:
     if paths:
         output['关联'] = relation_lines(paths)
     if dynamic.get('memory_consolidation_notice'):
-        output['整理提示'] = dynamic['memory_consolidation_notice']['message']
+        notice = dynamic['memory_consolidation_notice']
+        if 'hints' in notice:
+            # Keep the actionable handles and source boundaries in the actual
+            # model input, not just the internal diagnostic snapshot.
+            output['整理提示'] = {
+                '说明': notice['message'],
+                '候选': [{
+                    'hint_id': hint['hint_id'],
+                    '类型': {'merge': '同脑合并候选', 'relation': '跨脑关联候选'}[hint['kind']],
+                    '主题': hint['topic'],
+                    '脑': hint['modules'],
+                    '来源': hint['refs'],
+                    '成员总数': hint.get('memory_count', len(hint['refs'])),
+                    '来源仅预览': hint.get('refs_truncated', False),
+                    '建议工具': hint['action'],
+                } for hint in notice['hints']],
+            }
+            if notice.get('omitted_hint_count'):
+                output['整理提示']['其余候选组数'] = notice['omitted_hint_count']
+        else:
+            # Historical snapshots must retain their exact serialized form.
+            output['整理提示'] = notice['message']
     omitted = dynamic.get('force_recall', {}).get('omitted_count', 0)
     if omitted:
         output['必浮现省略'] = f'{omitted}条未放下，可查询必浮现回执。'

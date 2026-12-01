@@ -94,6 +94,51 @@ def tree(filename):
     parsed = ast.parse((MCP / filename).read_bytes(), filename=filename)
     if filename != "service.py":
         return parsed
+    # People memory adds only these three reviewed discovery/manual nodes.
+    # Restore precisely those nodes before the older complete-facade/auth pins;
+    # do not erase a whole method or change any historical authorization hash.
+    people_nodes = (
+        ("_module_access_display",
+         'ordinary_modules = {"emotional_memory", "learning_memory", "tool_guidance", "planning_memory", "self_governance_profile", "injection_control", "shared_person_authoring", "emotion_layer", "people_memory"}',
+         'ordinary_modules = {"emotional_memory", "learning_memory", "tool_guidance", "planning_memory", "self_governance_profile", "injection_control", "shared_person_authoring", "emotion_layer"}'),
+        ("_compact_open_result",
+         'available_modules.extend(("emotion_layer", "people_memory"))',
+         'available_modules.append("emotion_layer")'),
+        ("_selected_open_manual",
+         'module in {"emotion_layer", "people_memory"}',
+         'module == "emotion_layer"'),
+    )
+    for method_name, current, previous in people_nodes:
+        method = next(node for node in ast.walk(parsed)
+                      if isinstance(node, ast.FunctionDef) and node.name == method_name)
+        expression = method_name == "_selected_open_manual"
+        expected = ast.parse(current, mode="eval").body if expression else ast.parse(current).body[0]
+        restored = ast.parse(previous, mode="eval").body if expression else ast.parse(previous).body[0]
+        expected_snapshot = stable_ast_snapshot(expected)
+        matches = 0
+        class RestoreReviewedPeopleNode(ast.NodeTransformer):
+            def generic_visit(self, node):
+                nonlocal matches
+                if stable_ast_snapshot(node) == expected_snapshot:
+                    matches += 1
+                    return restored
+                return super().generic_visit(node)
+        RestoreReviewedPeopleNode().visit(method)
+        if matches != 1:
+            raise AssertionError("unreviewed people discovery/manual delta: " + method_name)
+    # 2026-11-26: exactly one post-transaction receipt projection adds next_calls.
+    # Pin and remove only this new statement, then require the entire earlier
+    # authoring/authorization AST unchanged. No gate or method is exempted.
+    service_class = next(node for node in parsed.body
+                         if isinstance(node, ast.ClassDef) and node.name == 'SelfModelAccessService')
+    bound_write = next(node for node in service_class.body
+                       if isinstance(node, ast.FunctionDef) and node.name == '_bound_public_write')
+    receipt_statement = bound_write.body[-2]
+    if hashlib.sha256(stable_ast_snapshot(receipt_statement).encode()).hexdigest() != (
+        '933343c416ad80185107a46e8493c0b700023a66a97a33db6d336a7fb4b2d72a'
+    ):
+        raise AssertionError('unreviewed compact receipt guidance delta')
+    del bound_write.body[-2]
     # 2026-11-21 authorized behavior change. Verify and restore only the exact
     # reviewed authoring nodes before applying the older documentation baseline.
     # Live behavior is covered by free-authoring lifecycle and authenticated MCP tests.
@@ -434,8 +479,17 @@ class UsageConsistencyTests(unittest.TestCase):
 
     def test_daily_contract_requires_only_content(self):
         functions = tool_functions()
-        self.assertEqual(62, len(functions))  # 59 public actions plus host-only image transport.
-        self.assertEqual(62, len({node.name for node in functions}))
+        self.assertEqual(67, len(functions))  # 66 public tools + host-only image upload.
+        actual_names = {node.name for node in functions}
+        self.assertEqual(67, len(actual_names))
+        public_assignment = next(node for node in tree("public_contract.py").body
+                                 if isinstance(node, ast.AnnAssign)
+                                 and isinstance(node.target, ast.Name)
+                                 and node.target.id == "PUBLIC_TOOL_NAMES")
+        public = set(ast.literal_eval(public_assignment.value))
+        self.assertEqual(public | {"stage_memory_image_upload"}, actual_names)
+        self.assertTrue({"dismiss_memory_hint", "save_person", "read_person",
+                         "search_people", "delete_person"} <= public)
         self.assertIn("memory_desires", {node.name for node in functions})
         self.assertTrue({"emotion_list", "emotion_manage", "memory_emotions"} <= {node.name for node in functions})
         daily = next(node for node in functions if node.name == "remember_memory")

@@ -1161,7 +1161,47 @@ class ControlClient:
             raise GatewayError(502, "st_control_payload_too_large",
                 "ST 内部请求超过容量限制，请更新 ST；无需删除聊天或附件。")
         if response.status_code != 200:
-            raise GatewayError(502, "st_control_rejected")
+            # Fixed host stages and exact public codes only. Never reflect the
+            # Control response body, a validation value, credentials or memory.
+            stage = {
+                "/v1/host/wakes": "建立本轮会话",
+                "/v1/host/context/prepare": "准备记忆上下文",
+                "/v1/host/context/confirm": "确认记忆上下文",
+                "/v1/host/context/tools": "更新工具目录",
+                "/v1/host/context/close": "结束本轮会话",
+            }.get(path, "内部控制")
+            public_codes = {
+                "protected_persistence_value", "context_layout_fields_conflict",
+                "context_layout_invalid", "context_layout_offer_invalid",
+                "advertised_tools_invalid", "advertised_tools_too_large",
+                "continuity_frame_invalid", "continuity_source_invalid", "continuity_model_invalid",
+                "unauthorized", "invalid_utf8_json", "json_object_required",
+                "application_json_required", "request_too_large", "method_not_allowed", "not_found",
+            }
+            reason = "unclassified"
+            site = ""
+            if len(response.content) <= 4096:
+                try:
+                    rejection = response.json()
+                    if isinstance(rejection, dict):
+                        candidate = rejection.get("detail") if rejection.get("error") == "invalid_request" else rejection.get("error")
+                        if isinstance(candidate, str) and candidate in public_codes:
+                            reason = candidate
+                        diagnostic = rejection.get("diagnostic")
+                        if isinstance(diagnostic, dict) and isinstance(diagnostic.get("type"), str) and diagnostic.get("type") in {"validation", "onboarding"}:
+                            sites = diagnostic.get("sites")
+                            allowed_sources = {"control_server", "onboarding", "emotional_memory", "learning_memory",
+                                "tool_guidance", "planning_memory", "session_continuity", "credential_guard",
+                                "memory_consolidation", "emotion_layer", "force_recall", "mixed_recall"}
+                            if isinstance(sites, list) and 0 < len(sites) <= 4:
+                                last = sites[-1]
+                                if (isinstance(last, dict) and isinstance(last.get("source"), str) and last.get("source") in allowed_sources
+                                        and type(last.get("line")) is int and 0 < last["line"] < 100000):
+                                    site = f"；位置 {last['source']}:{last['line']}"
+                except ValueError:
+                    pass
+            raise GatewayError(502, "st_control_rejected",
+                f"ST 内部请求失败：{stage}；HTTP {response.status_code}；原因 {reason}{site}。")
         try:
             result = response.json()
         except ValueError as exc:

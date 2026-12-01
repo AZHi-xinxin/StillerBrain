@@ -5,6 +5,7 @@ from pydantic import ValidationError
 from mcp.server.fastmcp.exceptions import ToolError
 from difflib import get_close_matches
 from .keyword_arguments import KeywordCredentialError, normalize_keyword_arguments
+from .public_contract import argument_repair_guidance
 
 VERSION_FIELDS = {
     'emotional_memory': ('expected_emotion_version', 'expected_emotion_row_version'),
@@ -146,6 +147,11 @@ def install_ordinary_access_policy(mcp, *, onboarding, owner_id, model_id, servi
                     # No values, arbitrary key names, or model-produced error prose.
                     'field_errors': field_errors[:8],
                 }
+                if name in {'memory_timelines', 'merge_memories', 'dismiss_memory_hint'}:
+                    public_names = {key for item in manager.list_tools()
+                                    for key in item.parameters.get('properties', {})}
+                    result.update(argument_repair_guidance(name, tool.parameters, args,
+                        published_field_names=public_names))
                 if any(error in ({'field': 'keywords', 'issue': 'list_type'},
                                  {'field': 'changes', 'issue': 'keywords_format'})
                        for error in result['field_errors']):

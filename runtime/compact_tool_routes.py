@@ -11,7 +11,8 @@ from typing import Any, Mapping
 MANAGE_TOOL = "stbrain_manage"
 DISCOVERY_TOOL = "stbrain_tools"
 CATEGORIES = {
-    "organize": ("四脑记忆时间线、相似候选与自主合并", ("memory_timelines", "merge_memories")),
+    "people": ("人物认识 · 我眼中的人：自由记述、查找、置顶、修改与删除", ("save_person", "read_person", "search_people", "delete_person")),
+    "organize": ("四脑记忆时间线、整理或关联候选、关闭单条提示", ("memory_timelines", "merge_memories", "dismiss_memory_hint")),
     "force_recall": ("关键词必浮现：普通四脑合计10条，由AI自主管理", ("memory_force_recall",)),
     "feelings": ("自定义情绪词表与跨脑情绪标签", ("emotion_list", "emotion_manage", "memory_emotions")),
     "desires": ("欲望：情感记忆上的可选短备注", ("memory_desires",)),
@@ -34,6 +35,7 @@ ACTION_CATEGORIES = {name: key for key, (_, names) in CATEGORIES.items() for nam
 # Gateway and MCP must normalize them identically before hashing/claiming.
 SELF_ACTION_ALIASES = {
     "submit": "submit", "revise": "revise", "accept_review": "accept_review",
+    "acknowledge": "acknowledge", "withdraw": "withdraw", "recover": "recover",
     "confirm_brain_intro": "acknowledge", "confirm_module_intro": "acknowledge",
     "save_calm_prompt": "save_calm_prompt", "submit_candidate": "submit",
     "accept_candidate_review": "accept_review", "revise_candidate": "revise",
@@ -59,6 +61,46 @@ class CompactRouteError(ValueError):
     """Only fixed diagnostics; never reflect model arguments or credentials."""
 
 
+def _self_arguments(action: str, intent: str | None, arguments: dict[str, Any]) -> dict[str, Any]:
+    """Canonicalize syntax only, identically before host hashing and dispatch.
+
+    Both the flat toolbox form and the old intent/payload envelope pass the
+    original operation's schema and authority checks. Never merge two bodies,
+    infer confirmation, or fill a candidate/version from model-supplied context.
+    """
+    if action not in {"submit_self_model_candidate", "activate_self_model_candidate"}:
+        return arguments
+    args = dict(arguments)
+    supplied = args.get("intent")
+    normalized = SELF_ACTION_ALIASES.get(supplied, supplied) if isinstance(supplied, str) else supplied
+    if intent is not None and "intent" in args and normalized != intent:
+        raise CompactRouteError("compact_alias_intent_conflict")
+    if action == "submit_self_model_candidate":
+        if intent is not None or "intent" in args:
+            args["intent"] = intent if intent is not None else normalized
+        outer = {"intent", "write_context_ref", "expected_row_version"}
+        fields = set(args) - outer - {"payload"}
+        if "payload" in args and fields:
+            raise CompactRouteError("compact_self_argument_shape_conflict")
+        if fields:
+            args["payload"] = {key: args.pop(key) for key in sorted(fields)}
+        return args
+    if "intent" in args:
+        if supplied not in ("activate_candidate", "activate_self_model_candidate"):
+            raise CompactRouteError("compact_alias_intent_conflict")
+        args.pop("intent")
+    if "payload" in args:
+        payload = args.pop("payload")
+        if not isinstance(payload, dict) or any(not isinstance(key, str) for key in payload):
+            raise CompactRouteError("compact_arguments_object_required")
+        if set(args) - {"write_context_ref", "expected_row_version"} or set(args) & set(payload):
+            raise CompactRouteError("compact_self_argument_shape_conflict")
+        args.update(payload)
+    if "execution_ref" in args:
+        raise CompactRouteError("compact_nested_execution_ref_forbidden")
+    return args
+
+
 def resolve_compact_action(envelope: Mapping[str, Any]) -> tuple[str, dict[str, Any]]:
     if not isinstance(envelope, Mapping) or set(envelope) - {"action", "arguments"}:
         raise CompactRouteError("compact_envelope_invalid")
@@ -73,9 +115,4 @@ def resolve_compact_action(envelope: Mapping[str, Any]) -> tuple[str, dict[str, 
         raise CompactRouteError("compact_arguments_object_required")
     if "execution_ref" in arguments:
         raise CompactRouteError("compact_nested_execution_ref_forbidden")
-    arguments = dict(arguments)
-    if intent is not None:
-        if "intent" in arguments and arguments["intent"] != intent:
-            raise CompactRouteError("compact_alias_intent_conflict")
-        arguments["intent"] = intent
-    return action, arguments
+    return action, _self_arguments(action, intent, arguments)

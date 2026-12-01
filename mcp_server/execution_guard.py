@@ -8,8 +8,10 @@ from runtime.execution_binding import (
     EXECUTION_CONTRACT, EXECUTION_TOOLS, ExecutionBindingError, ExecutionStore,
 )
 from .daily_revision_service import parse_revision_target
+from .public_contract import argument_repair_guidance
 
 READ_ONLY_TOOLS = frozenset({
+    "read_person", "search_people",
     "memory_timelines",
     "list_memory_images", "read_memory_image",
     "read_memory_relations",
@@ -19,7 +21,9 @@ READ_ONLY_TOOLS = frozenset({
     "query_injection_control", "recall_planning_memory", "open_hallucination_vault",
 })
 _DIRECT_SCOPES = {
+    "save_person": "people_memory", "delete_person": "people_memory",
     "merge_memories": "memory_consolidation",
+    "dismiss_memory_hint": "memory_consolidation",
     'emotion_list': 'emotion_layer', 'emotion_manage': 'emotion_layer',
     **dict.fromkeys(("attach_memory_relation", "detach_memory_relation"), "memory_relations"),
     **dict.fromkeys(("remember_work_memory", "revise_work_memory"), "learning_memory"),
@@ -109,6 +113,28 @@ def install_execution_guard(mcp: Any, *, store: ExecutionStore, onboarding: Any,
 
     async def invoke(name: str, args: dict[str, Any], context: Any, convert_result: bool) -> Any:
         tool = manager.get_tool(name)
+        if name in {'save_person', 'read_person', 'search_people', 'delete_person', 'memory_timelines'} or (not ordinary_authenticated and name in {'merge_memories', 'dismiss_memory_hint'}):
+            # Existing read/write gates have already run (and a legacy write's
+            # host binding has been claimed). Reads have no ordinary-write guard.
+            # Validate only these organization/people arguments before FastMCP wraps a
+            # Pydantic exception as an opaque ToolError. No input is normalized,
+            # no unknown field is accepted and no other tool's protocol changes.
+            try:
+                tool.fn_metadata.arg_model.model_validate(args)
+            except ValidationError as exc:
+                fields = tool.fn_metadata.arg_model.model_fields
+                public_names = {key for item in manager.list_tools()
+                                for key in item.parameters.get('properties', {})}
+                result = {'decision': 'reject', 'reason_code': 'invalid_tool_arguments',
+                          'state_changed': False, 'allowed_fields': sorted(fields),
+                          'required_fields': tool.parameters.get('required', []),
+                          'field_errors': [
+                              {'field': error['loc'][0] if error['loc'] and error['loc'][0] in fields else 'unrecognized_field',
+                               'issue': error['type']}
+                              for error in exc.errors(include_input=False, include_url=False)[:8]]}
+                result.update(argument_repair_guidance(name, tool.parameters, args,
+                    published_field_names=public_names))
+                return tool.fn_metadata.convert_result(result) if convert_result else result
         if name == "stbrain_open" and args.get("view") == "recall":
             try:
                 if set(args) - set(tool.fn_metadata.arg_model.model_fields):

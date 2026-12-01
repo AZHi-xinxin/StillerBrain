@@ -40,7 +40,8 @@ else:
 EXECUTION_CONTRACT = "st-execution/1"
 EXECUTION_REF_FIELD = "execution_ref"
 EXECUTION_TOOLS = frozenset({
-    "memory_timelines", "merge_memories",
+    "save_person", "read_person", "search_people", "delete_person",
+    "memory_timelines", "merge_memories", "dismiss_memory_hint",
     "memory_force_recall",
     "memory_desires",
     "store_memory_image", "list_memory_images", "read_memory_image", "remove_memory_image",

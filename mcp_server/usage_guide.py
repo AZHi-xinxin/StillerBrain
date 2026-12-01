@@ -1,9 +1,11 @@
 """Static, credential-free usage help; reading help never opens a write context."""
 from __future__ import annotations
+from copy import deepcopy
 
 from runtime.facet_recall import RULES as FACET_RECALL_RULES
 from typing import Any
 from .memory_consolidation_service import GUIDE as CONSOLIDATION_GUIDE
+from .people_service import GUIDE as PEOPLE_GUIDE
 
 from .public_contract import BRAIN_MANUAL_MODULES
 
@@ -48,6 +50,7 @@ def module_usage_guide(module: str, *, simple: bool) -> dict[str, Any]:
     if module not in BRAIN_MANUAL_MODULES:
         raise ValueError("unknown_manual_module")
     modules = {
+        "people_memory": deepcopy(PEOPLE_GUIDE),
         "emotion_layer": {
             "title": "情绪层 · 我定义的感觉",
             "purpose": "任意普通记忆可自选0到多个情绪。它是跨脑标签，情感脑仍保存具体经历。",
@@ -194,6 +197,8 @@ def module_usage_guide(module: str, *, simple: bool) -> dict[str, Any]:
         )
     elif module == "hallucination_vault":
         authorization = "本模块保留独立的隔离和授权流程，普通模块的便捷写入权限不替代 vault 权限。"
+    elif module == "people_memory":
+        authorization = "沿用当前普通记忆权限；模块一首次激活后可直接保存和修改。无需额外确认、签名、版本号或重开唤醒；宿主负责内部绑定。"
     elif simple and module == "self_governance_profile":
         authorization = "首次模块一完成并激活前只读，激活后 set/clear 直接修改自己的提醒；内部绑定、机械版本和当前生效记录由 ST 配对处理，无需手填数字。rollback 选择历史查询返回的目标引用。高级 action 保留各自授权。"
     elif simple:
@@ -282,11 +287,11 @@ def simple_usage_guide() -> dict[str, Any]:
 def usage_guide() -> dict[str, Any]:
     return {
         "contract_version": "daily-memory/1", "state_changed": False,
-        "work_memory": "remember_work_memory(content=原文)，tag默认“随手记”；recall_work_memory查阅，revise_work_memory整理；仅主动读，不进长期回忆、网关注入、混合查询或星图；沿用学习脑权限。",
+        "work_memory": "remember_work_memory(content=原文)；recall_work_memory查、revise_work_memory整理；只主动读，不进长期回忆/网关注入/混合查询/星图；沿用学习脑权限。",
         "module_help": {"tool": "stbrain_help", "parameter": "module", "modules": [
             "self_revision", "emotional_memory", "learning_memory", "tool_guidance",
             "planning_memory", "self_governance_profile", "injection_control",
-            "hallucination_vault", "shared_person_authoring", "emotion_layer",
+            "hallucination_vault", "shared_person_authoring", "emotion_layer", "people_memory",
         ]},
         "daily_memory": {
             "tool": "remember_memory", "required": ["content"],

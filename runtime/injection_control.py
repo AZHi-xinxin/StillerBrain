@@ -33,6 +33,7 @@ INJECTION_SCOPES = (
     "learning_memory",
     "tool_guidance",
     "planning_memory",
+    "people_memory",
     "hallucination_vault",
 )
 INJECTION_MODES = ("enabled", "paused", "hard_off", "status_only")

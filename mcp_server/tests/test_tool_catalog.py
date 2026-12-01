@@ -13,7 +13,8 @@ import jsonschema
 
 
 EXPECTED_PUBLIC_TOOLS = {
-    "memory_timelines", "merge_memories",
+    "memory_timelines", "merge_memories", "dismiss_memory_hint",
+    "save_person", "read_person", "search_people", "delete_person",
     "memory_force_recall",
     "memory_desires",
     "emotion_list",

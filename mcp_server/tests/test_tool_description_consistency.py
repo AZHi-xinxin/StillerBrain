@@ -25,8 +25,8 @@ class ToolDescriptionConsistencyTests(unittest.TestCase):
                 cls.functions[node.name] = node
         cls.docs = {name: ast.get_docstring(node) or "" for name, node in cls.functions.items()}
 
-    def test_tool_inventory_has_61_and_all_descriptions_exist(self):
-        self.assertEqual(63, len(self.docs))  # Includes desires and the host-only transport, not a model action.
+    def test_tool_inventory_has_68_and_all_descriptions_exist(self):
+        self.assertEqual(68, len(self.docs))  # Includes desires and the host-only transport, not a model action.
         self.assertIn("memory_desires", self.docs)
         self.assertTrue({"emotion_list", "emotion_manage", "memory_emotions"} <= set(self.docs))
         self.assertTrue(set(ORDINARY_TOOLS) <= set(self.docs))
@@ -38,6 +38,22 @@ class ToolDescriptionConsistencyTests(unittest.TestCase):
         }
         for name in sorted(names):
             with self.subTest(tool=name):
+                if name == 'dismiss_memory_hint':
+                    self.assertIn('沿用普通记忆权限', self.docs[name])
+                    self.assertIn('模块一首次完成并激活后', self.docs[name])
+                    self.assertIn('已认证直连或合法网关绑定', self.docs[name])
+                    continue
+                if name in {'save_person', 'delete_person'}:
+                    from mcp_server.usage_guide import module_usage_guide
+                    for simple in (True, False):
+                        guide = module_usage_guide('people_memory', simple=simple)
+                        self.assertIn(name, guide['write_tools'])
+                        self.assertIn('模块一首次激活后', guide['authorization'])
+                        self.assertIn('无需额外确认', guide['authorization'])
+                        self.assertIn('沿用当前普通记忆权限', guide['authorization'])
+                    self.assertIn('不需', self.docs[name])
+                    self.assertIn('同名' if name == 'save_person' else '歧义', self.docs[name])
+                    continue
                 if name == 'merge_memories':
                     self.assertIn('沿用普通记忆权限', self.docs[name])
                     self.assertIn('摘要', self.docs[name])
@@ -53,6 +69,15 @@ class ToolDescriptionConsistencyTests(unittest.TestCase):
     def test_every_ordinary_read_remains_available_before_first_activation(self):
         for name in sorted(ORDINARY_READ_TOOLS):
             with self.subTest(tool=name):
+                if name in {'read_person', 'search_people'}:
+                    from mcp_server.execution_guard import READ_ONLY_TOOLS
+                    from mcp_server.usage_guide import module_usage_guide
+                    self.assertIn(name, READ_ONLY_TOOLS)
+                    guide = module_usage_guide('people_memory', simple=True)
+                    self.assertIn(name, {item['tool'] for item in guide['read']})
+                    self.assertIn('读取' if name == 'read_person' else '查人物目录', self.docs[name])
+                    self.assertNotIn('必须先激活', self.docs[name])
+                    continue
                 if name == 'memory_timelines':
                     self.assertIn('首次激活前也可读取', self.docs[name])
                 else:

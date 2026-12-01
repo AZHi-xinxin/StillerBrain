@@ -316,12 +316,12 @@ async def native_probe():
             full = (await handler(types.ListToolsRequest(method="tools/list"))).root.tools
         with http_context(query="tool_profile=daily"):
             daily = (await handler(types.ListToolsRequest(method="tools/list"))).root.tools
-        assert len(full) == 62, len(full)  # 59 public actions + the host transport capability.
+        assert len(full) == 67, len(full)  # Previous 62 plus dismiss and four people actions; daily facade remains fixed.
         assert len(daily) == 9 and {tool.name for tool in daily} == EXPECTED_DAILY_NAMES | {"stage_memory_image_upload"}
-        assert len(server.mcp._tool_manager.list_tools()) == 64
+        assert len(server.mcp._tool_manager.list_tools()) == 69
         for tool in daily:
             if tool.name in {"stbrain_tools", "stbrain_manage"}:
-                assert "可按需访问 62 项操作" in tool.description and "常用" in tool.description and "分类" in tool.description
+                assert "可按需访问 67 项操作" in tool.description and "常用" in tool.description and "分类" in tool.description
                 assert tool.inputSchema == server.mcp._tool_manager.get_tool(tool.name).parameters
         full_schema = next(tool for tool in full if tool.name == "recall_tool_guidance").inputSchema
         assert "experiences" in full_schema["properties"]["view"]["enum"]
@@ -399,7 +399,7 @@ class NativeToolExperienceReadbackTests(unittest.TestCase):
                 STBRAIN_REQUIRE_EXECUTION_BINDING="1", STBRAIN_EXECUTION_EPOCH="synthetic-readback-epoch",
                 STBRAIN_ACCESS_PROFILE="simple-memory-v1", PYTHONIOENCODING="utf-8",
                 PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1")
-            result = subprocess.run([sys.executable, "-X", "utf8", "-B", "-m", __name__, "--probe"],
+            result = subprocess.run([sys.executable, "-X", "utf8", "-B", "-m", "mcp_server.tests.test_tool_experience_readback", "--probe"],
                 cwd=Path(__file__).resolve().parents[2], env=env, capture_output=True,
                 text=True, encoding="utf-8", timeout=90,
                 creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS if os.name == "nt" else 0)

@@ -349,11 +349,11 @@
     },
     {
       "path": "mcp_server/compact_tool_dispatch.py",
-      "sha256": "9827ee418846b61453a5e54fa257d6d253f7a335d8cd7cfa5b043f42abb24203"
+      "sha256": "13348b4556c9f423cf1954478b1b80212f4c17efee40a6a6bf80ce9dc4ad1a67"
     },
     {
       "path": "mcp_server/control_server.py",
-      "sha256": "100b59f5305ea7cc5e9e7a21067eaa360b98d4da1c1527da79da83f32088b965"
+      "sha256": "c5103e515d54fa7b4b268c25030b4dcb7387893f831e8543d297b7a00e931a23"
     },
     {
       "path": "mcp_server/daily_argument_metadata.py",
@@ -377,7 +377,7 @@
     },
     {
       "path": "mcp_server/execution_guard.py",
-      "sha256": "070d19e142447b6f3ae243626ac44cdf79473c44ea23d2f3ecdff918df0b4d33"
+      "sha256": "0a5302d30cd8d5f04c75e9938f2ea1494d3f3a91e87566bb157cf97d828698fa"
     },
     {
       "path": "mcp_server/force_recall_service.py",
@@ -405,7 +405,7 @@
     },
     {
       "path": "mcp_server/memory_consolidation_service.py",
-      "sha256": "0ab74dbb0c8e05e1462df140c9061bd739651e9bcd6c533745598d9abc3961ba"
+      "sha256": "04db84938732f6127c5e241bc22e3123a12346d09cb95517e7ce4c6729d8b88a"
     },
     {
       "path": "mcp_server/memory_desire_service.py",
@@ -425,11 +425,35 @@
     },
     {
       "path": "mcp_server/ordinary_access_policy.py",
-      "sha256": "fb9f02949c0d8c93cec4755aae86bca9b6860bcdb99a3306cf773bb92036852c"
+      "sha256": "6a8887e986903f78f774bbc62a2920710886637e48b5756c4dcf82113ba826dc"
     },
     {
       "path": "mcp_server/ordinary_revision_schema.py",
       "sha256": "acb7def0a8cab1bea8b0d8661af3f243cafd1fdb567011cc579ac16326994d3d"
+    },
+    {
+      "path": "mcp_server/people_service.py",
+      "sha256": "a63b1480587d9e27530089e631fac09968ba5cef0d07851f6084e46433baec43"
+    },
+    {
+      "path": "mcp_server/people_static/app.js",
+      "sha256": "d7ad56817395b5ec47f06757194994d58cdfbe5e1d97113e928a2797c7fd5b64"
+    },
+    {
+      "path": "mcp_server/people_static/home.html",
+      "sha256": "344c1d1117c941a08d9e35a19af15d54acc95613712b2613e03e33a5182f54fd"
+    },
+    {
+      "path": "mcp_server/people_static/index.html",
+      "sha256": "1d98dfeda42c5948f7086b21003ae766195e1627585f38b6ec013022354aaf8b"
+    },
+    {
+      "path": "mcp_server/people_static/style.css",
+      "sha256": "47857b737adc4deb4bed36e28bdf680c320c6b2559f0705474e7088a1632f006"
+    },
+    {
+      "path": "mcp_server/people_ui.py",
+      "sha256": "63381913db5bd4d45af242cb75b79212b52ea76d021b16ccb2d6cef4e2406959"
     },
     {
       "path": "mcp_server/person_reference_surface.py",
@@ -441,7 +465,7 @@
     },
     {
       "path": "mcp_server/public_contract.py",
-      "sha256": "fc578973cfdb5d6cc30e23dd57e5120e375184116f716b3f047125afb7d1b8dd"
+      "sha256": "6b1aad697d5b5bf84718c10a8fd5e1d9b30e651dbee3ac24927fac11284153e0"
     },
     {
       "path": "mcp_server/requirements.txt",
@@ -453,11 +477,11 @@
     },
     {
       "path": "mcp_server/server.py",
-      "sha256": "db54721c825964870775c108133736ba7231cceb20c1a588a518867a547f9432"
+      "sha256": "e34c7ae828dd6d502ac2da507eda617092625151904a522bea012e0f97efef0f"
     },
     {
       "path": "mcp_server/service.py",
-      "sha256": "ebad70d6129eb29e54364811a100921a0e73d7e0edfe47945ecd0099b0af9608"
+      "sha256": "e894b501c5071cb1168af86b1fefa70d235e0ba12ab3a60207743bea2b9b814f"
     },
     {
       "path": "mcp_server/short_reference_reads.py",
@@ -485,7 +509,7 @@
     },
     {
       "path": "mcp_server/tests/test_compact_execution_boundary.py",
-      "sha256": "c0ba4c1251c95d01d30c8f861504d748ed138223e42bd21c69fe1ea6e373a855"
+      "sha256": "42b7f70cfcb76434b4f912d0db081f6846ec7c8a3ea3f99030882062392e08af"
     },
     {
       "path": "mcp_server/tests/test_compact_open.py",
@@ -505,7 +529,7 @@
     },
     {
       "path": "mcp_server/tests/test_daily_content_only_schema.py",
-      "sha256": "c9ca92c05bb55f13e9d381a16cd7a053ec80f8f6ae1db5db419e0b10bccb8462"
+      "sha256": "a92323a219bfac0e3beb4bed1fc2bf9c068d063c2be5e9ff20f1746c81aa8283"
     },
     {
       "path": "mcp_server/tests/test_daily_memory_during_self_edit.py",
@@ -521,7 +545,7 @@
     },
     {
       "path": "mcp_server/tests/test_daily_native_transport.py",
-      "sha256": "f472cc360088e29e5046f0e8fac282a6cdab7a66b82e5dd67295d240f1cf6753"
+      "sha256": "79db8f000b80a5a077772b13d65c007d710581da942e8c5deb29b7cfa5140fbe"
     },
     {
       "path": "mcp_server/tests/test_emotion_layer_transport.py",
@@ -565,7 +589,7 @@
     },
     {
       "path": "mcp_server/tests/test_keyword_string_compat.py",
-      "sha256": "521cbf15675cd494d4819c38651f819bcc157eb39dd138499c975b1fb2371ae6"
+      "sha256": "00e09392808468539bd6c3468a12408a2e60388b95294555c58fe3cdddd9641c"
     },
     {
       "path": "mcp_server/tests/test_keyword_type_guidance.py",
@@ -589,7 +613,7 @@
     },
     {
       "path": "mcp_server/tests/test_memory_image_transport.py",
-      "sha256": "f27706cb1efb7715cdcb06956c3ed027d8833e3a67b6a36e28f4db74b3bac4c1"
+      "sha256": "01e26719f82103820952a3c1fe6a79d2af25cd9b1a2f9ea902f3bda2debd87c8"
     },
     {
       "path": "mcp_server/tests/test_memory_image_upload_service.py",
@@ -601,11 +625,11 @@
     },
     {
       "path": "mcp_server/tests/test_memory_relation_transport.py",
-      "sha256": "20c1d9e558fe796e13f9fb7683909a6b9c02e295fac05b8eb3936c793480f6e0"
+      "sha256": "d0b308fa338ed09c7e13f9aedaa437a65b83020a411bd19a74b86d560843a7bc"
     },
     {
       "path": "mcp_server/tests/test_native_modules_no_sandbox.py",
-      "sha256": "ab1bcec31789ff73b66c5b66941bd96cd67bbb467dcf1c41adb14af58113cf72"
+      "sha256": "6c723f4ab0c41215d9a56294c411529e805aec5e8eebf8bfc40f40d68456f288"
     },
     {
       "path": "mcp_server/tests/test_neutral_memory_defaults.py",
@@ -633,19 +657,27 @@
     },
     {
       "path": "mcp_server/tests/test_ordinary_revision_gateway_contract.py",
-      "sha256": "b2b4d8d07bf5cc11ecdb87fde7c5bc0d41fc687c3a42f911c6506efacf2728d1"
+      "sha256": "672c5b0604756397a35c7ad22d80736eb5d392a02e9fcd46b2192a8d6777cbfb"
     },
     {
       "path": "mcp_server/tests/test_ordinary_tool_candidate_review.py",
       "sha256": "5643e8e773664aa05822333dd9d84839e60fc90c2d28f7397a188e9f4e5c13c7"
     },
     {
+      "path": "mcp_server/tests/test_people_tools.py",
+      "sha256": "b6fc9f7e44d197f2fd35877e56df92049d913bfa08587e193122908bc642979a"
+    },
+    {
+      "path": "mcp_server/tests/test_people_ui.py",
+      "sha256": "533a69600bbe7e714b031935332498a11a83e7a85349e576089aae447cf4ff27"
+    },
+    {
       "path": "mcp_server/tests/test_person_advisory_surface.py",
-      "sha256": "ec494f3e6d3e699fc15e22e048934379b06f885a1c0d120226db2862c29fc477"
+      "sha256": "3a83fff31e2791667b3efaadddc0005927e072024a45973f72c9836d4bd51ee1"
     },
     {
       "path": "mcp_server/tests/test_person_rewrite_ai_directed.py",
-      "sha256": "29362e3191595f19edcdc73c4a5d221c37ffef469a9e714bca131a44f3db0793"
+      "sha256": "17438970ba3428dbfcc634ed7162c7a38fa850269e831d27104c10ca6f9404e9"
     },
     {
       "path": "mcp_server/tests/test_person_rewrite_field_guidance.py",
@@ -653,7 +685,7 @@
     },
     {
       "path": "mcp_server/tests/test_person_rewrite_implicit_defaults.py",
-      "sha256": "e22fc177a7bb728f7b7d9f7544eaac8d3b482b403671208cb7b6e49f4d6c2ba2"
+      "sha256": "9dd5673e64681eaaa92efa90c56b08f6f16ed623446d7f3dddc96666d5a207b0"
     },
     {
       "path": "mcp_server/tests/test_person_rewrite_schema_version_help.py",
@@ -696,6 +728,10 @@
       "sha256": "9e2f88187a825f907eac59318b49e4ee00a293ba1304cf3bdd0ed439b51f9d3c"
     },
     {
+      "path": "mcp_server/tests/test_self_model_compact_workflow.py",
+      "sha256": "de0102d00e45e1c782b7dae178f6c20df26532e35c69bef2a4b8bd6c93f0c819"
+    },
+    {
       "path": "mcp_server/tests/test_self_model_usability_r4h38.py",
       "sha256": "86097f95da08a67e1f7dca3ed633c746a01a1ae31d01f329d3e15e9f4f2c4f51"
     },
@@ -721,7 +757,7 @@
     },
     {
       "path": "mcp_server/tests/test_simple_profile_transport.py",
-      "sha256": "c600f549dbf487cb679192db77ed6602cb5d07b0e2fb01491708cd9de6fc5f26"
+      "sha256": "e1619ed49c94a24225d3cabd46d567c657d8e4b5840503885111296885cc7231"
     },
     {
       "path": "mcp_server/tests/test_simple_tool_catalog.py",
@@ -729,11 +765,11 @@
     },
     {
       "path": "mcp_server/tests/test_static_module_help.py",
-      "sha256": "55d68450a825fef68f07a743395c8a630b33d220c2ea8fcc039d5b7c2de72b87"
+      "sha256": "1bf86018591e1f1dcae844d199a4511361dc9c8a64c69e7d8790eb9f757b07c7"
     },
     {
       "path": "mcp_server/tests/test_tool_catalog.py",
-      "sha256": "a91bfb9c2dd4e08afd0b789d9d166701f052c76695fa776a2c3b6c56edd095ef"
+      "sha256": "f78c4c862d4d449c267dce4a0f4207cba8f1fc939b1946242d9f4a275a840029"
     },
     {
       "path": "mcp_server/tests/test_tool_catalog_diagnostic_guidance.py",
@@ -749,7 +785,7 @@
     },
     {
       "path": "mcp_server/tests/test_tool_description_consistency.py",
-      "sha256": "13f348c9ded181ec7a2914474aa41d5db7f948049f5f87a8ff42146ea29f6d0f"
+      "sha256": "6502929d36632cf774adc52e475a7dc5839342e8b2741d7f1072574758224e3f"
     },
     {
       "path": "mcp_server/tests/test_tool_experience_confidence_transport.py",
@@ -757,7 +793,7 @@
     },
     {
       "path": "mcp_server/tests/test_tool_experience_readback.py",
-      "sha256": "3eb39616b36483ea0477d4942c644e116c89034ef611130daa37aec6c42cb28d"
+      "sha256": "973a62ee3cbee1a5ca3eb87884d8a8a35f30602bbb47dd290828773eaed21ccd"
     },
     {
       "path": "mcp_server/tests/test_tool_guidance_service.py",
@@ -777,7 +813,7 @@
     },
     {
       "path": "mcp_server/tests/test_unified_recall_transport.py",
-      "sha256": "a129a8ca047dff12259102f431385563e40b5e74b3bfaa104f991925103c61b4"
+      "sha256": "2bf113fd69fec6d73588c27111878826f2665cf3d104dc937dfdf619c01fd70c"
     },
     {
       "path": "mcp_server/tests/test_unified_tool_revision.py",
@@ -793,7 +829,7 @@
     },
     {
       "path": "mcp_server/tests/test_work_memory_transport.py",
-      "sha256": "f69d47f3f2a83d4e6f238b97d72ccc71b86f837ff84bd982381dfc91bc742214"
+      "sha256": "04e66a19f3f4fa38c5875dc33170ca2acdc2e8c7d1650f4ccb3c87e7453c1ff1"
     },
     {
       "path": "mcp_server/tool_catalog_profile.py",
@@ -809,7 +845,7 @@
     },
     {
       "path": "mcp_server/usage_guide.py",
-      "sha256": "9188623ee05569e25c48804728bf383ad88311ac60590fbd32bf6ffe22e85cd3"
+      "sha256": "432dd134551a4c8614f9b9826a143bf3d34f96ce5f29d479ac48567b88806c5b"
     },
     {
       "path": "mcp_server/work_memory_service.py",
@@ -897,7 +933,7 @@
     },
     {
       "path": "packaging_tests/test_operations_local_smoke.py",
-      "sha256": "5f990291e25655111e73a547946344888ef380fd65e4f46ee0a451950f5aefbf"
+      "sha256": "085ad656f2d941d30fa75398a25d1ba602dca7d63f062123847707f8ab0e5143"
     },
     {
       "path": "packaging_tests/test_phone_storage.py",
@@ -1021,7 +1057,7 @@
     },
     {
       "path": "rikkahub_gateway/server.py",
-      "sha256": "1246ebe683ac2b1dfe00d292c232d7c0009fac2332e0c6a42e5ceeeff94309c8"
+      "sha256": "dc0fb99aacd05fb12a0085d6377b164abd83f28a825efa16f2fb2b1605674ffe"
     },
     {
       "path": "rikkahub_gateway/short_term.py",
@@ -1114,6 +1150,10 @@
     {
       "path": "rikkahub_gateway/tests/test_control_client_proxy.py",
       "sha256": "55ddf4a60c6b8663030bdfb6a5f7823dbfc593b5995af6703941a5eb12a60748"
+    },
+    {
+      "path": "rikkahub_gateway/tests/test_control_rejection_diagnostics.py",
+      "sha256": "0c2023f131d81679ab8249058159251f709432a303abdaed27376d94ef7a3626"
     },
     {
       "path": "rikkahub_gateway/tests/test_dynamic_tools.py",
@@ -1296,6 +1336,10 @@
       "sha256": "92b15bc2aa353493a0fd3e30199ed92b096a7cd0e61840aaea201a0df2717807"
     },
     {
+      "path": "rikkahub_gateway/tests/test_people_context_wire.py",
+      "sha256": "5b69097dec787c8637b244e766f42dc8edd65c02bce6cd32e276c10d1f00909c"
+    },
+    {
       "path": "rikkahub_gateway/tests/test_person_rewrite_validation_guidance.py",
       "sha256": "931ee2ab63884ef4abdc3affcd98423d3cfcafc3e33bae50496e5f97a997904e"
     },
@@ -1393,7 +1437,7 @@
     },
     {
       "path": "runtime/compact_tool_routes.py",
-      "sha256": "e8a97832057f3a3e6db1b51773c6330897d89cc653d54982deafa238658bf587"
+      "sha256": "05736446f3bc177dcb57df8c5e11ed49fba451c853dadf90b5cd5c62f9a174a6"
     },
     {
       "path": "runtime/credential_guard.py",
@@ -1417,11 +1461,11 @@
     },
     {
       "path": "runtime/execution_binding.py",
-      "sha256": "33a7f189b4045521ca7efc0563729515751ea6f3b627fd257759619c1168249b"
+      "sha256": "02900f65f34f4d6ad2fd54435d7290ac789c7a699ea94b1d8930572af3833257"
     },
     {
       "path": "runtime/execution_profiles.py",
-      "sha256": "82cb54d2042e67c0da42dc234558ab05cafa24d8ffbaaaa7fd33f53d4f47c97e"
+      "sha256": "0a7f3b7d49638e887591e543285d6d16b4e4c110adc2bb9b10ec0392c3254ff7"
     },
     {
       "path": "runtime/facet_recall.py",
@@ -1441,7 +1485,7 @@
     },
     {
       "path": "runtime/injection_control.py",
-      "sha256": "7b5f90838ac001c352e0cc26c92cb14a0ff2c26c796bc5947db91a2b2e9c38de"
+      "sha256": "88bd7a75c754bb7dafefdb54e6aab0bf49b1cc6175bc69a3beb00748c4949f69"
     },
     {
       "path": "runtime/learning_idea_box.py",
@@ -1457,11 +1501,15 @@
     },
     {
       "path": "runtime/memory_consolidation.py",
-      "sha256": "c5d05baa8ac742625ba27fa839fed0045c4796169ef69f3cdfe68420883d8517"
+      "sha256": "16f1c909aadd547741e564bf195b66cd96391fe7236e8a38a7de6d127cc9cad8"
     },
     {
       "path": "runtime/memory_desires.py",
       "sha256": "28783b145313995745c7037cfb7d5f41efd8747a08916f5fdf2ffaf96d3dbdae"
+    },
+    {
+      "path": "runtime/memory_hints.py",
+      "sha256": "d5d3beaa51de961a4e24d01ebe1eb96fdb06325de5838bc3745d99038340c42e"
     },
     {
       "path": "runtime/memory_image_recall.py",
@@ -1480,16 +1528,24 @@
       "sha256": "7fe8d17faacdd35452863ae88ab3b253b46a9b72ea78977da6878b4f49d19bdb"
     },
     {
+      "path": "runtime/memory_timeline_paging.py",
+      "sha256": "27645cc28072bb50aefcb0ae31a4f1458a28b6447526badb1a03bb068fe16b9c"
+    },
+    {
       "path": "runtime/mixed_recall.py",
       "sha256": "372ba3234c45b9087f6480537dad8e858ec07a76dfe4e6eca343d68e75b854ef"
     },
     {
       "path": "runtime/onboarding.py",
-      "sha256": "a3f05b938e864f4c4eb217df584b2a9d997b7b2f8402be201bbc7204784ce97f"
+      "sha256": "749ef4481fac071981b86ed985f5df17e905b8994e2f0a02d29543489f505250"
     },
     {
       "path": "runtime/ordinary_access.py",
-      "sha256": "c25d0625880683ac8a45a6c0a009207d1370595ab4842c13765a972fadf360ee"
+      "sha256": "095be587aee594f7bf160505e8c5f5e8d8665d90f57029b4977d30598b2125e0"
+    },
+    {
+      "path": "runtime/people_memory.py",
+      "sha256": "ac280fd244a9d1df93caf070283d365162efd9270a4588ef26710c3c8e6e1245"
     },
     {
       "path": "runtime/person_reference_advisory.py",
@@ -1501,7 +1557,7 @@
     },
     {
       "path": "runtime/recall_projection.py",
-      "sha256": "883a2671e6a5954537b2b5c67d2f4138d47b9eb58b26c37a5b4d389569bd829b"
+      "sha256": "3921e370cd85905a8c7ec24660278679b485add31fee4255b3819579b29b782e"
     },
     {
       "path": "runtime/reminder_excerpt.py",
@@ -1621,7 +1677,7 @@
     },
     {
       "path": "scripts/install_stiller.py",
-      "sha256": "405fdd223e5bcb524e0efa6da4b00db6191bb48e6f56946e43aeedb596808d03"
+      "sha256": "3fe3967f0323631840ada22608e52b95973f4eadb46024a3307f1fdc483242cb"
     },
     {
       "path": "scripts/memory_images.py",
@@ -1960,6 +2016,10 @@
       "sha256": "0f73feacee0767edd12449eb3f09db87f4ce04b0d588bb17bc1e0e132b06cfcb"
     },
     {
+      "path": "tests/test_people_memory.py",
+      "sha256": "61b6329c071b0faf2e39f9f7b14e1ea7c6ac4a104d972d80591ea0da3fb7e523"
+    },
+    {
       "path": "tests/test_person_reference_advisory.py",
       "sha256": "525d88c7d868b8c2f7934f970d7b78763144d3accb11e9694023ce016afe7a65"
     },
@@ -2041,7 +2101,7 @@
     },
     {
       "path": "tests/test_st_entry_help_r4h38.py",
-      "sha256": "762187e582bbd8a6b304d84d835dd203ff85d2d56ca063ee0fda75b322944fba"
+      "sha256": "d845d73b1155cdd9029eee6b87a31b123107fe4f710ac7ee0df93816c75f673d"
     },
     {
       "path": "tests/test_tail_context_v2_runtime.py",
@@ -2077,7 +2137,7 @@
     },
     {
       "path": "tests/test_usage_consistency_r4h34.py",
-      "sha256": "52ff55fea5acc447722b85cfeebbe7c5469cbaa63d3f667597b7aecb95d39825"
+      "sha256": "4ac6a704a62369ea29805327e142e6cc3618aaaa691e9f21d7c33e3179628b4c"
     },
     {
       "path": "tests/test_work_memory.py",

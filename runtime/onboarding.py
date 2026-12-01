@@ -41,6 +41,7 @@ from .recall_projection import project_dynamic, estimate_dynamic
 from .facet_recall import facet_body, recall_facets
 from .self_content import parts as self_parts, facet_map, stable_view
 from .self_model_review import ReviewPageError, prepare_review_page, record_review_page
+from .people_memory import PeopleMemoryStore, pinned_context_text, people_dynamic_text, people_receipt
 from .self_governance import (
     LEARNING_EPISODE_BOUNDARY_SIGNAL,
     SelfGovernanceStore,
@@ -82,6 +83,7 @@ DIRECT_CONTEXT_CONTRACT = "human-attested-direct-context/1"
 DIRECT_CONTEXT_MODE = "human_attested_direct"
 DIRECT_WRITE_SCOPES = frozenset(
     {
+        "people_memory",
         "memory_relations", "emotion_layer",
         "self_revision",
         "self_governance",
@@ -746,6 +748,7 @@ class ModuleOneOnboardingStore:
         self.emotion_layer_store = EmotionLayerStore(self.database)
         from .force_recall import ForceRecallStore
         self.force_recall_store = ForceRecallStore(self.database)
+        self.people_store = PeopleMemoryStore(self.database)
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -2185,16 +2188,28 @@ class ModuleOneOnboardingStore:
                 )
             else:
                 allowed_actions = [
-                    "activate_candidate",
                     "revise_candidate",
                     "respond_to_objection",
                     "withdraw_candidate",
                 ]
-                next_action = (
-                    "审核结论已记录；必须结束本轮，并在更晚的真实外部唤醒中"
-                    "重新看到完整候选后再独立激活。"
+                wake = connection.execute(
+                    "SELECT * FROM brain_wake_sessions WHERE owner_id = ? AND model_id = ? "
+                    "AND status = 'current' ORDER BY wake_seq DESC LIMIT 1",
+                    (state["owner_id"], state["model_id"]),
+                ).fetchone()
+                wake_boundary_required = (
+                    wake is None or wake["source_kind"] == "tool_continuation"
+                    or wake["wake_seq"] <= int(acceptance.get("review_wake_seq") or 0)
+                    or _parse_iso(wake["expires_at"]) <= _now_dt()
                 )
-                wake_boundary_required = True
+                if wake_boundary_required:
+                    next_action = (
+                        "审核结论已记录，本轮无需再操作。结束本轮，等下一次真实外部消息后再独立激活；"
+                        "重复查询、重试或工具续接不能越过等待。仅为等下一轮，不需要重新提交或改写候选。"
+                    )
+                else:
+                    allowed_actions.insert(0, "activate_candidate")
+                    next_action = "已跨过审核后的真实唤醒边界；若仍独立确认此候选，可激活，无需重复提交或再次审核。"
         return {
             "module": "self_revision_module_one",
             "flow_version": state["flow_version"],
@@ -2681,6 +2696,7 @@ class ModuleOneOnboardingStore:
                 return {
                     "decision": "context_reused",
                     "message": message,
+                    **({"people_projection_receipt": people_receipt(dynamic)} if people_receipt(dynamic) else {}),
                     "continuity_delivery_receipt": connection.execute(
                         "SELECT 1 FROM continuity_proposals WHERE wake_id=?", (wake_id,)
                     ).fetchone() is not None,
@@ -3079,6 +3095,13 @@ class ModuleOneOnboardingStore:
 
                 # Same-window history stays in the host conversation. Only the
                 # gateway's reliable cross-window handover supplies short-term text.
+            # People are durable records, not ephemeral transcript reconstruction. Freeze
+            # once per new wake; the existing reuse branch above never rereads this store.
+            if ((live_module or self.ordinary_memory_independent) and automatic_scope_enabled("people_memory")):
+                people = self.people_store.project(connection, owner_id=owner_id, model_id=model_id,
+                    query=source_frame.get("query_text", "") if isinstance(source_frame, Mapping) else "")
+                if people:
+                    dynamic["people_memory"] = people
             automatic_injection_suppressed = live_module and (
                 global_injection_mode != "enabled"
                 or not automatic_scope_enabled("self_model")
@@ -3179,6 +3202,7 @@ class ModuleOneOnboardingStore:
             return {
                 "decision": "context_prepared",
                 "message": message,
+                **({"people_projection_receipt": people_receipt(dynamic)} if people_receipt(dynamic) else {}),
                 "continuity_delivery_receipt": connection.execute(
                     "SELECT 1 FROM continuity_proposals WHERE wake_id=?", (wake_id,)
                 ).fetchone() is not None,
@@ -3264,6 +3288,11 @@ class ModuleOneOnboardingStore:
     ) -> dict[str, Any] | None:
         if layout is None:
             return None
+        pinned_text = pinned_context_text(dynamic)
+        details_text = people_dynamic_text(dynamic)
+        # Framework-owned person material is appended as a separate text object, so it
+        # cannot overwrite an arbitrary AI-authored self-model field with the same key.
+        dynamic = {k: v for k, v in dynamic.items() if k != "people_memory"}
         if set(stable) & set(dynamic):
             raise OnboardingError("context_layout_projection_collision")
         if compact:
@@ -3276,6 +3305,16 @@ class ModuleOneOnboardingStore:
             {"role": "system", "content": _canonical(dict(dynamic))}
             if dynamic else None
         )
+        if pinned_text:
+            prefix = _canonical(dict(stable)) if stable else ""
+            stable_message = {"role": "system", "content": prefix + ("\n" if prefix else "") + pinned_text}
+        if details_text:
+            tail = dynamic_message["content"] if dynamic_message else ""
+            dynamic_message = {"role": "system", "content": tail + ("\n" if tail else "") + details_text}
+            # Without ordinary stable material, the historical fallback message contains
+            # the whole legacy frame. Do not duplicate that frame in the stable slot.
+            if not stable and not pinned_text:
+                stable_message = None
         return {
             "contract": layout["contract"],
             "layout": dict(layout),
@@ -3298,6 +3337,9 @@ class ModuleOneOnboardingStore:
         hard_suppressed: bool = False, compact: bool = False,
     ) -> dict[str, str]:
         """Return the exact role/content pair that the host must inject unchanged."""
+        pinned_text = pinned_context_text(dynamic or {})
+        details_text = people_dynamic_text(dynamic or {})
+        dynamic = {k: v for k, v in (dynamic or {}).items() if k != "people_memory"}
         had_dynamic = bool(dynamic)
         if compact:
             dynamic = project_dynamic(dynamic or {}, include_sources=compact == 1)
@@ -3306,7 +3348,9 @@ class ModuleOneOnboardingStore:
             # A hard-off wake still needs one authenticated, hash-bound system
             # frame so stbrain_open and explicit tools remain available.  The
             # empty object contains no stored content, reminder, or judgement.
-            if hard_suppressed:
+            if pinned_text or details_text:
+                content = ""
+            elif hard_suppressed:
                 content = "{}"
             else:
                 content = OPTIONAL_BRAIN_NOTICE
@@ -3320,6 +3364,7 @@ class ModuleOneOnboardingStore:
             if dynamic:
                 projected.update(dict(dynamic))
             content = _canonical(projected)
+        content = "\n".join(part for part in (content, pinned_text, details_text) if part)
         return {"role": "system", "content": content}
 
     def _consume_direct_grant(
@@ -4309,7 +4354,7 @@ class ModuleOneOnboardingStore:
 
     @staticmethod
     def _deny(state: sqlite3.Row, reason: str) -> dict[str, Any]:
-        return {
+        result = {
             "decision": reason,
             "reason_codes": [reason],
             "current_stage": state["stage"],
@@ -4323,6 +4368,15 @@ class ModuleOneOnboardingStore:
             "state_changed": False,
             "pointer_changed": False,
         }
+        if reason == "review_activation_wake_boundary_required":
+            result.update(
+                why_locked="审核已记录，但激活必须在更晚的真实外部唤醒中独立确认。",
+                allowed_actions=["revise_candidate", "respond_to_objection", "withdraw_candidate"],
+                next_action="本轮停止激活重试，等下一次真实外部消息；无需重写或重新提交已审核的候选。",
+                wake_boundary_required=True,
+                next_real_wake_required=True,
+            )
+        return result
 
     def _insert_artifact(
         self,
@@ -5160,6 +5214,7 @@ class ModuleOneOnboardingStore:
         if reasons:
             return {
                 **self._deny(state, reasons[0]),
+                **self._status_payload(connection, state),
                 "decision": "reject",
                 "reason_codes": reasons,
                 "length_metrics": metrics,
@@ -5267,6 +5322,7 @@ class ModuleOneOnboardingStore:
         if reasons:
             return {
                 **self._deny(state, reasons[0]),
+                **self._status_payload(connection, state),
                 "decision": "reject",
                 "reason_codes": reasons,
                 "length_metrics": metrics,

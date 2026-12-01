@@ -49,6 +49,8 @@ from .hallucination_service import HallucinationVaultAccessService
 from .planning_service import PlanningMemoryAccessService
 from .daily_memory_service import DailyMemoryAccessService
 from .memory_consolidation_service import MemoryConsolidationAccessService, GUIDE as CONSOLIDATION_GUIDE
+from .people_service import PeopleAccessService
+from runtime.people_memory import PeopleMemoryStore
 from .daily_revision_service import DailyRevisionAccessService
 from .work_memory_service import WorkMemoryAccessService
 from runtime.work_memory import WorkMemoryStore
@@ -526,6 +528,7 @@ daily_service = DailyMemoryAccessService(
     onboarding, emotional_service, learning_service, planning_service, OWNER_ID, MODEL_ID,
     protected_values=(MCP_TOKEN, WAKE_SECRET),
 )
+people_service = PeopleAccessService(PeopleMemoryStore(DATABASE), onboarding=onboarding, owner_id=OWNER_ID, model_id=MODEL_ID)
 consolidation_service = MemoryConsolidationAccessService(
     {'emotion': emotional_store, 'learning': learning_store, 'plan': planning_store, 'tool-card': tool_store},
     onboarding=onboarding, owner_id=OWNER_ID, model_id=MODEL_ID, protected_values=(MCP_TOKEN, WAKE_SECRET),
@@ -619,16 +622,73 @@ async def stbrain_health() -> dict[str, Any]:
 
 
 @mcp.tool()
+async def save_person(name: str | None = None, understanding: Any = None,
+                      person_id: str | None = None, aliases: list[str] | None = None,
+                      summary: str | None = None, pinned: bool | None = None,
+                      extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    """保存我对一个人的认识：新建只需name与understanding（文字或自由JSON）。
+
+    修改用person_id，只填要改的字段；省略保持，aliases=[]清别名、summary=""清概述、pinned=false取消置顶。
+    同名不自动合并。置顶每新轮带概述，无概述带原文；回执成本为估计，下一新轮更新自动快照。
+    不需额外确认、签名、版本号或重开唤醒；沿用当前普通记忆权限。
+    """
+    patch = {key: value for key, value in dict(name=name, understanding=understanding,
+        aliases=aliases, summary=summary, pinned=pinned, extra=extra).items() if value is not None}
+    return people_service.call('save', patch=patch, person_id=person_id)
+
+
+@mcp.tool()
+async def read_person(person: str | None = None, offset: int = 0, limit: int = 4000,
+                      person_id: str | None = None) -> dict[str, Any]:
+    """读取人物完整认识，person可用ID、名字或别名；也兼容person_id。
+    复制返回的person_id作为值：read_person(person="该ID")，或read_person(person_id="该ID")。
+    至少填一个非空定位值；同时填两项须字面相同，否则拒绝而不猜人。重名返回候选。
+
+    正文understanding_text与附加信息extra_text分别累加；按page.next_offset继续，版本变化从0重读。
+    原文保持，不把估计token当供应商用量。
+    """
+    return people_service.call('read', selector=person, person_id=person_id, offset=offset, limit=limit)
+
+
+@mcp.tool()
+async def search_people(query: str = '', pinned: bool | None = None,
+                        offset: int = 0, limit: int = 20) -> dict[str, Any]:
+    """查人物目录；零参数可用，query匹配名字/昵称/别名，pinned可选筛置顶。
+
+    返回字段person_id是人物ID值；可用read_person(person="该ID")或read_person(person_id="该ID")看全文。重名保持多个候选。
+    """
+    return people_service.call('search', query=query, pinned=pinned, offset=offset, limit=limit)
+
+
+@mcp.tool()
+async def delete_person(person: str | None = None, person_id: str | None = None) -> dict[str, Any]:
+    """删除指定人物卡，person为ID、名字或别名，也兼容person_id。
+    复制返回的person_id作为值：delete_person(person="该ID")，或delete_person(person_id="该ID")。
+    至少填一个非空定位值；两项同时填写须字面相同，冲突或歧义均不删除。
+
+    不删除旧聊天、日记或其他记忆；不需要额外确认和手算签名。
+    """
+    return people_service.call('delete', selector=person, person_id=person_id)
+
+
+@mcp.tool()
 async def memory_timelines(query: str = '', module: str | None = None,
                            refs: list[str] | None = None, include_content: bool = False,
-                           offset: int = 0, limit: int = 20, include_archived: bool = False) -> dict[str, Any]:
-    """查询四普通脑相似主题时间线、关联计数和逐条原文；超过三条提示AI可整理。
+                           offset: int = 0, limit: int = 20, include_archived: bool = False,
+                           hint_id: str | None = None, cursor: str | None = None,
+                           view: str = 'groups', kind: str = 'all') -> dict[str, Any]:
+    """查询四普通脑相似主题时间线、关联计数和逐条原文；同脑同关键词三条及以上提示AI可整理。
 
-    query可省略；refs可精确回查已归档来源。事件日期缺失则标明存入时间。
+    零参数按最近记录时间查看组概览；query可省略，refs可精确回查已归档来源。
+    view='hints'逐页查看整理提示；kind='merge'只看同脑合并提示，'relation'只看跨脑关联提示，默认'all'。
+    kind只筛提示，不删记忆或组。hint_id按提示标识分页取得完整候选成员，不能把自动提示中的refs预览当成全集。
+    概览分组的detail_cursor打开详情，hints_cursor打开提示列表，next_cursor继续当前页序列；后续仅复制cursor即可，原文不摘要省略。
+    事件日期缺失则标明存入时间。
     首次激活前也可读取已有记录。分组只作候选；AI选择来源，自行重写摘要，再调用merge_memories。
     """
     return consolidation_service.call('timelines', query=query, module=module, refs=refs,
-        include_content=include_content, offset=offset, limit=limit, include_archived=include_archived)
+        include_content=include_content, offset=offset, limit=limit, include_archived=include_archived,
+        hint_id=hint_id, cursor=cursor, view=view, kind=kind)
 
 
 @mcp.tool()
@@ -643,6 +703,18 @@ async def merge_memories(source_refs: list[str], summary: str,
     """
     return consolidation_service.call('merge', source_refs=source_refs, summary=summary, title=title,
         content=content, keywords=keywords, fields=fields, reason=reason)
+
+
+@mcp.tool()
+async def dismiss_memory_hint(hint_id: str, reason: str | None = None) -> dict[str, Any]:
+    """关闭指定的一条记忆整理或关联提示；重复调用幂等，不删除或改写记忆，也不暂停浮现。
+
+    沿用普通记忆权限；模块一首次完成并激活后，已认证直连或合法网关绑定可调用。
+    hint_id 使用当前提示返回的标识，不能借此操作其他 owner/model 的提示。
+    返回 hint_id 和 state_changed；关闭的是这组具体来源成员的提示，不是整个主题。
+    仅hint_id必填；可选reason只是本次调用说明，不持久保存、不改变提示签名或幂等结果。
+    """
+    return consolidation_service.call('dismiss', hint_id=hint_id, reason=reason)
 
 
 @mcp.tool()

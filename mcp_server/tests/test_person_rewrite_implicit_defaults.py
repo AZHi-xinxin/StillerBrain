@@ -269,7 +269,7 @@ class NativeImplicitDefaultTests(unittest.TestCase):
                 STBRAIN_REQUIRE_EXECUTION_BINDING="1", STBRAIN_EXECUTION_EPOCH="synthetic-authoring-epoch",
                 STBRAIN_ACCESS_PROFILE="simple-memory-v1", PYTHONIOENCODING="utf-8",
                 PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1")
-            result = subprocess.run([sys.executable, "-X", "utf8", "-B", "-m", __name__, "--probe"],
+            result = subprocess.run([sys.executable, "-X", "utf8", "-B", "-m", "mcp_server.tests.test_person_rewrite_implicit_defaults", "--probe"],
                 cwd=Path(__file__).resolve().parents[2], env=env, capture_output=True,
                 text=True, encoding="utf-8", timeout=90,
                 creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS if os.name == "nt" else 0)

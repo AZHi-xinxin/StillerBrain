@@ -228,7 +228,7 @@ async def native_probe():
             assert json.loads(blocks[0].text) == result
             return result
         tools = {tool.name: tool for tool in await server.mcp.list_tools()}
-        assert len(tools) == 64  # Includes three feeling tools and the host-only image transport.
+        assert len(tools) == 69  # Includes three feeling tools and the host-only image transport.
         preview_schema = tools["preview_person_reference_rewrite"].inputSchema
         confirm_schema = tools["confirm_person_reference_rewrite"].inputSchema
         assert set(preview_schema["required"]) == {"module", "draft_fields", "rewrite_targets"}
@@ -282,7 +282,7 @@ class NativeAIDirectedTests(unittest.TestCase):
                 STBRAIN_REQUIRE_EXECUTION_BINDING="1", STBRAIN_EXECUTION_EPOCH="synthetic-authoring-epoch",
                 STBRAIN_ACCESS_PROFILE="simple-memory-v1", PYTHONIOENCODING="utf-8",
                 PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1")
-            result = subprocess.run([sys.executable, "-B", "-m", __name__, "--probe"],
+            result = subprocess.run([sys.executable, "-B", "-m", "mcp_server.tests.test_person_rewrite_ai_directed", "--probe"],
                 cwd=Path(__file__).resolve().parents[2], env=env, capture_output=True, text=True,
                 encoding="utf-8", timeout=90,
                 creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS if os.name == "nt" else 0)

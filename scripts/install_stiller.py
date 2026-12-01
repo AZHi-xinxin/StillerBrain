@@ -189,6 +189,11 @@ def validate_config(config, private, root=ROOT):
             raise InstallError("配置校验未通过：请核对 HTTPS 模型地址、真实模型 ID、API Key 和端口。") from None
 
 
+def human_control_url(config):
+    # This is a public loopback entry, never a URL containing an access token.
+    return "http://127.0.0.1:" + str(int(config["STBRAIN_CONTROL_PORT"])) + "/"
+
+
 def connection_text(config):
     return ("ST 客户端连接资料（含访问密钥，请私下保存）\n\n"
             "仅供运行 ST 的同一台设备使用（含手机本机）；其他设备需要另行配置受保护的远程连接。\n\n"
@@ -198,7 +203,10 @@ def connection_text(config):
             + "\n\n二、MCP（读、存、改记忆，两种使用方式都需要）\n传输：Streamable HTTP\nURL：http://127.0.0.1:"
             + config["STBRAIN_MCP_PORT"] + "/mcp\n认证请求头：Authorization: Bearer " + config["STBRAIN_MCP_TOKEN"]
             + "\n\n上游模型的 API Key 已保存在 config.env。客户端网关栏填上面自动生成的网关密钥。\n"
-            "连接后请让 AI 先调用 stbrain_help，完成自己的初始设置。\n")
+            "连接后请让 AI 先调用 stbrain_help，完成自己的初始设置。\n"
+            + "\n三、人类控制主页 → 我眼中的人（只读人物认识）\n"
+            + human_control_url(config) + "\n登录使用本私有 config.env 中的 STBRAIN_HUMAN_TOKEN；不要使用网关、MCP 或星盘令牌。\n"
+            "主页不包含密钥；其他设备仍需部署者配置受保护的远程入口。\n")
 
 
 def connection_file_text(config, private, root=ROOT):
@@ -434,6 +442,7 @@ def install(private):
     if refresh_connection_file(read_installation(private), private):
         print("连接资料已按当前配置更新，旧版资料保留在同一私有目录，请勿公开。")
     print("连接资料：" + str(private / "连接资料（请勿公开）.txt"))
+    print("人类控制主页（启动后打开） · 我眼中的人：" + human_control_url(read_installation(private)))
     print("今后启动 ST（运行期间保留终端，按 Ctrl+C 停止）：")
     print(quote_command([venv_python(private), "-B", Path(__file__).resolve(), "--start", private]))
 
@@ -460,6 +469,7 @@ def main(argv=None):
             if refresh_connection_file(config, private):
                 print("连接资料已按当前配置更新，旧版资料保留在同一私有目录，请勿公开。")
             print("ST 已进入启动流程。连接资料位于私有目录；按 Ctrl+C 停止本次服务。", flush=True)
+            print("人类控制主页 · 我眼中的人：" + human_control_url(config), flush=True)
             return start_services(config, private)
         print("给 AI 准备一份新的 ST。向导安装本机服务，记忆内容由 AI 接入后自行设置。")
         default_directory = Path.home() / "StillerBrain-private"

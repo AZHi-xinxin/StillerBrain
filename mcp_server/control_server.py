@@ -39,6 +39,7 @@ from runtime.atlas_device_grants import (
     capabilities as atlas_capabilities, from_env as atlas_from_env,
     strict_object as atlas_strict_object,
 )
+from mcp_server.people_ui import READ_PATHS as PEOPLE_READ_PATHS, CSP as PEOPLE_CSP, static_asset, read_people
 
 
 MAX_BODY_BYTES = 64 * 1024
@@ -53,6 +54,22 @@ def request_body_limit(path: str) -> int | None:
     return MAX_BODY_BYTES
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _control_rejection_site(error: Exception) -> dict[str, Any]:
+    """Fixed source labels and line numbers, never exception text or locals."""
+    import traceback
+    from pathlib import Path
+    allowed = {"control_server", "onboarding", "emotional_memory", "learning_memory",
+               "tool_guidance", "planning_memory", "session_continuity", "credential_guard",
+               "memory_consolidation", "emotion_layer", "force_recall", "mixed_recall"}
+    sites = []
+    for frame in traceback.extract_tb(error.__traceback__):
+        label = Path(frame.filename).stem
+        if label in allowed:
+            sites.append({"source": label, "line": frame.lineno})
+    return {"type": "onboarding" if isinstance(error, OnboardingError) else "validation",
+            "sites": sites[-4:]}
 
 
 def _required_env(name: str) -> str:
@@ -369,13 +386,22 @@ class ControlApplication:
             return self._response(400, {"error": "json_object_required"})
 
         try:
+            if route in PEOPLE_READ_PATHS:
+                try:
+                    return self._response(200, read_people(self.onboarding.people_store, route, payload,
+                        owner_id=self.owner_id, model_id=self.model_id))
+                except ValueError:
+                    return self._response(400, {"error": "invalid_people_read_request"})
+                except Exception:
+                    return self._response(503, {"error": "people_read_unavailable"})
             result = self._dispatch(route, payload)
         except ExecutionBindingError as exc:
             return self._response(409, {"error": str(exc)})
         except (ValueError, OnboardingError) as exc:
             return self._response(
                 400,
-                {"error": "invalid_request", "detail": str(exc)},
+                {"error": "invalid_request", "detail": str(exc),
+                 "diagnostic": _control_rejection_site(exc)},
             )
         return self._response(200, result)
 
@@ -639,6 +665,19 @@ class _ControlHandler(BaseHTTPRequestHandler):
         self.wfile.write(encoded)
 
     def do_GET(self) -> None:  # noqa: N802
+        asset = static_asset(self.path)
+        if asset is not None:
+            content_type, encoded = asset
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(encoded)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Security-Policy", PEOPLE_CSP)
+            self.end_headers()
+            self.wfile.write(encoded)
+            return
         self._handle()
 
     def do_POST(self) -> None:  # noqa: N802

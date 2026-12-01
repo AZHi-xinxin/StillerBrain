@@ -1,0 +1,113 @@
+{
+  "format": "stiller-source-release-state/1",
+  "version": "0.2.9",
+  "release_channel": "stable",
+  "distribution": "source-available-stable-release",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "base_public_commit": "cbd888e20e0867d37c5a6071a05112c3ede4dbe6",
+  "historical_public_state": "source-release-state-0.2.8.json",
+  "implemented_revisions": "Package the public Gemini host-data cache layout and author-chosen ordinary memory content changes with refreshed source integrity metadata",
+  "included_public_commits": [
+    "4f7295a8e5d496c07133b36ccfa914fb2ec1a565",
+    "cbd888e20e0867d37c5a6071a05112c3ede4dbe6"
+  ],
+  "publication_real_model_calls": 0,
+  "publication_live_service_changes": false,
+  "production_readiness_certified": false,
+  "human_acceptance": {
+    "scope": "Maintainer authorized author-chosen ordinary memory content and requested a complete stable source package after main no longer matched the old source manifest",
+    "gemini_cache_reuse_reported_stable_in_existing_use": true,
+    "ordinary_content_policy_explicitly_authorized": true,
+    "all_clients_models_and_networks_certified": false,
+    "private_test_content_published": false,
+    "general_installation_user_acceptance_complete": false
+  },
+  "database_upgrade": {
+    "schema_changed_since_previous_public_release": false,
+    "existing_memory_rows_rewritten": false,
+    "preserve_private_config_and_identity": true
+  },
+  "automated_regressions_use_synthetic_state": true,
+  "frozen_candidate_regression": {
+    "tests": 2736,
+    "passed": 2735,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "groups": [
+      {
+        "group": "tests",
+        "tests": 1081,
+        "passed": 1081,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 26.287,
+        "skips": []
+      },
+      {
+        "group": "mcp_server/tests",
+        "tests": 633,
+        "passed": 633,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 186.343,
+        "skips": []
+      },
+      {
+        "group": "rikkahub_gateway/tests",
+        "tests": 992,
+        "passed": 991,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 1,
+        "seconds": 191.32,
+        "skips": [
+          {
+            "test": "test_windows_private_acl_real_create_save_and_reopen (rikkahub_gateway.tests.test_route_management.PathGuardTests.test_windows_private_acl_real_create_save_and_reopen)",
+            "reason": "Windows DACL and durable replacement test"
+          }
+        ]
+      },
+      {
+        "group": "migration_ui/tests",
+        "tests": 30,
+        "passed": 30,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "seconds": 3.341,
+        "skips": []
+      }
+    ],
+    "synthetic_state": true,
+    "real_model_calls": 0,
+    "long_stream_test_enabled": true,
+    "local_service_smoke_enabled": true,
+    "network": "isolated namespace; loopback only",
+    "evidence_reuse": "Existing regression results for byte-identical cbd888e Python files; not rerun in this packaging step"
+  },
+  "packaging_validation": {
+    "completed": true,
+    "unique_tests": 255,
+    "passed": 255,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "default_passed": 253,
+    "separately_enabled_local_service_checks": 2,
+    "extracted_candidate_integrity_passed": true,
+    "extracted_candidate_real_local_services_passed": true,
+    "reuse_existing_dependency_environment": true,
+    "all_python_files_unchanged": 380,
+    "dependency_related_files_unchanged": 8,
+    "final_archive_sha256": "See release SHA256SUMS.txt"
+  },
+  "validation_details": "docs/UPDATE-VALIDATION.md",
+  "integrity_manifest": "SOURCE-PACKAGE-MANIFEST.json",
+  "core_dependencies_changed": false,
+  "github_publication_authorized": true,
+  "stable_release_authorized": true,
+  "notes": "The public Python source is unchanged from cbd888e. This release completes source-package metadata for the two published patches; final packaging evidence is recorded separately. No production service or real user data is touched by packaging."
+}

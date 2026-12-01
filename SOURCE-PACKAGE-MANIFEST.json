@@ -1,6 +1,6 @@
 {
   "format": "stiller-source-package/1",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "distribution": "source-available-stable-release",
   "files": [
     {
@@ -17,7 +17,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "af9c61e4328a4b1e1916a9a13f4c426a09ca1119a12db831c9119b95d209cdf9"
+      "sha256": "3c0205fa067bb3acf514ac5d600ac886d7de74a066ca77a200ccdf254a9f59a6"
     },
     {
       "path": "COMMERCIAL-LICENSE.md",
@@ -41,7 +41,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "0ac29023500df6b24622ccfd8aba75e08dea466eea3925c6d6f7e2e5582fb698"
+      "sha256": "bab6d40df494778f34f37a52d97c3c3913fead195c06b16becda92e5f67b222e"
     },
     {
       "path": "RELEASE-NOTES-0.2.0-preview.1.md",
@@ -78,6 +78,10 @@
     {
       "path": "RELEASE-NOTES-0.2.1.md",
       "sha256": "ce62842336375a34b7fcbcc322a225321b806717835c86b4c35953848822541a"
+    },
+    {
+      "path": "RELEASE-NOTES-0.2.10.md",
+      "sha256": "58805bc3cdc3f65c522d76b04e330bf022d69db89b92109cd59975fbbbcf2cbe"
     },
     {
       "path": "RELEASE-NOTES-0.2.2.md",
@@ -193,7 +197,7 @@
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "045fd5f9d700c15ac5066093ea79befb893409964eafe18f8a665ae2f25d6f08"
+      "sha256": "0743cf1e56f4de91c69419c60a05d0e1717b5926c530161108d4911611587b05"
     },
     {
       "path": "docs/LICENSING-DECISION.md",
@@ -249,11 +253,11 @@
     },
     {
       "path": "docs/PHONE-LOCAL.md",
-      "sha256": "400a89a8ec50b160093f942311ace93b96ade6d05287538b1754567545917434"
+      "sha256": "b312c3c9e522df9f13976c9b134ee8f0a16f1b3664fed8dffb15fdbda097c3f0"
     },
     {
       "path": "docs/PHONE-UPGRADE.md",
-      "sha256": "1eab43aaadf0c40080c222d83f98ffc0ab588a14e33c981295810f7e54ccff70"
+      "sha256": "6a83599996abe03bbef6754f19d0e1e75535e30da066b126d75a650b1e5a227c"
     },
     {
       "path": "docs/RELEASE-CHECKLIST.md",
@@ -301,7 +305,7 @@
     },
     {
       "path": "docs/UPDATE-VALIDATION.md",
-      "sha256": "a10f7116ee27770e18b445123fd13a25c78f7f7cbffd8897d9bb787a1ff676e9"
+      "sha256": "4fd30c039519809f7d16687d660242e564bbe8b0df7d3c8ddbb280c430def766"
     },
     {
       "path": "docs/assets/stiller-cover.svg",
@@ -969,7 +973,7 @@
     },
     {
       "path": "release-state.json",
-      "sha256": "89ad79677bf36c6c6b1f03da01c80937ae44042116455a67edd6e063c3738239"
+      "sha256": "ec1865c80948e8e13be883b5d10f1699b95097f13df7b2e222f0d9392512ac97"
     },
     {
       "path": "requirements-linux-arm64-py312.lock",
@@ -1780,12 +1784,16 @@
       "sha256": "d4f70e0b0326ad63344a9fabac94401eb07452ffeb1854894e81ea6b5195f8ec"
     },
     {
+      "path": "source-release-state-0.2.9.json",
+      "sha256": "46b17f49fcde78dd63d7edd307af323f34ea998a2b23f99b9c3c6cc1183fb3ab"
+    },
+    {
       "path": "source-release-state-preview.5.json",
       "sha256": "5f21cbf24d9d098a1ee1522268d5763e179958a48fa638eb2a162e9cb5848ab7"
     },
     {
       "path": "source-release-state.json",
-      "sha256": "46b17f49fcde78dd63d7edd307af323f34ea998a2b23f99b9c3c6cc1183fb3ab"
+      "sha256": "65e1e7d7da03a09712d060e809b5fb3d82826e5b9e3ea8cb5981ed54c78ad192"
     },
     {
       "path": "stillerbrain_gateway/README.md",

@@ -44,6 +44,7 @@ from .routes import GatewayRoute, MAX_EXTRA_ROUTES, routes_from_env, validate_ro
 from .reasoning_control import apply_upstream_reasoning_control
 from .responses_adapter import ResponsesAdapter, ResponsesTurnState
 from .google_stream import GoogleStreamResponse, is_google_chat_route, google_chat_payload
+from .context_wire_evidence import observe_stable_context
 from .protocol_diagnostics import normalize_protocol_diagnostic, protocol_error_detail
 from .cache_layout import (USER_DATA_CONTEXT_LAYOUT_CONTRACT, USER_DATA_RULE,
                            apply_user_data_layout, append_host_data,
@@ -401,6 +402,11 @@ class _RequestPerformance:
     stream_error_reason: str | None = None
     injected_message_bytes: int = 0
     upstream_request_bytes: int = 0
+    outbound_context_checked: bool = False
+    outbound_stable_expected: bool = False
+    outbound_stable_preserved: bool | None = None
+    outbound_system_message_count: int | None = None
+    outbound_wire_bytes: int = 0
     upstream_response_bytes: int = 0
     client_response_bytes: int = 0
     http_status: int | None = None
@@ -422,6 +428,13 @@ class _RequestPerformance:
     def _milliseconds(started_at: float, ended_at: float | None = None) -> float:
         end = time.perf_counter() if ended_at is None else ended_at
         return round(max(0.0, end - started_at) * 1000.0, 3)
+
+    def note_outbound_context(self, evidence: Mapping[str, Any]) -> None:
+        self.outbound_context_checked = evidence["outbound_context_checked"]
+        self.outbound_stable_expected = evidence["outbound_stable_expected"]
+        self.outbound_stable_preserved = evidence["outbound_stable_preserved"]
+        self.outbound_system_message_count = evidence["outbound_system_message_count"]
+        self.outbound_wire_bytes = evidence["outbound_wire_bytes"]
 
     def start_upstream(self) -> None:
         self.stage = "upstream_headers"
@@ -575,6 +588,11 @@ class _RequestPerformance:
             }) or {}).get("reason"),
             "injected_message_bytes": self.injected_message_bytes,
             "upstream_request_bytes": self.upstream_request_bytes,
+            "outbound_context_checked": self.outbound_context_checked,
+            "outbound_stable_expected": self.outbound_stable_expected,
+            "outbound_stable_preserved": self.outbound_stable_preserved,
+            "outbound_system_message_count": self.outbound_system_message_count,
+            "outbound_wire_bytes": self.outbound_wire_bytes,
             "upstream_response_bytes": self.upstream_response_bytes,
             "client_response_bytes": self.client_response_bytes,
             "http_status": self.http_status,
@@ -3930,7 +3948,8 @@ class GatewayApplication:
         return (route or self.default_route).completion_url
 
     @contextmanager
-    def upstream_stream(self, route: GatewayRoute, *, content, timeout=None, responses_state=None):
+    def upstream_stream(self, route: GatewayRoute, *, content, timeout=None, responses_state=None,
+                        context_observer=None):
         adapter = None
         google_stream = False
         if is_google_chat_route(route):
@@ -3949,6 +3968,11 @@ class GatewayApplication:
         if route.api_mode == "responses":
             adapter = ResponsesAdapter(json.loads(content), responses_state, upstream_limits_only=self.config.upstream_limits_only)
             content = json.dumps(adapter.request(), ensure_ascii=False, separators=(",", ":")).encode()
+        if context_observer is not None:
+            try:
+                context_observer(content)
+            except Exception:
+                pass  # Observability cannot interrupt or change model requests.
         if route.proxy_url:
             with httpx.Client(proxy=route.proxy_url, timeout=timeout or self.config.timeout_seconds,
                               trust_env=False, follow_redirects=False) as proxy_client:
@@ -4787,6 +4811,7 @@ class _StreamExchange:
     disconnect_watch: Any = field(default=None, repr=False)
 
     responses_state: ResponsesTurnState | None = field(default=None, repr=False)
+    context_observer: Any = field(default=None, repr=False)
 
     def note_usage(self, payload: Any) -> None:
         if not isinstance(payload, Mapping):
@@ -4811,7 +4836,7 @@ def _deadline_stream(app: GatewayApplication, exchange: _StreamExchange):
             raise GatewayError(409, "tool_continuation_route_missing")
         with app.upstream_stream(exchange.route, content=exchange.encoded,
                 timeout=app.config.timeout_seconds,
-                responses_state=exchange.responses_state) as response:
+                responses_state=exchange.responses_state, context_observer=exchange.context_observer) as response:
             if exchange.disconnect_watch is not None:
                 exchange.disconnect_watch.attach_response(response)
             try:
@@ -4826,7 +4851,7 @@ def _deadline_stream(app: GatewayApplication, exchange: _StreamExchange):
     if exchange.route is None:
         raise GatewayError(409, "tool_continuation_route_missing")
     with app.upstream_stream(exchange.route, content=exchange.encoded, timeout=remaining,
-                             responses_state=exchange.responses_state) as response:
+                             responses_state=exchange.responses_state, context_observer=exchange.context_observer) as response:
         remaining = exchange.deadline - time.monotonic()
         if remaining <= 0:
             raise GatewayError(502, "upstream_unavailable")
@@ -5455,6 +5480,17 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             self.app.park_continuation_retry(prepared)
         return True
 
+    def _context_wire_observer(self, prepared: PreparedTurn):
+        performance = getattr(self, "_request_performance", None)
+        if performance is None:
+            return None
+        bundle = prepared.session.context_bundle
+        expected = bundle["stable_message"] if bundle is not None else prepared.session.message
+        def observe(content):
+            performance.note_outbound_context(
+                observe_stable_context(content, expected, prepared.route.api_mode))
+        return observe
+
     def _proxy_json(self, prepared: PreparedTurn) -> None:
         if self._replay_continuation_response(prepared):
             return
@@ -5468,7 +5504,8 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             performance.start_upstream()
         try:
             with self.app.upstream_stream(prepared.route, content=encoded_payload,
-                                          responses_state=prepared.session.responses_state) as response:
+                                          responses_state=prepared.session.responses_state,
+                                          context_observer=self._context_wire_observer(prepared)) as response:
                 if performance is not None:
                     performance.note_upstream_headers(response.status_code)
                 raw_buffer = bytearray()
@@ -5557,6 +5594,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             route=prepared.route,
             responses_state=prepared.session.responses_state,
             disconnect_watch=getattr(self, "_client_disconnect_watch", None),
+            context_observer=self._context_wire_observer(prepared),
         )
         self._proxy_stream_attempt(prepared, exchange)
 

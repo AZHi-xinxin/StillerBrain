@@ -263,15 +263,18 @@ class PeopleProjectionTests(unittest.TestCase):
         if layout is not None: args["context_layout_offer"] = layout
         return wake, args, self.f.store.build_pre_generation_context(**args)
 
-    def test_pinned_stable_tail_and_dynamic_details_are_separate_without_receipt_noise(self):
+    def test_pinned_stable_tail_and_dynamic_details_have_only_group_receipt(self):
         self.save({"name": "Iris", "understanding": "IRIS FULL BODY", "summary": "IRIS PIN", "pinned": True})
         _, _, result = self.prepare("people-layout", "Iris", {"contract": "stbrain-context-layout/2", "insertion_rule": "after-client-messages"})
         bundle = result["context_bundle"]
         self.assertIn("IRIS PIN", bundle["stable_message"]["content"])
         self.assertNotIn("IRIS FULL BODY", bundle["stable_message"]["content"])
         self.assertIn("IRIS FULL BODY", bundle["dynamic_message"]["content"])
-        for field in ("estimated_tokens", "updated_at", "prepared_projection_not_delivery"):
+        for field in ("updated_at", "prepared_projection_not_delivery"):
             self.assertNotIn(field, result["message"]["content"])
+        self.assertNotIn("estimated_tokens", bundle["stable_message"]["content"])
+        self.assertIn("人物分组回执", bundle["dynamic_message"]["content"])
+        self.assertIn("本轮匹配的人物（补充）", bundle["dynamic_message"]["content"])
         self.assertEqual(1, len(result["people_projection_receipt"]["items"]))
 
     def test_same_wake_reuses_snapshot_after_edit_next_wake_reads_new_version(self):

@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import sqlite3
+import unicodedata
 from typing import Any, Mapping
 from uuid import uuid4
 
@@ -54,6 +55,31 @@ GENERIC_REFERENCES = frozenset(_fold(x) for x in (
     "我", "你", "您", "他", "她", "它", "他们", "她们", "我们", "你们", "对方",
     "朋友", "老师", "同事", "家人", "恋人", "爱人", "TA", "he", "she", "they",
     "him", "her", "them", "you", "friend", "teacher", "partner"))
+
+
+def _person_reference_occurs(query, term):
+    """A one-Han name needs explicit boundaries, not Chinese word guessing.
+
+    Inputs are already NFKC/casefolded. Longer names retain the existing
+    lexical rules; generic references still produce candidates only. Explicit
+    read/search selectors do not use this automatic-projection guard.
+    """
+    single_han = len(term) == 1 and unicodedata.name(term, "").startswith(
+        ("CJK UNIFIED IDEOGRAPH-", "CJK COMPATIBILITY IDEOGRAPH-"))
+    if not single_han or term in GENERIC_REFERENCES:
+        return _occurs(query, term)
+
+    def boundary(index):
+        if index < 0 or index >= len(query):
+            return True
+        char = query[index]
+        category = unicodedata.category(char)
+        # An underscore/connector, combining mark, hidden format character,
+        # letter or number does not turn an embedded character into a name.
+        return char.isspace() or (category.startswith("P") and category != "Pc")
+
+    return any(char == term and boundary(index - 1) and boundary(index + 1)
+               for index, char in enumerate(query))
 
 
 class PeopleMemoryError(ValueError):
@@ -311,7 +337,7 @@ class PeopleMemoryStore:
         hits, ambiguous = set(), []
         folded_query = _fold(query if isinstance(query, str) else "")
         for term in sorted(terms):
-            if not term or not _occurs(folded_query, term):
+            if not term or not _person_reference_occurs(folded_query, term):
                 continue
             keys = sorted(terms[term])
             if len(keys) == 1 and term not in GENERIC_REFERENCES:
@@ -320,6 +346,8 @@ class PeopleMemoryStore:
                 ambiguous.append({"reference": term, "candidates": [
                     {"person_id": key, "name": cards[key][1]["name"], "aliases": cards[key][1]["aliases"]} for key in keys]})
         pinned, details, receipt = [], [], []
+        groups = {kind: {"count": 0, "estimated_tokens": 0, "items": []}
+                  for kind in ("pinned", "matched")}
         for key in sorted(cards):
             row, card = cards[key]
             base = {"person_id": key, "name": card["name"]}
@@ -330,25 +358,35 @@ class PeopleMemoryStore:
                         else {**base, "recognition": card["summary"]})
                 pinned.append(view)
                 forms.append("pinned_full" if meta["pinned_uses_full_text"] else "pinned_summary")
-                cost += estimate_tokens(view)
+                view_cost = estimate_tokens(view)
+                cost += view_cost
+                groups["pinned"]["items"].append({**base, "form": forms[-1], "estimated_tokens": view_cost})
             if key in hits and not (card["pinned"] and meta["pinned_uses_full_text"]):
                 view = _full_view(base, "understanding", card)
                 details.append(view)
                 forms.append("matched_full")
-                cost += estimate_tokens(view)
+                view_cost = estimate_tokens(view)
+                cost += view_cost
+                groups["matched"]["items"].append({**base, "form": "matched_full", "estimated_tokens": view_cost})
             if forms:
                 receipt.append({"person_id": key, "version": row["version"], "forms": forms,
                                 "estimated_tokens": cost, "complete_authored_form": True,
                                 "body_included": "pinned_full" in forms or "matched_full" in forms})
         if not pinned and not details and not ambiguous:
             return {}
-        return {"pinned": pinned, "details": details, "ambiguous": ambiguous,
+        for group in groups.values():
+            group["count"] = len(group["items"])
+            group["estimated_tokens"] = sum(item["estimated_tokens"] for item in group["items"])
+        ambiguous_cost = estimate_tokens(ambiguous) if ambiguous else 0
+        groups["ambiguous"] = {"reference_count": len(ambiguous), "estimated_tokens": ambiguous_cost}
+        return {"presentation_version": 2, "pinned": pinned, "details": details, "ambiguous": ambiguous,
             "receipt": {"state": "prepared_projection_not_delivery", "items": receipt,
-                "estimated_tokens": sum(x["estimated_tokens"] for x in receipt) + (estimate_tokens(ambiguous) if ambiguous else 0),
-                "ambiguous_candidate_estimated_tokens": estimate_tokens(ambiguous) if ambiguous else 0,
+                "estimated_tokens": sum(x["estimated_tokens"] for x in receipt) + ambiguous_cost,
+                "ambiguous_candidate_estimated_tokens": ambiguous_cost,
                 "cost_kind": "estimate_not_provider_usage", "truncated_projection": False,
                 "summary_only_count": sum(not x["body_included"] for x in receipt),
-                "unmatched_unpinned_count": sum(not card["pinned"] and key not in hits for key, (_, card) in cards.items())}}
+                "unmatched_unpinned_count": sum(not card["pinned"] and key not in hits for key, (_, card) in cards.items()),
+                "groups": groups, "unique_people_count": len(receipt)}}
 
 
 def pinned_context_text(dynamic):
@@ -358,11 +396,35 @@ def pinned_context_text(dynamic):
 
 def people_dynamic_text(dynamic):
     people = dynamic.get("people_memory", {})
+    # Old snapshots are hash-bound. Their absent version must retain the exact
+    # old labels and omit the new model-visible receipt, including on restart.
+    grouped = type(people.get("presentation_version")) is int and people["presentation_version"] == 2
     result = {}
     if people.get("details"):
-        result["我眼中的人"] = people["details"]
+        result["本轮匹配的人物（补充）" if grouped else "我眼中的人"] = people["details"]
     if people.get("ambiguous"):
         result["人物候选（须选明确ID，不猜指代）"] = people["ambiguous"]
+    if grouped:
+        receipt = people["receipt"]
+        groups = receipt["groups"]
+        # Explicit whitelist: no host delivery state, timestamps, capabilities,
+        # authored prose or permission information is copied into this receipt.
+        model_groups = {}
+        for kind in ("pinned", "matched"):
+            group = groups[kind]
+            model_groups[kind] = {
+                "count": group["count"], "estimated_tokens": group["estimated_tokens"],
+                "items": [{key: item[key] for key in ("person_id", "name", "form", "estimated_tokens")}
+                          for item in group["items"]],
+            }
+        model_groups["ambiguous"] = {key: groups["ambiguous"][key]
+                                     for key in ("reference_count", "estimated_tokens")}
+        result["人物分组回执"] = {
+            "groups": model_groups, "unique_people_count": receipt["unique_people_count"],
+            "estimated_tokens": receipt["estimated_tokens"],
+            "estimate_note": "仅人物资料投影估算，不含分组回执和外层提示，非供应商用量",
+            "group_note": "本轮匹配为补充，置顶分组保持",
+        }
     return canonical(result) if result else ""
 
 

@@ -1,6 +1,6 @@
 # Stiller Brain（ST）
 
-> 当前正式版 **0.2.10 · 我眼中的人**：持久人物卡、置顶认识与名字命中浮现，配套人类只读人物页。[下载完整源码包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v0.2.10/StillerBrain-0.2.10-source.zip) · [正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v0.2.10) · [更新说明](RELEASE-NOTES-0.2.10.md)。
+> 当前正式版 **0.2.11 · 人物浮现与可读回执**：单字名字避免常用词误命中，置顶与匹配人物分组可读，补充最终出站资料诊断。[下载完整源码包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v0.2.11/StillerBrain-0.2.11-source.zip) · [正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v0.2.11) · [更新说明](RELEASE-NOTES-0.2.11.md)。
 
 昕昕 & 阿止
 
@@ -18,7 +18,7 @@ ST 是面向 LLM 的长期记忆后端。它接住 AI 自己写下的经历、�
 
 我们把这样的交流方式叫作：“我想起了。”
 
-[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-0.2.10.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
+[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-0.2.11.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
 
 **ST 0.2.2 · 给还想做的事，一个位置。** 情感记忆可以附上可选心愿，自主改写、归档与独立置顶；当往事符合浮现条件时，心愿可随它回来。增加所选记忆的图片线索，合入手机实验路线升级/回退、下载代理与写入上下文诊断。[本次更新与升级](RELEASE-NOTES-0.2.2.md) · [欲望层用法](docs/MEMORY-DESIRES.md)
 

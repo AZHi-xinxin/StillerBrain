@@ -1,6 +1,6 @@
 {
   "format": "stiller-public-release-state/1",
-  "version": "0.2.10",
+  "version": "0.2.11",
   "scope": "extended-general-deployment-readiness-not-product-release-channel",
   "product_release_channel": "stable",
   "source_frozen": true,
@@ -11,5 +11,5 @@
   "privacy_review_complete": false,
   "user_acceptance_complete": false,
   "publication_authorized": true,
-  "notes": "0.2.10 distributes the already published people-memory capabilities, read-only human page and text/extra display fix. Historical general-deployment audit flags retain their original scope and are not claims of universal installation acceptance."
+  "notes": "0.2.11 adds explicit boundaries for single-Han person names, readable pinned/matched groups and bounded final-outbound diagnostics. Historical general-deployment audit flags retain their original scope and are not universal installation acceptance."
 }

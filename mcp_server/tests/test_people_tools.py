@@ -71,7 +71,7 @@ class PeopleToolContractTests(unittest.TestCase):
                 STBRAIN_DB_PATH=str(d/'main.db'), STBRAIN_LEARNING_IDEA_DB_PATH=str(d/'idea.db'),
                 STBRAIN_HALLUCINATION_VAULT_DB_PATH=str(d/'vault.db'), STBRAIN_REQUIRE_EXECUTION_BINDING='1',
                 STBRAIN_EXECUTION_EPOCH='synthetic-people-epoch', PYTHONDONTWRITEBYTECODE='1',
-                PYTHONNOUSERSITE='1', PYTHONIOENCODING='utf-8', HOME=str(d))
+                PYTHONNOUSERSITE='1', PYTHONIOENCODING='utf-8')
             result = subprocess.run([sys.executable, '-B', '-m', 'mcp_server.tests.test_people_tools', '--probe'],
                 cwd=Path(__file__).resolve().parents[2], env=env, capture_output=True, text=True, timeout=120)
         self.assertEqual(0, result.returncode, result.stderr)

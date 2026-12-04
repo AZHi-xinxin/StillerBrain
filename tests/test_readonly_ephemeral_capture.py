@@ -99,7 +99,7 @@ class ReadOnlyEphemeralCaptureTests(unittest.TestCase):
 
     def test_submitted_real_candidate_is_not_first_activation(self):
         self.bootstrap_to_wait()
-        self.assertEqual("candidate_wait", self.store.state(owner_id=self.owner, model_id=self.model)["state"]["stage"])
+        self.assertEqual("candidate_review", self.store.state(owner_id=self.owner, model_id=self.model)["state"]["stage"])
         with patch.object(self.emotional, "capture_ephemeral", wraps=self.emotional.capture_ephemeral) as capture:
             self.frame("waiting-candidate")
         capture.assert_not_called()
@@ -129,7 +129,7 @@ class ReadOnlyEphemeralCaptureTests(unittest.TestCase):
         submitted = self.advance(wake, "submit_candidate", self.candidate_payload("synthetic-edit", expected=revision))
         self.assertEqual("pending", submitted["decision"])
         state = self.store.state(owner_id=self.owner, model_id=self.model)
-        self.assertEqual(("edit", "candidate_wait"), (state["state"]["flow_kind"], state["state"]["stage"]))
+        self.assertEqual(("edit", "candidate_review"), (state["state"]["flow_kind"], state["state"]["stage"]))
         self.assertTrue(state["module_one_unlocked"])
         with patch.object(self.emotional, "capture_ephemeral", wraps=self.emotional.capture_ephemeral) as capture:
             self.frame("during-real-edit")

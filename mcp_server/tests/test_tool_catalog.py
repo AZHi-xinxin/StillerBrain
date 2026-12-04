@@ -249,7 +249,40 @@ class ToolCatalogTests(unittest.TestCase):
 
         schema = schemas["submit_self_model_candidate"]
         self.assertFalse(schema["additionalProperties"])
-        self.assertEqual(11, len(schema["allOf"][0]["oneOf"]))
+        branches = schema["allOf"][0]["oneOf"]
+        expected_intents = {"acknowledge", "save_calm_prompt", "submit", "accept_review",
+                            "confirm_candidate", "patch", "revise", "respond_to_objection",
+                            "withdraw", "begin_edit", "confirm_edit", "cancel_edit", "recover"}
+        self.assertEqual(13, len(branches))
+        self.assertEqual(expected_intents, {branch["properties"]["intent"]["const"] for branch in branches})
+        self.assertEqual(expected_intents, set(schema["properties"]["intent"]["enum"]))
+        confirm = schema["$defs"]["payload_confirm_candidate"]
+        self.assertFalse(confirm["additionalProperties"])
+        self.assertEqual({"candidate_id", "ai_confirmation"}, set(confirm["required"]))
+        self.assertEqual("boolean", confirm["properties"]["ai_confirmation"]["type"])
+        for value in (True, False):
+            jsonschema.validate({"intent": "confirm_candidate", "payload": {
+                "candidate_id": "synthetic-candidate", "ai_confirmation": value}}, schema)
+        for value in (1, 0, "true", None):
+            with self.subTest(non_boolean_confirmation=value), self.assertRaises(jsonschema.ValidationError):
+                jsonschema.validate({"intent": "confirm_candidate", "payload": {
+                    "candidate_id": "synthetic-candidate", "ai_confirmation": value}}, schema)
+        patch = schema["$defs"]["payload_patch"]
+        self.assertFalse(patch["additionalProperties"])
+        operations = patch["properties"]["operations"]["items"]["oneOf"]
+        self.assertEqual(7, len(operations))
+        self.assertEqual({"add", "insert", "replace", "remove", "text_replace", "set_thought", "remove_thought"},
+                         {operation["properties"]["op"]["const"] for operation in operations})
+        self.assertTrue(all(operation["additionalProperties"] is False for operation in operations))
+        operation = {"op": "replace", "path": "", "value": "synthetic new content"}
+        for basis in ("basis_revision_id", "basis_candidate_id"):
+            jsonschema.validate({"intent": "patch", "payload": {basis: "synthetic-basis", "operations": [operation]}}, schema)
+        for invalid in ({"operations": [operation]},
+                        {"basis_revision_id": "a", "basis_candidate_id": "b", "operations": [operation]},
+                        {"basis_revision_id": "a", "operations": [{"op": "unknown", "path": ""}]},
+                        {"basis_revision_id": "a", "operations": [operation], "owner_id": "other-owner"}):
+            with self.subTest(invalid_patch=invalid), self.assertRaises(jsonschema.ValidationError):
+                jsonschema.validate({"intent": "patch", "payload": invalid}, schema)
         for intent in ("submit", "revise"):
             candidate = schema["$defs"][f"payload_{intent}"]
             self.assertFalse(candidate["additionalProperties"])

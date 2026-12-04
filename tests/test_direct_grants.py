@@ -795,7 +795,7 @@ class DirectGrantCoreTests(unittest.TestCase):
                 invoke(cross_challenge)
             self.assertEqual(before, self._logical_dump())
 
-    def test_distinct_direct_grants_preserve_review_and_activation_wake_boundaries(self) -> None:
+    def test_authorized_direct_grant_can_confirm_within_same_wake(self) -> None:
         self._activate_direct_self_model()
 
     def _activate_direct_self_model(self) -> None:
@@ -835,35 +835,15 @@ class DirectGrantCoreTests(unittest.TestCase):
             "activate_candidate",
             {"expected_active_revision": None, "ai_confirmation": True},
         )
-        self.assertEqual("same_wake_activation_forbidden", same_wake["decision"])
+        self.assertIn("candidate_review_acceptance_required", same_wake["reason_codes"])
 
-        second_grant = self.issue("self-2", ["self_revision"])
-        second = self.open(second_grant["grant_ref"])
-        self.assertEqual("candidate_review", second["continuation"]["stage"])
-        self.assertEqual(submitted["candidate_id"], second["continuation"]["candidate"]["candidate_id"])
-        reviewed = self.advance(second, "accept_candidate_review", {"ai_confirmation": True})
+        reviewed = self.advance(first, "accept_candidate_review", {"ai_confirmation": True})
         self.assertEqual("review_accepted", reviewed["decision"])
-
-        still_same_wake = self.advance(
-            second,
-            "activate_candidate",
-            {"expected_active_revision": None, "ai_confirmation": True},
-        )
-        self.assertEqual(
-            "review_activation_wake_boundary_required",
-            still_same_wake["reason_codes"][0],
-        )
-
-        third_grant = self.issue("self-3", ["self_revision"])
-        third = self.open(third_grant["grant_ref"])
-        activated = self.advance(
-            third,
-            "activate_candidate",
-            {"expected_active_revision": None, "ai_confirmation": True},
-        )
+        activated = self.advance(first, "activate_candidate",
+                                {"expected_active_revision": None, "ai_confirmation": True})
         self.assertEqual("activate", activated["decision"])
         self.assertTrue(activated["pointer_changed"])
-        self.assertEqual(3, self._count("brain_wake_sessions"))
+        self.assertEqual(1, self._count("brain_wake_sessions"))
 
     def test_live_direct_edit_reports_invalid_context_without_a_retry_loop(self) -> None:
         from mcp_server.service import SelfModelAccessService
@@ -888,7 +868,7 @@ class DirectGrantCoreTests(unittest.TestCase):
         self.assertEqual("brain_open_required", rejected["decision"])
         self.assertIs(False, rejected.get("write_context_available"))
         self.assertEqual([], rejected["allowed_actions"])
-        self.assertEqual(["begin_edit"], rejected["stage_allowed_actions"])
+        self.assertEqual(["begin_edit", "submit_candidate", "patch_candidate"], rejected["stage_allowed_actions"])
         self.assertEqual("write_context_not_opened_or_mismatched", rejected["binding_reason_code"])
         for private in (grant["grant_ref"], opened["write_context_ref"], "artifact_wrong_context"):
             self.assertNotIn(private, json.dumps(rejected))
@@ -897,7 +877,7 @@ class DirectGrantCoreTests(unittest.TestCase):
             intent="begin_edit", write_context_ref=opened["write_context_ref"],
             expected_row_version=opened["row_version"],
         )
-        self.assertEqual("challenge_issued", accepted["decision"])
+        self.assertEqual("edit_ready", accepted["decision"])
 
     def _count(self, table: str) -> int:
         with closing(sqlite3.connect(self.database)) as connection:

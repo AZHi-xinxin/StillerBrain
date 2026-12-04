@@ -257,26 +257,26 @@ class ContextLayoutTests(unittest.TestCase):
         self.assertNotIn("v2-draft", first["message"]["content"])
         self.assertEqual(first["context_hash"], self.prepare(wake)["context_hash"])
 
-    def test_new_bundle_does_not_shortcut_candidate_review_wake_gate(self):
+    def test_new_bundle_does_not_activate_pending_candidate(self):
         self.fixture.bootstrap_to_wait()
         wake = self.issue()
         prepared = self.prepare(wake)
         self.assertEqual(OPTIONAL_BRAIN_NOTICE, prepared["message"]["content"])
-        self.assertEqual("candidate_wait", self.store.state(**self.scope)["state"]["stage"])
+        self.assertEqual("candidate_review", self.store.state(**self.scope)["state"]["stage"])
         self.confirm(wake, prepared["context_hash"])
-        self.assertEqual("candidate_wait", self.store.state(**self.scope)["state"]["stage"])
+        self.assertEqual("candidate_review", self.store.state(**self.scope)["state"]["stage"])
         opened = self.store.open_brain_context(**self.scope)
         self.assertEqual("candidate_review", opened["continuation"]["stage"])
 
-    def test_rebuilt_tool_context_is_not_a_real_candidate_review_boundary(self):
+    def test_rebuilt_tool_context_keeps_pending_confirmation_without_activation(self):
         self.fixture.bootstrap_to_wait()
         wake = self.store.issue_wake(**self.scope, host_id="host:layout", thread_id="thread:layout",
             source_kind="tool_continuation", source_event_id="synthetic-tool-rebuild", replace_incomplete=True)
         prepared = self.prepare(wake)
         self.confirm(wake, prepared["context_hash"])
         opened = self.store.open_brain_context(**self.scope)
-        self.assertEqual("candidate_wait", opened["continuation"]["stage"])
-        self.assertEqual("candidate_wait", self.store.state(**self.scope)["state"]["stage"])
+        self.assertEqual("candidate_review", opened["continuation"]["stage"])
+        self.assertEqual("candidate_review", self.store.state(**self.scope)["state"]["stage"])
         real = self.issue(event="next-real-human")
         prepared = self.prepare(real)
         self.confirm(real, prepared["context_hash"])

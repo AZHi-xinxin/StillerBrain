@@ -172,7 +172,12 @@ class ToolDescriptionConsistencyTests(unittest.TestCase):
         self.assertIn("target_ref/expected_event_seq/note", event)
         self.assertIn("genuine", event)
         activate = " ".join(self.docs["activate_self_model_candidate"].split())
-        self.assertIn("later independently verified real wake", activate)
+        self.assertIn("current authorized conversation turn", activate)
+        self.assertIn("verified gateway binding", activate)
+        self.assertIn("authorized direct context", activate)
+        self.assertIn("accepted candidate", activate)
+        self.assertIn("ai_confirmation must be the JSON boolean true", activate)
+        self.assertNotIn("later independently verified real wake", activate)
         self.assertIn("only direct self writes require the deployment password", activate)
 
     def test_initializer_describes_version_history_and_explicit_legacy_boundaries(self):

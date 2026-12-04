@@ -67,7 +67,7 @@ class GatewaySelfAuthorizationIntegrationTests(unittest.TestCase):
     def test_registered_gateway_acknowledgements_and_candidate_submit_need_no_password(self):
         self.probe('gateway-submit')
 
-    def test_gateway_keeps_independent_wakes_full_review_and_explicit_activation(self):
+    def test_gateway_keeps_verified_wakes_full_review_and_same_wake_explicit_activation(self):
         self.probe('gateway-full-chain')
 
     def test_direct_self_write_requires_password_even_with_a_valid_nonpassword_grant(self):
@@ -374,17 +374,12 @@ async def run_probe(mode):
                     accepted = await signed(SUBMIT, submit_args(reviewed, 'accept_review',
                         {'ai_confirmation': True}))
                     require(accepted.get('decision') == 'review_accepted', 'later_wake_review_denied')
-                    before = self_snapshot()
-                    same = await signed(ACTIVATE, activation_args(reviewed, candidate))
-                    require(same.get('decision') != 'activate', 'same_review_wake_activated')
-                    require(before == self_snapshot(), 'same_review_wake_changed_self_state')
-                    new_gateway_wake()
                     final_opened = await signed('stbrain_open', {'view': 'manual', 'module': 'self_revision'})
                     activated = await signed(ACTIVATE, activation_args(final_opened, candidate))
                     require(activated.get('decision') == 'activate' and activated.get('pointer_changed') is True,
-                            'later_wake_activation_denied')
+                            'same_wake_explicit_activation_denied')
                     require(len(db_rows('self_model_revisions')) == 1, 'wrong_active_revision_count')
-                    require(len(db_rows('brain_wake_sessions')) == 3, 'real_wake_boundaries_not_preserved')
+                    require(len(db_rows('brain_wake_sessions')) == 2, 'activation_invented_an_extra_wake')
                     checks += 4
                     if mode == 'gateway-live-invalid-context':
                         new_gateway_wake()
@@ -412,7 +407,7 @@ async def run_probe(mode):
                                 denied = await signed(route, arguments)
                                 require(denied.get('decision') == 'brain_open_required', 'context_denial_lost')
                                 require(denied.get('allowed_actions') == [], 'invalid_context_invites_mutation')
-                                require(denied.get('stage_allowed_actions') == ['begin_edit'], 'stage_reference_lost')
+                                require('begin_edit' in denied.get('stage_allowed_actions', []) and 'submit_candidate' in denied.get('stage_allowed_actions', []), 'stage_reference_lost')
                                 require(denied.get('write_context_available') is False, 'invalid_context_marked_writable')
                                 require(before == self_snapshot(), 'invalid_context_changed_self_definition')
                                 require(live['write_context_ref'] not in json.dumps(denied), 'valid_context_leaked')
@@ -422,7 +417,7 @@ async def run_probe(mode):
                         correct = submit_args(live, 'begin_edit')
                         correct.pop('intent')
                         accepted = await signed('stbrain_manage', {'action': 'begin_edit', 'arguments': correct})
-                        require(accepted.get('decision') == 'challenge_issued', 'valid_context_recovery_broken')
+                        require(accepted.get('decision') == 'edit_ready', 'valid_context_recovery_broken')
                         require(not server.self_password_authority.allowed(), 'denial_changed_password_authority')
                         checks += 1
             else:

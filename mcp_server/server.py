@@ -199,6 +199,7 @@ JsonLearningInventoryOffset = Annotated[StrictInt, Field(ge=0, le=100000)]
 InjectionScope = Literal[
     "global",
     "self_model",
+    "self_thought",
     "self_governance",
     "emotional_memory",
     "learning_memory",
@@ -1327,7 +1328,9 @@ async def submit_self_model_candidate(
     The optional reason also accepts ai_reason as an alias. For confirm_edit, payload must contain
     challenge_id and ai_confirmation=true; it must never contain a challenge response or
     wake capability. Unknown payload keys are invalid.
-    Candidate review acceptance is recorded but never activates in the same real wake.
+    Use intent=patch with operations and a basis_candidate_id or basis_revision_id for local edits.
+    After submission, confirm_candidate with candidate_id and ai_confirmation=true activates;
+    false returns to editing with the draft retained. Both can happen in this same conversation turn.
     """
     return service.submit_self_model_candidate(
         intent=intent,
@@ -1345,7 +1348,7 @@ async def activate_self_model_candidate(
     write_context_ref: NonEmptyJsonString = None,
     expected_row_version: JsonRowVersion = None,
 ) -> dict[str, Any]:
-    """Activate an accepted candidate only in a later independently verified real wake.
+    """Activate an accepted candidate in the current authorized conversation turn.
 
     Use the verified gateway binding, or an authorized direct context. In the
     simple-memory-v1 profile only direct self writes require the deployment password.
@@ -2775,14 +2778,20 @@ async def manage_injection_control(
 ) -> dict[str, Any]:
     """Control automatic ST injection without deleting or blocking stored data.
 
+    思考自然优化是可选项，默认关闭。你愿意时可以自己开启，开启后也可以照旧使用。
+    scope=self_thought、action=set、target_mode=enabled 开启；hard_off 关闭。
+    它只控制思考段自动带入，定义照常，已存内容保留；原自我定义保存流程不变。
+
     In simple-memory-v1 ordinary modules are read-only before module one's first
     completed activation. After activation, direct MCP and gateway set/rollback
     and global emergency_off callers omit internal context and mechanical module
     row versions for ordinary scopes. Keep target CAS and author confirmations.
     Legacy mode retains its authorized context. The propose_*/activate/withdraw
     actions keep their separate legacy candidate binding even in this profile.
-    In simple-memory-v1 ordinary scopes use set/rollback with the active revision
-    actually read; the server fills internal binding and mechanical version. The
+    In simple-memory-v1 the server fills internal binding and mechanical row versions.
+    Only self_thought set/rollback also fills an omitted active revision from the same
+    scope snapshot; other scopes retain their existing active-revision rules.
+    Explicit version fields still receive exact CAS checks. The
     emergency_off action is global-only, immediate and idempotent, but affects
     only the next real wake. The isolated hallucination_vault scope keeps its
     separate authorization and review flow. hard_off emits no automatic reminder.

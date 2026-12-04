@@ -159,7 +159,7 @@ class OnboardingFacadeTests(unittest.TestCase):
 
         self.wake("open-consistency-2")
         self.assertEqual(
-            "candidate_wait",
+            "candidate_review",
             self.service.module_one_status()["state"]["stage"],
         )
         opened = self.service.open_brain()
@@ -245,7 +245,8 @@ class OnboardingFacadeTests(unittest.TestCase):
             wake_capability=wake1["wake_capability"],
             expected_row_version=self.service.module_one_status()["state"]["row_version"],
         )
-        self.assertEqual("same_wake_activation_forbidden", same_wake["decision"])
+        self.assertEqual("reject", same_wake["decision"])
+        self.assertIn("candidate_review_acceptance_required", same_wake["reason_codes"])
 
         wake2 = self.wake("event-2")
         string_confirmation = self.advance(
@@ -286,7 +287,7 @@ class OnboardingFacadeTests(unittest.TestCase):
         )
         self.assertEqual("activate", activated["decision"])
 
-    def test_old_store_cannot_bypass_structured_edit_consent(self) -> None:
+    def test_old_store_still_checks_the_active_base_after_edit_opens(self) -> None:
         wake1 = self.wake("bootstrap-1")
         self.advance(wake1, "confirm_brain_intro", {"acknowledged": True})
         self.advance(wake1, "confirm_module_intro", {"acknowledged": True})
@@ -315,10 +316,11 @@ class OnboardingFacadeTests(unittest.TestCase):
         )
         self.assertEqual("activate", activated["decision"])
         wake4 = self.wake("edit-1")
-        self.assertEqual("challenge_issued", self.advance(wake4, "begin_edit")["decision"])
+        self.assertEqual("edit_ready", self.advance(wake4, "begin_edit")["decision"])
         before = len(self.service.store.list_candidates(self.service.model_id))
         bypass = self.old_store(wake4, label="v2")
-        self.assertEqual("progression_required", bypass["decision"])
+        self.assertEqual("reject", bypass["decision"])
+        self.assertIn("active_revision_conflict", bypass["reason_codes"])
         self.assertEqual(before, len(self.service.store.list_candidates(self.service.model_id)))
 
     def test_public_write_is_server_bound_without_exposing_capability(self) -> None:
@@ -424,7 +426,7 @@ class OnboardingFacadeTests(unittest.TestCase):
         self.assertEqual("wake_superseded", raced["decision"])
         self.assertEqual(before, self.service.module_one_status()["state"])
 
-    def test_public_edit_challenge_never_crosses_the_mcp_boundary(self) -> None:
+    def test_public_confirmation_keeps_host_capabilities_outside_the_mcp_boundary(self) -> None:
         wake1 = self.wake("public-edit-bootstrap-1")
         self.advance(wake1, "confirm_brain_intro", {"acknowledged": True})
         self.advance(wake1, "confirm_module_intro", {"acknowledged": True})
@@ -459,48 +461,26 @@ class OnboardingFacadeTests(unittest.TestCase):
             write_context_ref=opened["write_context_ref"],
             expected_row_version=opened["row_version"],
         )
-        self.assertEqual("challenge_issued", begun["decision"])
-        self.assertIn("challenge_id", begun)
-        self.assertNotIn("challenge_response", begun)
-
-        row_version = begun["state"]["row_version"]
-        forbidden = self.service.submit_self_model_candidate(
-            intent="confirm_edit",
-            write_context_ref=opened["write_context_ref"],
-            expected_row_version=row_version,
-            payload={
-                "challenge_id": begun["challenge_id"],
-                "challenge_response": "caller-must-not-supply-this",
-                "ai_confirmation": True,
-            },
-        )
+        self.assertEqual("edit_ready", begun["decision"])
+        self.assertNotIn("challenge_response", json.dumps(begun))
+        draft = self.service.submit_self_model_candidate(intent="submit", payload={"content": model_content("v2")})
+        self.assertEqual("pending", draft["decision"])
+        before = self.service.module_one_status()["state"]
+        forbidden = self.service.submit_self_model_candidate(intent="confirm_candidate", payload={
+            "candidate_id": draft["candidate_id"], "ai_confirmation": True,
+            "wake_capability": "caller-must-not-supply-this"})
         self.assertEqual("server_bound_context_required", forbidden["decision"])
-        missing_confirmation = self.service.submit_self_model_candidate(
-            intent="confirm_edit",
-            write_context_ref=opened["write_context_ref"],
-            expected_row_version=row_version,
-            payload={"challenge_id": begun["challenge_id"]},
-        )
-        self.assertEqual("edit_consent_required", missing_confirmation["decision"])
-        wrong = self.service.submit_self_model_candidate(
-            intent="confirm_edit",
-            write_context_ref=opened["write_context_ref"],
-            expected_row_version=row_version,
-            payload={"challenge_id": "edit-wrong", "ai_confirmation": True},
-        )
-        self.assertEqual("edit_consent_required", wrong["decision"])
+        missing = self.service.submit_self_model_candidate(intent="confirm_candidate", payload={"candidate_id": draft["candidate_id"]})
+        self.assertFalse(missing["state_changed"])
+        self.assertEqual(before, self.service.module_one_status()["state"])
+        wrong = self.service.submit_self_model_candidate(intent="confirm_candidate", payload={
+            "candidate_id": "cand-wrong", "ai_confirmation": True})
+        self.assertIn("candidate_not_current", wrong["reason_codes"])
+        confirmed = self.service.submit_self_model_candidate(intent="confirm_candidate", payload={
+            "candidate_id": draft["candidate_id"], "ai_confirmation": True})
+        self.assertEqual("activate", confirmed["decision"])
+        self.assertNotIn("wake_capability", json.dumps(confirmed))
 
-        confirmed = self.service.submit_self_model_candidate(
-            intent="confirm_edit",
-            write_context_ref=opened["write_context_ref"],
-            expected_row_version=row_version,
-            payload={"challenge_id": begun["challenge_id"], "ai_confirmation": True},
-        )
-        self.assertEqual("confirmed", confirmed["decision"])
-        self.assertEqual("edit_body_draft", confirmed["state"]["stage"])
-        self.assertNotIn(
-            "challenge_response", json.dumps(confirmed, ensure_ascii=False)
-        )
 
 
 if __name__ == "__main__":

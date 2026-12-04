@@ -1,0 +1,67 @@
+{
+  "format": "stiller-source-release-state/1",
+  "version": "0.2.11",
+  "release_channel": "stable",
+  "distribution": "source-available-stable-release",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "base_public_commit": "c26b7e44ca93a204d3873e8d25b7da180c1d2dec",
+  "historical_public_state": "source-release-state-0.2.10.json",
+  "implemented_revisions": "Explicit boundaries for single-Han person names, readable pinned/matched people receipt, bounded final outbound context diagnostics",
+  "included_public_commits": [
+    "c26b7e44ca93a204d3873e8d25b7da180c1d2dec"
+  ],
+  "publication_real_model_calls": 0,
+  "publication_live_service_changes": false,
+  "production_readiness_certified": false,
+  "human_acceptance": {
+    "scope": "Maintainer authorized these optimizations and full publication after the parallel Orbis work completes",
+    "all_clients_models_and_networks_certified": false,
+    "private_test_content_published": false,
+    "general_installation_user_acceptance_complete": false
+  },
+  "database_upgrade": {
+    "schema_changed_since_previous_public_release": false,
+    "new_tables": [],
+    "new_indices": [],
+    "new_triggers": [],
+    "existing_memory_rows_rewritten": false,
+    "preserve_private_config_and_identity": true
+  },
+  "automated_regressions_use_synthetic_state": true,
+  "frozen_candidate_regression": {
+    "scope": "selected actual merged-source regressions, not full historical suite",
+    "tests": 171,
+    "passed": 171,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "groups": [
+      {
+        "group": "people/recall/MCP/final-wire",
+        "tests": 136
+      },
+      {
+        "group": "public Claude and observability",
+        "tests": 35
+      }
+    ],
+    "prior_full_suite_reused_as_current": false
+  },
+  "packaging_validation": {
+    "status": "passed",
+    "tests": 255,
+    "passed": 255,
+    "failures": 0,
+    "errors": 0,
+    "skipped_after_explicit_service_run": 0,
+    "default_tests_passed": 253,
+    "explicit_local_service_tests_passed": 2,
+    "network": "isolated namespace; loopback only",
+    "fresh_os_dependency_install_tested": false,
+    "existing_dependency_environment_used": true,
+    "real_model_calls": 0,
+    "case_overlap_with_business": 0
+  },
+  "integrity_manifest": "SOURCE-PACKAGE-MANIFEST.json",
+  "core_dependencies_changed": false
+}

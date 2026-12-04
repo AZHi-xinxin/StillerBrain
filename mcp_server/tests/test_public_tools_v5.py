@@ -209,7 +209,7 @@ class PublicFacadeV9Tests(unittest.TestCase):
             },
         )
         self.assertEqual("pending", stored["decision"])
-        self.assertEqual("candidate_wait", stored["state"]["stage"])
+        self.assertEqual("candidate_review", stored["state"]["stage"])
         self.assertIsNone(self.service.store.active_revision(self.service.model_id))
 
         candidate = self.candidate(stored["candidate_id"])
@@ -279,189 +279,51 @@ class PublicFacadeV9Tests(unittest.TestCase):
             json.loads(candidate["evidence_refs_json"]),
         )
 
-    def test_simple_contract_preserves_cross_wake_activation_and_append_only_edit(self) -> None:
-        self.wake("lifecycle-1")
-        opened = self.advance_to_body()
-        first = self.submit(
-            opened,
-            "submit",
-            {
-                "content": self_model_content(),
-                "reason": "我确认这是一份适合跨唤醒复核的首版长期描述。",
-            },
-        )
+    def test_simple_contract_preserves_same_wake_confirmation_and_append_only_edit(self) -> None:
+        self.wake("lifecycle-single-turn")
+        first = self.submit(self.advance_to_body(), "submit", {"content": self_model_content()})
         self.assertEqual("pending", first["decision"])
-
-        self.wake("lifecycle-2")
         review_open = self.open()
-        self.assertEqual("candidate_review", review_open["continuation"]["stage"])
-        accepted = self.submit(
-            review_open,
-            "accept_review",
-            {"ai_confirmation": True},
-        )
+        accepted = self.submit(review_open, "accept_review", {"ai_confirmation": True})
         self.assertEqual("review_accepted", accepted["decision"])
-        same_wake = self.service.activate_self_model_candidate(
-            candidate_id=first["candidate_id"],
-            write_context_ref=review_open["write_context_ref"],
-            expected_row_version=accepted["state"]["row_version"],
-            expected_active_revision=None,
-            ai_confirmation=True,
-        )
-        self.assertEqual("reject", same_wake["decision"])
-        self.assertIn(
-            "review_activation_wake_boundary_required",
-            same_wake["reason_codes"],
-        )
-        self.assertIsNone(self.service.store.active_revision(self.service.model_id))
-
-        self.wake("lifecycle-3")
         activation_open = self.open()
-        first_activation_call = next(
-            call
-            for call in activation_open["current_action_contract"]["allowed_calls"]
-            if call["tool"] == "activate_self_model_candidate"
-        )
-        self.assertIn(
-            "expected_active_revision",
-            first_activation_call["required_arguments"],
-        )
-        self.assertEqual(
-            "$.continuation.candidate.base_revision_id",
-            first_activation_call["argument_sources"]["expected_active_revision"],
-        )
-        self.assertIsNone(first_activation_call["expected_active_revision"])
-        self.assertTrue(first_activation_call["first_activation"])
-        wrong_candidate = self.service.activate_self_model_candidate(
-            candidate_id="cand-not-current",
-            write_context_ref=activation_open["write_context_ref"],
-            expected_row_version=activation_open["row_version"],
-            expected_active_revision=None,
-            ai_confirmation=True,
-        )
-        self.assertEqual("reject", wrong_candidate["decision"])
-        self.assertEqual(["candidate_not_current"], wrong_candidate["reason_codes"])
+        activation_call = next(call for call in activation_open["current_action_contract"]["allowed_calls"]
+                               if call["tool"] == "activate_self_model_candidate")
+        self.assertIn("expected_active_revision", activation_call["required_arguments"])
+        self.assertTrue(activation_call["first_activation"])
+        self.assertIsNone(activation_call["expected_active_revision"])
+        wrong = self.service.activate_self_model_candidate(candidate_id="cand-not-current",
+            write_context_ref=activation_open["write_context_ref"], expected_row_version=activation_open["row_version"],
+            expected_active_revision=None, ai_confirmation=True)
+        self.assertEqual(["candidate_not_current"], wrong["reason_codes"])
         self.assertIsNone(self.service.store.active_revision(self.service.model_id))
-
-        activated = self.service.activate_self_model_candidate(
-            candidate_id=first["candidate_id"],
-            write_context_ref=activation_open["write_context_ref"],
-            expected_row_version=activation_open["row_version"],
-            expected_active_revision=None,
-            ai_confirmation=True,
-        )
+        activated = self.service.activate_self_model_candidate(candidate_id=first["candidate_id"],
+            write_context_ref=activation_open["write_context_ref"], expected_row_version=activation_open["row_version"],
+            expected_active_revision=None, ai_confirmation=True)
         self.assertEqual("activate", activated["decision"])
         active_one = self.service.store.active_revision(self.service.model_id)
-        self.assertIsNotNone(active_one)
-
-        self.wake("lifecycle-4")
-        live_open = self.open()
-        begun = self.submit(live_open, "begin_edit")
-        self.assertEqual("challenge_issued", begun["decision"])
-        consent_open = self.open()
-        confirmed = self.submit(
-            consent_open,
-            "confirm_edit",
-            {"challenge_id": begun["challenge_id"], "ai_confirmation": True},
-        )
-        self.assertEqual("confirmed", confirmed["decision"])
-
+        begun = self.submit(self.open(), "begin_edit")
+        self.assertEqual("edit_ready", begun["decision"])
         changed = self_model_content()
-        changed["active_identity_capsule"]["expression_style"] = (
-            "我会更简洁地先给结论，再说明证据和不确定处。"
-        )
-        edit_open = self.open()
-        second = self.submit(
-            edit_open,
-            "submit",
-            {
-                "content": changed,
-                "reason": "我复核后希望把长期表达方式写得更准确。",
-            },
-        )
+        changed["active_identity_capsule"]["expression_style"] = "合成修订：先给结论。"
+        second = self.submit(self.open(), "submit", {"content": changed})
         self.assertEqual("pending", second["decision"])
-        self.assertEqual(
-            [{"op": "replace", "path": "/active_identity_capsule"}],
-            json.loads(self.candidate(second["candidate_id"])["diff_json"]),
-        )
-        self.assertEqual(
-            active_one["revision_id"],
-            self.candidate(second["candidate_id"])["base_revision_id"],
-        )
-        self.assertEqual(
-            active_one["revision_id"],
-            self.service.store.active_revision(self.service.model_id)["revision_id"],
-        )
-
-        self.wake("lifecycle-5")
-        revise_open = self.open()
+        self.assertEqual(active_one["revision_id"], self.candidate(second["candidate_id"])["base_revision_id"])
+        self.assertEqual(active_one["revision_id"], self.service.store.active_revision(self.service.model_id)["revision_id"])
         revised = copy.deepcopy(changed)
-        revised["active_identity_capsule"]["personality_foundation"] = (
-            "我保持诚实、审慎、温和，也始终保留自己的判断。"
-        )
-        third = self.submit(
-            revise_open,
-            "revise",
-            {
-                "content": revised,
-                "reason": "我在新一轮查看后认为这处修订更接近自己的长期取向。",
-            },
-        )
+        revised["active_identity_capsule"]["personality_foundation"] = "合成再修订：保留自主判断。"
+        third = self.submit(self.open(), "revise", {"content": revised})
         self.assertEqual("pending", third["decision"])
         self.assertEqual(3, len(self.service.store.list_candidates(self.service.model_id)))
-        self.assertEqual(
-            [{"op": "replace", "path": "/active_identity_capsule"}],
-            json.loads(self.candidate(third["candidate_id"])["diff_json"]),
-        )
-        self.assertEqual(
-            active_one["revision_id"],
-            self.service.store.active_revision(self.service.model_id)["revision_id"],
-        )
-
-        self.wake("lifecycle-6")
-        revised_review_open = self.open()
-        self.assertEqual(
-            third["candidate_id"],
-            revised_review_open["continuation"]["candidate"]["candidate_id"],
-        )
-        revised_accepted = self.submit(
-            revised_review_open,
-            "accept_review",
-            {"ai_confirmation": True},
-        )
-        self.assertEqual("review_accepted", revised_accepted["decision"])
-        self.assertEqual(
-            active_one["revision_id"],
-            self.service.store.active_revision(self.service.model_id)["revision_id"],
-        )
-
-        self.wake("lifecycle-7")
-        revised_activation_open = self.open()
-        revised_activation_call = next(
-            call
-            for call in revised_activation_open["current_action_contract"]["allowed_calls"]
-            if call["tool"] == "activate_self_model_candidate"
-        )
-        self.assertEqual(
-            active_one["revision_id"],
-            revised_activation_call["expected_active_revision"],
-        )
-        self.assertFalse(revised_activation_call["first_activation"])
-        activated_two = self.service.activate_self_model_candidate(
-            candidate_id=third["candidate_id"],
-            write_context_ref=revised_activation_open["write_context_ref"],
-            expected_row_version=revised_activation_open["row_version"],
-            expected_active_revision=revised_activation_call[
-                "expected_active_revision"
-            ],
-            ai_confirmation=True,
-        )
+        self.assertEqual(changed, json.loads(self.candidate(second["candidate_id"])["content_json"]))
+        self.assertEqual(active_one["revision_id"], self.service.store.active_revision(self.service.model_id)["revision_id"])
+        activated_two = self.submit(self.open(), "confirm_candidate", {
+            "candidate_id": third["candidate_id"], "ai_confirmation": True})
         self.assertEqual("activate", activated_two["decision"])
         active_two = self.service.store.active_revision(self.service.model_id)
-        self.assertIsNotNone(active_two)
         self.assertEqual(third["candidate_id"], active_two["candidate_id"])
         self.assertEqual(active_one["revision_id"], active_two["parent_revision_id"])
-        self.assertNotEqual(active_one["revision_id"], active_two["revision_id"])
+        self.assertEqual(revised, json.loads(active_two["content_json"]))
 
 
 if __name__ == "__main__":

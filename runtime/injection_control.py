@@ -28,6 +28,7 @@ INJECTION_CONTROL_VERSION = "injection-control/0.1"
 INJECTION_SCOPES = (
     "global",
     "self_model",
+    "self_thought",
     "self_governance",
     "emotional_memory",
     "learning_memory",
@@ -37,6 +38,38 @@ INJECTION_SCOPES = (
     "hallucination_vault",
 )
 INJECTION_MODES = ("enabled", "paused", "hard_off", "status_only")
+
+SELF_THOUGHT_OPTIONAL_NOTICE = (
+    "思考自然优化是可选项，默认关闭。你愿意时可以自己开启，开启后也可以照旧使用。"
+)
+SELF_THOUGHT_ENABLED_NOTICE = (
+    "已开启。想留下一段想法时，可以把它和对应的定义放在一起。"
+    "写一条、几条，或暂时不写都可以；长短和写法由你决定。"
+)
+SELF_THOUGHT_ENTRY_GUIDE = (
+    "thought是可选的想法，definition是对应的定义。也可以不写thought，或先留空。"
+)
+
+
+def self_thought_guide(mode: str) -> dict[str, Any]:
+    """On-demand help and a setting receipt, never an automatic identity prompt."""
+    result: dict[str, Any] = {
+        "scope": "self_thought",
+        "mode": mode,
+        "notice": SELF_THOUGHT_ENABLED_NOTICE if mode == "enabled" else SELF_THOUGHT_OPTIONAL_NOTICE,
+        "takes_effect": "next_real_wake",
+    }
+    if mode == "enabled":
+        result["entry_guide"] = SELF_THOUGHT_ENTRY_GUIDE
+        result["optional_entry_example"] = {
+            "$st_entry": "thought_definition/v1",
+            "thought": "假设正文输出内容占位",
+            "definition": "假设正文输出内容占位",
+        }
+        result["saving"] = "保存用自我定义提交或局部patch，查看差异后确认生效。"
+    else:
+        result["state_description"] = "思考段停止自动带入，定义照常；已存内容保留，也可照常保存。"
+    return result
 
 
 class InjectionControlError(ValueError):
@@ -226,7 +259,7 @@ class InjectionControlStore:
 
     @staticmethod
     def _default_mode(scope: str) -> str:
-        return "hard_off" if scope == "hallucination_vault" else "enabled"
+        return "hard_off" if scope in {"hallucination_vault", "self_thought"} else "enabled"
 
     def _ensure_state(
         self,
@@ -490,7 +523,7 @@ class InjectionControlStore:
                 "target_revision_id": target_revision_id, "mode": target_mode,
                 "reason_provided": reason is not None, "review_performed": False},
             )
-            return {
+            result = {
                 "decision": "committed", "scope": scope, "operation": operation,
                 "mode": target_mode, "revision_id": revision_id,
                 "active_revision_id": revision_id, "row_version": next_version, "event_id": event_id,
@@ -499,6 +532,12 @@ class InjectionControlStore:
                 "takes_effect": "next_real_wake", "current_wake_is_not_retroactively_changed": True,
                 "storage_and_explicit_query_unchanged": True, "external_permission_changed": False,
             }
+            if scope == "self_thought":
+                result["self_thought"] = self_thought_guide(target_mode)
+                global_state = self._ensure_state(connection, owner_id, model_id, "global")
+                if global_state["mode"] != "enabled":
+                    result["self_thought"]["global_status"] = "全局自动注入仍关闭；本项按已保存状态保留。"
+            return result
 
     def propose_mode(
         self,
@@ -877,11 +916,12 @@ class InjectionControlStore:
                 "notice": "修改前请核对范围与模式；这里只改变后续展示，不改变记忆正文、真伪、核心自我版本或外部权限。提醒不是确认门槛。",
                 "set": "提供 target_mode。",
                 "scopes": [scope for scope in INJECTION_SCOPES if scope != "hallucination_vault"],
-                "clear": "恢复普通 scope 的默认 enabled 模式。黑匣子设置使用原候选授权入口。",
+                "clear": "恢复该 scope 的默认模式：self_thought 为 hard_off，其余普通 scope 为 enabled。黑匣子设置使用原候选授权入口。",
                 "rollback": "只提供 target_revision_id；模式从同一 owner/model/scope 的历史版本取得。",
                 "reason_is_optional": True,
                 "later_wake_or_confirmation_required_to_submit": False,
             },
+            "self_thought": self_thought_guide(status["scopes"]["self_thought"]["mode"]),
             "status": status,
         }
 

@@ -11,6 +11,7 @@
       "enum": [
         "global",
         "self_model",
+        "self_thought",
         "self_governance",
         "emotional_memory",
         "learning_memory",

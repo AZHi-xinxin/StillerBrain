@@ -342,16 +342,22 @@ async def synthetic_probe(scenario: str) -> dict:
                 "module_schema_version": AUTHORING_SCHEMA_VERSIONS["emotional_memory_module_two"],
             })
             require(preview["decision"] == "continue_original_path", "optional_authoring_blocked_plain_write")
+            active_before_edit = dict(fixture.service.store.active_revision(fixture.service.model_id))
             begun = await call("submit_self_model_candidate", {
                 "intent": "begin_edit", "write_context_ref": ref, "expected_row_version": opened["row_version"],
             })
-            require(begun["decision"] == "challenge_issued", "self_revision_begin_failed")
+            require(begun["decision"] == "edit_ready", "self_revision_begin_failed")
+            require(begun["state"]["stage"] == "edit_body_draft", "self_revision_not_ready_to_edit")
+            require(dict(fixture.service.store.active_revision(fixture.service.model_id)) == active_before_edit,
+                    "self_revision_begin_changed_active_definition")
             require("challenge_response" not in begun, "self_revision_private_challenge_exposed")
             await call("stbrain_open", {"view": "manual", "module": "self_revision"})
             cancelled = await call("submit_self_model_candidate", {
                 "intent": "cancel_edit", "write_context_ref": ref, "expected_row_version": begun["state"]["row_version"],
             })
             require(cancelled["state"]["stage"] == "live", "self_revision_cancel_failed")
+            require(dict(fixture.service.store.active_revision(fixture.service.model_id)) == active_before_edit,
+                    "self_revision_cancel_changed_active_definition")
             covered = {"vault_create_warning_read": True, "vault_migration_performed": False, "authoring_optional_noop": True, "self_revision_begin_cancel": True}
 
         return {

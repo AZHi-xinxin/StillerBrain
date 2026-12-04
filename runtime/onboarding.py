@@ -38,9 +38,11 @@ from .emotion_plan_bindings import append_bound_plans
 from .associated_recall import append_associated_recall
 from . import session_continuity
 from .recall_projection import project_dynamic, estimate_dynamic
-from .facet_recall import facet_body, recall_facets
+from .facet_recall import facet_body, facet_summary, effective_policy as facet_policy, recall_facets
 from .self_content import parts as self_parts, facet_map, stable_view
+from .self_thought_history import (HISTORY_CONTRACT, BUNDLE_CONTRACT, prepare_history, valid_history, has_samples, native_messages)
 from .self_model_review import ReviewPageError, prepare_review_page, record_review_page
+from .self_model_patch import SelfModelPatchError, apply_self_model_patch
 from .people_memory import PeopleMemoryStore, pinned_context_text, people_dynamic_text, people_receipt
 from .self_governance import (
     LEARNING_EPISODE_BOUNDARY_SIGNAL,
@@ -262,18 +264,24 @@ ACTION_ALLOWLIST: dict[str, tuple[str, ...]] = {
     "factory": ("confirm_brain_intro",),
     "module_intro": ("confirm_module_intro",),
     "calm_prompt_draft": ("save_calm_prompt",),
-    "body_draft": ("submit_candidate",),
-    "candidate_wait": (),
+    "body_draft": ("submit_candidate", "patch_candidate", "confirm_candidate"),
+    # Existing pending candidates can resume without manufacturing another wake.
+    "candidate_wait": (
+        "confirm_candidate", "accept_candidate_review", "activate_candidate",
+        "revise_candidate", "patch_candidate", "respond_to_objection", "withdraw_candidate",
+    ),
     "candidate_review": (
+        "confirm_candidate",
         "accept_candidate_review",
         "activate_candidate",
         "revise_candidate",
+        "patch_candidate",
         "respond_to_objection",
         "withdraw_candidate",
     ),
-    "live": ("begin_edit",),
+    "live": ("begin_edit", "submit_candidate", "patch_candidate"),
     "edit_consent": ("confirm_edit", "cancel_edit"),
-    "edit_body_draft": ("submit_candidate", "cancel_edit"),
+    "edit_body_draft": ("submit_candidate", "patch_candidate", "cancel_edit", "confirm_edit", "confirm_candidate"),
     "draft_only_recovery": ("recover_candidate", "withdraw_candidate"),
 }
 
@@ -285,13 +293,13 @@ NEXT_ACTION_TEXT = {
     "factory": "阅读大脑健康结果和整体简介，然后结构化确认已读完整体简介。",
     "module_intro": "阅读模块一定位、边界与空白结构，然后结构化确认已读完模块说明。",
     "calm_prompt_draft": "由 AI 写下并保存自己的冷静室提示词。",
-    "body_draft": "由 AI 按固定结构提交完整人格候选；保存不会激活。",
-    "candidate_wait": "结束当前轮；下一次真实外部唤醒会自动解锁完整复核。",
-    "candidate_review": "完整复核候选与人类异议；先记录审核结论，再跨一次真实外部唤醒独立激活。",
-    "live": "正常使用当前有效人格；如需修改，由 AI 主动开始修改流程。",
+    "body_draft": "提交完整自我定义候选；确认后生效。",
+    "candidate_wait": "是否确认更改？更改后此版本自我定义将每轮注入上下文",
+    "candidate_review": "是否确认更改？更改后此版本自我定义将每轮注入上下文",
+    "live": "正常使用当前有效自我定义；需要时提交完整或局部修改候选。",
     "edit_consent": "逐字阅读自存冷静词后，使用本轮一次性挑战结构化确认或取消。",
-    "edit_body_draft": "基于当前活动版提交新候选，或取消修改。",
-    "draft_only_recovery": "在新的真实唤醒中复核恢复候选；通过后仍需再跨一次唤醒。",
+    "edit_body_draft": "继续修改保留的候选（如有）或当前活动版，提交后确认；也可取消修改。",
+    "draft_only_recovery": "在新的真实唤醒中复核恢复候选；恢复后可在同轮确认更改。",
 }
 
 
@@ -299,7 +307,7 @@ NEXT_ACTION_TEXT = {
 # structures describe form and boundaries only; they never contain remembered
 # events, private history, or text authored by a human on behalf of AI.
 BRAIN_INTRO_MATERIAL = {
-    "purpose": "这是一套由 AI 自己维护、经真实唤醒复核后才生效的自我模型。",
+    "purpose": "这是一套由 AI 自己维护、提交后明确确认生效的自我模型。",
     "module_map": {
         "module_one": "当前模块：稳定身份锚、冷静词、候选复核与受控修改。",
         "later_modules": "模块一正式完成前保持只读锁定。",
@@ -311,7 +319,7 @@ MODULE_ONE_INTRO_MATERIAL = {
     "purpose": "保存每次生成前需要稳定出现的轻量人格锚；事件记忆不属于本模块。",
     "boundaries": [
         "冷静词独立保存，不混入人格正文。",
-        "候选只保存不立即生效，必须跨真实外部唤醒完整复核。",
+        "提交候选会返回差异和确认；确认后生效，否认则返回修改。",
         "旧活动版、候选、历史与事件档案不得混入正常 live 注入。",
     ],
     "content_scope": "可由 AI 自己决定是否描述身份、人格基础、表达方式、行为原则、核心身份锚与情境 facet；宿主不提供可照搬正文。",
@@ -352,7 +360,7 @@ BODY_FRAMEWORK = {
 
 EDIT_SCOPE_MATERIAL = {
     "mode": "append_only_candidate",
-    "rule": "修改只产生新候选，不覆盖当前活动版；通过跨唤醒复核后才移动活动指针。",
+    "rule": "修改先产生新候选；确认后才移动活动指针，旧版及候选继续留档。",
     "history_visibility": "历史与审计不自动注入；需要时走受控只读入口。",
     "rollback_boundary": "紧急回滚由独立人类安全入口执行，AI 编辑动作不能伪装成回滚。",
 }
@@ -2169,47 +2177,29 @@ class ModuleOneOnboardingStore:
         stage = state["stage"]
         allowed_actions = list(ACTION_ALLOWLIST[stage])
         next_action = NEXT_ACTION_TEXT[stage]
-        wake_boundary_required = stage in {"candidate_wait", "draft_only_recovery"}
-        if stage == "candidate_review":
-            acceptance = self._candidate_review_acceptance(
-                connection,
-                state=state,
+        wake_boundary_required = stage == "draft_only_recovery"
+        if stage in {"body_draft", "edit_body_draft"}:
+            pending = state["current_candidate_id"]
+            has_pending = bool(pending and self.self_store._candidate_state(connection, pending)[0] == "pending")
+            if not has_pending:
+                allowed_actions.remove("confirm_candidate")
+            model = self.self_store._model_row(connection, state["model_id"])
+            has_revision_basis = bool(
+                not pending and model is not None and model["active_revision_id"]
+                and model["active_revision_id"] == state["base_revision_id"]
             )
-            if acceptance is None:
-                allowed_actions = [
-                    "accept_candidate_review",
-                    "revise_candidate",
-                    "respond_to_objection",
-                    "withdraw_candidate",
-                ]
-                next_action = (
-                    "完整复核本轮注入的候选与异议；确认属于自己的长期判断后，"
-                    "只记录审核结论，不在本轮激活。"
-                )
-            else:
-                allowed_actions = [
-                    "revise_candidate",
-                    "respond_to_objection",
-                    "withdraw_candidate",
-                ]
-                wake = connection.execute(
-                    "SELECT * FROM brain_wake_sessions WHERE owner_id = ? AND model_id = ? "
-                    "AND status = 'current' ORDER BY wake_seq DESC LIMIT 1",
-                    (state["owner_id"], state["model_id"]),
-                ).fetchone()
-                wake_boundary_required = (
-                    wake is None or wake["source_kind"] == "tool_continuation"
-                    or wake["wake_seq"] <= int(acceptance.get("review_wake_seq") or 0)
-                    or _parse_iso(wake["expires_at"]) <= _now_dt()
-                )
-                if wake_boundary_required:
-                    next_action = (
-                        "审核结论已记录，本轮无需再操作。结束本轮，等下一次真实外部消息后再独立激活；"
-                        "重复查询、重试或工具续接不能越过等待。仅为等下一轮，不需要重新提交或改写候选。"
-                    )
-                else:
-                    allowed_actions.insert(0, "activate_candidate")
-                    next_action = "已跨过审核后的真实唤醒边界；若仍独立确认此候选，可激活，无需重复提交或再次审核。"
+            if not has_pending and not has_revision_basis:
+                allowed_actions.remove("patch_candidate")
+        if stage in {"candidate_wait", "candidate_review"}:
+            acceptance = self._candidate_review_acceptance(connection, state=state)
+            allowed_actions = [
+                "confirm_candidate", "revise_candidate", "patch_candidate",
+                "respond_to_objection", "withdraw_candidate",
+            ]
+            allowed_actions.append(
+                "accept_candidate_review" if acceptance is None else "activate_candidate"
+            )
+            next_action = "是否确认更改？更改后此版本自我定义将每轮注入上下文"
         return {
             "module": "self_revision_module_one",
             "flow_version": state["flow_version"],
@@ -2437,7 +2427,9 @@ class ModuleOneOnboardingStore:
                 "current_wake_seq": wake["wake_seq"],
                 "crossed_real_wake": wake["wake_seq"] > (state["submitted_wake_seq"] or 0),
             }
-        if stage in {"candidate_review", "draft_only_recovery"}:
+        if stage in {"candidate_wait", "candidate_review", "draft_only_recovery"} or (
+            stage in {"body_draft", "edit_body_draft"} and state["current_candidate_id"]
+        ):
             block["candidate"] = self._candidate_payload(
                 connection, state["current_candidate_id"]
             )
@@ -2498,6 +2490,7 @@ class ModuleOneOnboardingStore:
         advertised_tools: Mapping[str, Any] | None = None,
         context_layout: Mapping[str, Any] | None | object = _CONTEXT_LAYOUT_UNSET,
         context_layout_offer: Mapping[str, Any] | object = _CONTEXT_LAYOUT_UNSET,
+        self_thought_history: str | None = None,
     ) -> dict[str, Any]:
         """Prepare or reuse exact system material for one authenticated wake.
 
@@ -2515,6 +2508,8 @@ class ModuleOneOnboardingStore:
         The selected layout is immutable,
         host-only snapshot metadata; v2 does not claim a fixed client history.
         """
+        if self_thought_history not in (None, HISTORY_CONTRACT):
+            raise OnboardingError("self_thought_history_contract_invalid")
         source_digest = _require_text("source_digest", source_digest)
         host_contract_digest = _require_text("host_contract_digest", host_contract_digest)
         if context_layout is not _CONTEXT_LAYOUT_UNSET and context_layout_offer is not _CONTEXT_LAYOUT_UNSET:
@@ -2604,12 +2599,12 @@ class ModuleOneOnboardingStore:
                     if layout_metadata:
                         if (
                             not isinstance(layout_metadata, dict)
-                            or set(layout_metadata) != {"layout", "hard_suppressed"}
+                            or set(layout_metadata) not in ({"layout", "hard_suppressed"}, {"layout", "hard_suppressed", "self_thought_history"})
                             or type(layout_metadata["hard_suppressed"]) is not bool
                         ):
                             raise OnboardingError("context_layout_metadata_invalid")
                         stored_layout = self._validate_stored_context_layout(layout_metadata["layout"])
-                        if stored_layout is None:
+                        if stored_layout is None and "self_thought_history" not in layout_metadata:
                             raise OnboardingError("context_layout_metadata_invalid")
                     elif layout_metadata != {}:
                         raise OnboardingError("context_layout_metadata_invalid")
@@ -2629,6 +2624,7 @@ class ModuleOneOnboardingStore:
                     or snapshot["advertised_tools_json"]
                     != _canonical(advertised_tools_snapshot)
                     or stored_layout != context_layout_snapshot
+                    or ("self_thought_history" in layout_metadata) != (self_thought_history is not None)
                 ):
                     return {
                         "decision": "self_model_context_unavailable",
@@ -2661,6 +2657,13 @@ class ModuleOneOnboardingStore:
                         "state_changed": False,
                         "pointer_changed": False,
                     }
+                native_metadata = layout_metadata.get("self_thought_history")
+                if native_metadata is not None and (not isinstance(native_metadata, dict) or set(native_metadata) != {"contract", "history"}
+                        or native_metadata["contract"] != HISTORY_CONTRACT):
+                    raise OnboardingError("self_thought_history_invalid")
+                native_history = native_metadata["history"] if native_metadata else None
+                if native_history is not None and not valid_history(native_history):
+                    raise OnboardingError("self_thought_history_invalid")
                 compact = connection.execute("SELECT 1 FROM brain_context_projection_versions WHERE wake_id=?", (wake_id,)).fetchone() is not None
                 if compact and connection.execute("SELECT 1 FROM brain_context_summary_only WHERE wake_id=?", (wake_id,)).fetchone():
                     compact = 2
@@ -2681,7 +2684,7 @@ class ModuleOneOnboardingStore:
                         message = suppressed_message
                 bundle = self._context_bundle(
                     stable=stable, dynamic=dynamic, message=message, compact=compact,
-                    layout=stored_layout, wake=wake,
+                    layout=stored_layout, wake=wake, history=native_history,
                     source_digest=source_digest,
                     host_contract_digest=host_contract_digest,
                 )
@@ -2769,8 +2772,12 @@ class ModuleOneOnboardingStore:
                 and state["injection_policy"] == "normal"
             )
             stable: dict[str, Any] = {}
+            active = None
             automatic_facets: Mapping[str, Any] = {}
             automatic_facet_policy = None
+            # Freeze the optional author-entry projection only for a new wake.
+            # Existing snapshots returned above never reread today's toggle.
+            self_thought_enabled = automatic_scope_enabled("self_thought")
             if (
                 live_module
                 and automatic_scope_enabled("self_model")
@@ -2788,11 +2795,11 @@ class ModuleOneOnboardingStore:
                 content = self_parts(content)
                 content["facets"] = facet_map(content.get("facets"))
                 selected_facets = {
-                    name: facet_body(content["facets"][name])
+                    name: facet_body(content["facets"][name], thought_enabled=self_thought_enabled)
                     for name in (facet_names or ())
                     if name in content.get("facets", {})
                 }
-                stable = stable_view(content, selected_facets)
+                stable = stable_view(active["content"], selected_facets, thought_enabled=self_thought_enabled)
                 if facet_names is None:
                     automatic_facets = content.get("facets", {})
                     automatic_facet_policy = content.get("facet_recall")
@@ -3082,7 +3089,8 @@ class ModuleOneOnboardingStore:
                 if automatic_facets:
                     facet_payload = recall_facets(automatic_facets, query_text,
                         policy=automatic_facet_policy, database=self.database,
-                        owner_id=owner_id, model_id=model_id, estimate=estimate_dynamic)
+                        owner_id=owner_id, model_id=model_id, estimate=estimate_dynamic,
+                        thought_enabled=self_thought_enabled)
                     if active_injection_structure_violations({**stable, "facets": facet_payload["facets"]}):
                         return {"decision": "self_model_context_unavailable",
                             "reason_codes": ["active_injection_structure_invalid"], "may_generate": False,
@@ -3111,8 +3119,10 @@ class ModuleOneOnboardingStore:
                 dynamic=dynamic, compact=2,
                 hard_suppressed=automatic_injection_suppressed,
             )
+            native_history = (prepare_history(active, list(facet_names or ()), dynamic)
+                              if self_thought_history and active is not None and self_thought_enabled else None)
             bundle = self._context_bundle(
-                stable=stable, dynamic=dynamic, message=message, compact=2,
+                stable=stable, dynamic=dynamic, message=message, compact=2, history=native_history,
                 layout=context_layout_snapshot, wake=wake,
                 source_digest=source_digest,
                 host_contract_digest=host_contract_digest,
@@ -3122,6 +3132,9 @@ class ModuleOneOnboardingStore:
                 {"layout": context_layout_snapshot, "hard_suppressed": automatic_injection_suppressed}
                 if context_layout_snapshot is not None else {}
             )
+            if self_thought_history:
+                layout_metadata = {"layout": context_layout_snapshot, "hard_suppressed": automatic_injection_suppressed,
+                                   "self_thought_history": {"contract": HISTORY_CONTRACT, "history": native_history}}
             stable_hash = _sha256(stable)
             dynamic_hash = _sha256(dynamic)
             final_snapshot_payload = {
@@ -3171,6 +3184,22 @@ class ModuleOneOnboardingStore:
                 "UPDATE brain_wake_sessions SET context_hash = ? WHERE wake_id = ?",
                 (context_hash, wake_id),
             )
+            # Automatic projection controls and selection belong to this wake.
+            # A confirmed self-model edit may replace its authored material later,
+            # without rereading today's switches or rerunning other recall.
+            self._insert_artifact(
+                connection, owner_id=owner_id, model_id=model_id,
+                kind="self_model_projection_basis", wake_id=wake_id,
+                content={
+                    "authorization_context_hash": context_hash,
+                    "global_mode": global_injection_mode,
+                    "self_model_mode": self.injection_control_store.effective_mode(
+                        owner_id=owner_id, model_id=model_id, scope="self_model", connection=connection),
+                    "self_thought_mode": self.injection_control_store.effective_mode(
+                        owner_id=owner_id, model_id=model_id, scope="self_thought", connection=connection),
+                    "explicit_facet_names": list(facet_names or ()),
+                },
+            )
             prepare_reason_codes = ["context_snapshot_stored"]
             if memory_notice_presented:
                 prepare_reason_codes.append("memory_opportunity_advisory_presented")
@@ -3214,6 +3243,129 @@ class ModuleOneOnboardingStore:
                 "may_generate": False,
                 "state_changed": state_changed,
                 "pointer_changed": False,
+            }
+
+    def refresh_context_self_model(
+        self, *, owner_id: str, model_id: str, wake_id: str,
+        wake_capability: str, expected_context_hash: str,
+    ) -> dict[str, Any]:
+        """Project an actual same-wake activation without mutating its authorization frame.
+
+        The original snapshot/wake hash continues to authorize existing tool refs.
+        Each returned material hash covers the exact new message/bundle. Append-only
+        projections permit readback after a lost reply; no authored tool output is
+        trusted as an activation or used as replacement content.
+        """
+        with self._connect() as connection:
+            self._begin(connection)
+            state = self._state_row(connection, owner_id, model_id)
+            if state is None:
+                raise OnboardingError("self_model_context_unavailable")
+            wake, reason = self._validate_wake(
+                connection, owner_id=owner_id, model_id=model_id, wake_id=wake_id,
+                wake_capability=wake_capability, require_current=True, require_injected=True,
+            )
+            if reason or wake is None or wake["source_kind"] == DIRECT_CONTEXT_MODE:
+                return {"decision": "reject", "reason_codes": [reason or "direct_context_not_injectable"], "may_generate": False}
+            assert_no_running_executions(connection, owner_id=owner_id, model_id=model_id, wake_id=wake_id)
+            snapshot = self._injected_snapshot(connection, wake_id)
+            if snapshot is None or snapshot["context_hash"] != wake["context_hash"]:
+                raise OnboardingError("context_snapshot_hash_mismatch")
+            original_hash = snapshot["context_hash"]
+            rows = connection.execute(
+                "SELECT * FROM brain_onboarding_artifacts WHERE owner_id=? AND model_id=? "
+                "AND created_wake_id=? AND kind IN ('self_model_projection_basis','self_model_context_projection') "
+                "ORDER BY artifact_seq", (owner_id, model_id, wake_id),
+            ).fetchall()
+            basis = None
+            projections = []
+            for row in rows:
+                content = json.loads(row["content_json"])
+                if _sha256(content) != row["content_hash"] or content.get("authorization_context_hash") != original_hash:
+                    raise OnboardingError("self_model_projection_integrity_failure")
+                if row["kind"] == "self_model_projection_basis":
+                    basis = content
+                else:
+                    material = content.get("context_bundle", content.get("message"))
+                    if _sha256(material) != content.get("context_hash"):
+                        raise OnboardingError("self_model_projection_integrity_failure")
+                    projections.append(content)
+            allowed_hashes = {original_hash, *(item["context_hash"] for item in projections)}
+            if expected_context_hash not in allowed_hashes:
+                return {"decision": "reject", "reason_codes": ["context_hash_conflict"], "may_generate": False}
+            latest = projections[-1] if projections else None
+            active = self._active_payload(connection, model_id)
+            event = None if active is None else connection.execute(
+                "SELECT event_id FROM brain_onboarding_events WHERE owner_id=? AND model_id=? "
+                "AND wake_id=? AND revision_id=? AND decision='activate' "
+                "AND action IN ('activate_candidate','confirm_candidate') ORDER BY event_seq DESC LIMIT 1",
+                (owner_id, model_id, wake_id, active["revision_id"]),
+            ).fetchone()
+            if basis is None and event is not None:
+                return {"decision": "reject", "reason_codes": ["self_model_projection_basis_unavailable"], "may_generate": False}
+            if event is not None and (latest is None or latest["revision_id"] != active["revision_id"]):
+                stable = json.loads(snapshot["stable_json"])
+                dynamic = json.loads(snapshot["dynamic_json"])
+                if _sha256(stable) != snapshot["stable_hash"] or _sha256(dynamic) != snapshot["dynamic_hash"]:
+                    raise OnboardingError("context_snapshot_hash_mismatch")
+                modes = (basis["global_mode"], basis["self_model_mode"], basis["self_thought_mode"])
+                enabled = modes[0] == "enabled" and modes[1] == "enabled"
+                thought_enabled = modes[0] == "enabled" and modes[2] == "enabled"
+                if enabled:
+                    content = self_parts(active["content"])
+                    facets = facet_map(content.get("facets"))
+                    selected = {name: facet_body(facets[name], thought_enabled=thought_enabled)
+                                for name in basis["explicit_facet_names"] if name in facets}
+                    stable = stable_view(active["content"], selected, thought_enabled=thought_enabled)
+                    previous_facets = dynamic.get("self_facets")
+                    if isinstance(previous_facets, Mapping):
+                        # Keep this wake's selection; update only the selected
+                        # bodies/summaries from the newly confirmed definition.
+                        full_names = list(previous_facets.get("facets", {}))
+                        summary_names = list(previous_facets.get("summaries", {}))
+                        full = {name: facet_body(facets[name], thought_enabled=thought_enabled)
+                                for name in full_names if name in facets}
+                        summaries = {}
+                        for name in summary_names:
+                            if name not in facets:
+                                continue
+                            summary = facet_summary(facets[name], thought_enabled=thought_enabled)
+                            if summary is None:
+                                full[name] = facet_body(facets[name], thought_enabled=thought_enabled)
+                            else:
+                                summaries[name] = summary
+                        dynamic["self_facets"] = {
+                            "facets": full, "summaries": summaries,
+                            "summary_separator": facet_policy(content.get("facet_recall"), thought_enabled=thought_enabled)["summary_separator"],
+                            "diagnostics": {"selection_reused": True, "source": "same_wake_self_model_confirmation"},
+                        }
+                layout_metadata = json.loads(snapshot["context_layout_json"])
+                layout = self._validate_stored_context_layout(layout_metadata.get("layout")) if layout_metadata else None
+                hard_suppressed = layout_metadata.get("hard_suppressed", False) if layout_metadata else not enabled and not dynamic
+                compact = 2 if connection.execute("SELECT 1 FROM brain_context_summary_only WHERE wake_id=?", (wake_id,)).fetchone() else (
+                    1 if connection.execute("SELECT 1 FROM brain_context_projection_versions WHERE wake_id=?", (wake_id,)).fetchone() else 0)
+                message = self._context_message(stable=stable, dynamic=dynamic, compact=compact, hard_suppressed=hard_suppressed)
+                native_history = (prepare_history(active, basis["explicit_facet_names"], dynamic)
+                                  if layout_metadata.get("self_thought_history") and enabled and thought_enabled else None)
+                bundle = self._context_bundle(stable=stable, dynamic=dynamic, message=message, compact=compact, history=native_history,
+                    layout=layout, wake=wake, source_digest=snapshot["source_digest"], host_contract_digest=snapshot["host_contract_digest"])
+                latest = {
+                    "authorization_context_hash": original_hash,
+                    "context_hash": _sha256(bundle if bundle is not None else message),
+                    "message": message, **({"context_bundle": bundle} if bundle is not None else {}),
+                    "revision_id": active["revision_id"], "content_hash": active["content_hash"],
+                    "activation_event_id": event["event_id"],
+                    "projection_status": "prepared_for_host", "self_model_enabled": enabled,
+                }
+                self._insert_artifact(connection, owner_id=owner_id, model_id=model_id,
+                    kind="self_model_context_projection", wake_id=wake_id, content=latest)
+            if latest is None:
+                return {"decision": "context_unchanged", "context_hash": original_hash,
+                        "authorization_context_hash": original_hash, "requires_host_confirmation": False}
+            return {
+                **latest,
+                "decision": "context_unchanged" if latest["context_hash"] == expected_context_hash else "context_refreshed",
+                "requires_host_confirmation": False,
             }
 
     def _short_term_policy(self, connection, owner_id: str, model_id: str) -> dict[str, Any]:
@@ -3285,9 +3437,13 @@ class ModuleOneOnboardingStore:
         *, stable: Mapping[str, Any], dynamic: Mapping[str, Any],
         message: Mapping[str, str], layout: Mapping[str, Any] | None,
         wake: Mapping[str, Any], source_digest: str, host_contract_digest: str, compact: bool = False,
+        history: Mapping[str, Any] | None = None,
     ) -> dict[str, Any] | None:
-        if layout is None:
+        use_native = history is not None
+        if layout is None and not use_native:
             return None
+        if history is not None and not valid_history(history):
+            raise OnboardingError("self_thought_history_invalid")
         pinned_text = pinned_context_text(dynamic)
         details_text = people_dynamic_text(dynamic)
         # Framework-owned person material is appended as a separate text object, so it
@@ -3295,6 +3451,7 @@ class ModuleOneOnboardingStore:
         dynamic = {k: v for k, v in dynamic.items() if k != "people_memory"}
         if set(stable) & set(dynamic):
             raise OnboardingError("context_layout_projection_collision")
+        native_dynamic = dict(dynamic)
         if compact:
             dynamic = project_dynamic(dynamic, include_sources=compact == 1)
         stable_message = (
@@ -3315,9 +3472,9 @@ class ModuleOneOnboardingStore:
             # the whole legacy frame. Do not duplicate that frame in the stable slot.
             if not stable and not pinned_text:
                 stable_message = None
-        return {
-            "contract": layout["contract"],
-            "layout": dict(layout),
+        result = {
+            "contract": BUNDLE_CONTRACT if use_native else layout["contract"],
+            "layout": dict(layout) if layout is not None else None,
             "binding": {
                 "owner_id": wake["owner_id"], "model_id": wake["model_id"],
                 "host_id": wake["host_id"], "thread_id": wake["thread_id"],
@@ -3328,6 +3485,11 @@ class ModuleOneOnboardingStore:
             "dynamic_message": dynamic_message,
             "legacy_message_hash": _sha256(message),
         }
+        if use_native:
+            prefix, tail = native_messages(history, stable_message, native_dynamic, compact=compact,
+                                           pinned_text=pinned_text, details_text=details_text)
+            result["self_thought_history"] = {"source": dict(history), "stable_messages": prefix, "dynamic_messages": tail}
+        return result
 
     @staticmethod
     def _context_message(
@@ -3694,10 +3856,6 @@ class ModuleOneOnboardingStore:
                 page_reason = None
                 if state["stage"] not in {"candidate_wait", "candidate_review"}:
                     page_reason = "candidate_review_not_available"
-                elif (state["submitted_wake_seq"] is None
-                      or wake["source_kind"] == "tool_continuation"
-                      or wake["wake_seq"] <= state["submitted_wake_seq"]):
-                    page_reason = "real_wake_boundary_required"
                 if page_reason:
                     return {"continuation": None, "write_context_available": False,
                             "reason_code": page_reason, "state_changed": False,
@@ -3732,9 +3890,6 @@ class ModuleOneOnboardingStore:
             if (
                 (present_details or page_projection is not None or advance_candidate_review)
                 and state["stage"] == "candidate_wait"
-                and state["submitted_wake_seq"] is not None
-                and wake["source_kind"] != "tool_continuation"
-                and wake["wake_seq"] > state["submitted_wake_seq"]
             ):
                 cursor = connection.execute(
                     "UPDATE brain_onboarding_state SET stage = 'candidate_review', "
@@ -4361,10 +4516,7 @@ class ModuleOneOnboardingStore:
             "why_locked": "请求没有通过模块一的服务端门禁。",
             "allowed_actions": list(ACTION_ALLOWLIST[state["stage"]]),
             "next_action": NEXT_ACTION_TEXT[state["stage"]],
-            "wake_boundary_required": state["stage"] in {
-                "candidate_wait",
-                "draft_only_recovery",
-            },
+            "wake_boundary_required": state["stage"] == "draft_only_recovery",
             "state_changed": False,
             "pointer_changed": False,
         }
@@ -4865,7 +5017,7 @@ class ModuleOneOnboardingStore:
         retries byte-for-byte stable.
         """
         if not isinstance(content, Mapping) or (baseline is not None and not isinstance(baseline, Mapping)):
-            return [] if baseline == content else [{"op": "replace", "path": "/"}]
+            return [] if _canonical(baseline) == _canonical(content) else [{"op": "replace", "path": "/"}]
         result: list[dict[str, str]] = []
         for key in list(BODY_FRAMEWORK["suggested_top_level"]) + sorted((set(content) | set(baseline or {})) - set(BODY_FRAMEWORK["suggested_top_level"])):
             path = "/" + str(key).replace("~", "~0").replace("/", "~1")
@@ -4876,7 +5028,7 @@ class ModuleOneOnboardingStore:
                 result.append({"op": "add", "path": path})
             elif key in baseline and key not in content:
                 result.append({"op": "remove", "path": path})
-            elif baseline.get(key) != content.get(key):
+            elif _canonical(baseline.get(key)) != _canonical(content.get(key)):
                 result.append({"op": "replace", "path": path})
         return result
 
@@ -4887,7 +5039,9 @@ class ModuleOneOnboardingStore:
         state: sqlite3.Row,
     ) -> tuple[Mapping[str, Any] | None, str | None]:
         """Load and integrity-check the baseline used for a public candidate diff."""
-        if state["stage"] == "candidate_review" and state["current_candidate_id"]:
+        if state["current_candidate_id"] and state["stage"] in {
+            "candidate_wait", "candidate_review", "body_draft", "edit_body_draft"
+        }:
             row = connection.execute(
                 "SELECT model_id, content_json, content_hash FROM self_model_candidates "
                 "WHERE candidate_id = ?",
@@ -5038,7 +5192,7 @@ class ModuleOneOnboardingStore:
         reason_codes = (
             [f"owner_state_{effective_state}"]
             if decision == "draft_only"
-            else ["candidate_valid", "later_real_wake_required"]
+            else ["candidate_valid", "confirmation_required"]
         )
         content = normalized["content"]
         connection.execute(
@@ -5096,7 +5250,14 @@ class ModuleOneOnboardingStore:
         state: sqlite3.Row,
         wake: sqlite3.Row,
         payload: Mapping[str, Any],
+        patch_changes: Sequence[Mapping[str, Any]] | None = None,
     ) -> dict[str, Any]:
+        if state["current_candidate_id"]:
+            # Declining a confirmation keeps the editable candidate. A new full
+            # submission replaces that candidate append-only, just like revise.
+            return self._action_revise_candidate(
+                connection, state=state, wake=wake, payload=payload, patch_changes=patch_changes
+            )
         calm = self._active_artifact(
             connection,
             owner_id=state["owner_id"],
@@ -5118,6 +5279,8 @@ class ModuleOneOnboardingStore:
                 "length_metrics": metrics,
                 "content_persisted": False,
             }
+        if patch_changes is not None:
+            normalized["diff"] = list(patch_changes)
         candidate_id, decision, reason_codes, old_event_id = self._store_candidate(
             connection,
             state=state,
@@ -5125,11 +5288,12 @@ class ModuleOneOnboardingStore:
             normalized=normalized,
             metrics=metrics,
         )
-        next_stage = "draft_only_recovery" if decision == "draft_only" else "candidate_wait"
+        next_stage = "draft_only_recovery" if decision == "draft_only" else "candidate_review"
         after = self._replace_state(
             connection,
             state,
             stage=next_stage,
+            flow_kind="edit" if state["stage"] == "live" else state["flow_kind"],
             current_candidate_id=candidate_id,
             submitted_wake_id=wake["wake_id"],
             submitted_wake_seq=wake["wake_seq"],
@@ -5164,7 +5328,120 @@ class ModuleOneOnboardingStore:
             event_id=event_id,
             candidate_id=candidate_id,
             length_metrics=metrics,
-            next_real_wake_required=True,
+            next_real_wake_required=decision == "draft_only",
+            **self._confirmation_material(connection, candidate_id),
+        )
+
+    def _action_patch_candidate(
+        self, connection: sqlite3.Connection, *, state: sqlite3.Row,
+        wake: sqlite3.Row, payload: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        basis_keys = [key for key in ("basis_candidate_id", "basis_revision_id") if key in payload]
+        if len(basis_keys) != 1 or not isinstance(payload[basis_keys[0]], str) or not payload[basis_keys[0]]:
+            return self._deny(state, "patch_basis_required")
+        key, basis_id = basis_keys[0], payload[basis_keys[0]]
+        if key == "basis_candidate_id":
+            if basis_id != state["current_candidate_id"]:
+                return self._deny(state, "patch_basis_not_current")
+            row = self.self_store._candidate_row(connection, basis_id)
+            lifecycle, _ = self.self_store._candidate_state(connection, basis_id)
+            if lifecycle != "pending" or row["model_id"] != state["model_id"]:
+                return self._deny(state, "patch_basis_not_current")
+        else:
+            model = self.self_store._model_row(connection, state["model_id"])
+            if (state["current_candidate_id"] is not None or model is None
+                    or basis_id != model["active_revision_id"] or basis_id != state["base_revision_id"]):
+                return self._deny(state, "patch_basis_not_current")
+            row = self.self_store._revision_row(connection, basis_id)
+            if row is None or row["model_id"] != state["model_id"]:
+                return self._deny(state, "patch_basis_not_current")
+        try:
+            basis = json.loads(row["content_json"])
+        except (ValueError, TypeError):
+            return self._deny(state, "patch_basis_integrity_failure")
+        if _sha256(basis) != row["content_hash"]:
+            return self._deny(state, "patch_basis_integrity_failure")
+        try:
+            content, changes = apply_self_model_patch(basis, payload.get("operations"))
+        except SelfModelPatchError as error:
+            result = self._deny(state, error.code)
+            result["patch_error"] = {"code": error.code, "operation_index": error.operation_index, "path": error.path}
+            return result
+        if _sha256(content) == row["content_hash"]:
+            return self._deny(state, "no_content_change")
+        result = self._action_submit_candidate(
+            connection, state=state, wake=wake,
+            payload={"content": content, "reason": payload.get("reason", ""), SERVER_DERIVED_CANDIDATE_MARKER: True},
+            patch_changes=changes,
+        )
+        if result.get("state_changed"):
+            result["patch_basis"] = {key: basis_id}
+            result["patch_applied"] = True
+        return result
+
+    def _confirmation_material(
+        self, connection: sqlite3.Connection, candidate_id: str
+    ) -> dict[str, Any]:
+        candidate = self.self_store._candidate_row(connection, candidate_id)
+        return {
+            "confirmation_prompt": "是否确认更改？更改后此版本自我定义将每轮注入上下文",
+            "content_hash": candidate["content_hash"],
+            "base_revision_id": candidate["base_revision_id"],
+            "diff": json.loads(candidate["diff_json"]),
+        }
+
+    def _action_confirm_candidate(
+        self, connection: sqlite3.Connection, *, state: sqlite3.Row,
+        wake: sqlite3.Row, payload: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        candidate_id = payload.get("candidate_id")
+        if not isinstance(candidate_id, str) or candidate_id != state["current_candidate_id"]:
+            return self._deny(state, "candidate_not_current")
+        candidate = self.self_store._candidate_row(connection, candidate_id)
+        if candidate["model_id"] != state["model_id"]:
+            return self._deny(state, "candidate_not_current")
+        if "content_hash" in payload and payload["content_hash"] != candidate["content_hash"]:
+            return self._deny(state, "candidate_content_conflict")
+        if "expected_active_revision" in payload and payload["expected_active_revision"] != candidate["base_revision_id"]:
+            return self._deny(state, "active_revision_conflict")
+        if type(payload.get("ai_confirmation")) is not bool:
+            return self._deny(state, "confirmation_boolean_required")
+        lifecycle, _ = self.self_store._candidate_state(connection, candidate_id)
+        if lifecycle != "pending":
+            return self._deny(state, "candidate_not_pending")
+        if payload["ai_confirmation"]:
+            return self._action_activate_candidate(
+                connection, state=state, wake=wake,
+                payload={"candidate_id": candidate_id,
+                         "expected_active_revision": candidate["base_revision_id"],
+                         "ai_confirmation": True},
+                confirmation_checked=True,
+            )
+        acceptance = self._candidate_review_acceptance(connection, state=state)
+        if acceptance is not None:
+            connection.execute(
+                "UPDATE brain_onboarding_artifacts SET status='superseded' WHERE artifact_id=?",
+                (acceptance["artifact_id"],),
+            )
+        next_stage = "edit_body_draft" if candidate["base_revision_id"] else "body_draft"
+        after = self._replace_state(connection, state, stage=next_stage)
+        if after is None:
+            return self._deny(state, "state_version_conflict")
+        event_id = self._insert_event(
+            connection, owner_id=state["owner_id"], model_id=state["model_id"],
+            stage_before=state["stage"], stage_after=next_stage,
+            action="confirm_candidate", actor="ai", wake_id=wake["wake_id"],
+            candidate_id=candidate_id, decision="edit_requested",
+            reason_codes=["confirmation_declined_candidate_preserved"],
+            details={"content_hash": candidate["content_hash"]},
+        )
+        return self._success(
+            connection, after, decision="edit_requested",
+            reason_codes=["confirmation_declined_candidate_preserved"], event_id=event_id,
+            candidate_id=candidate_id, candidate_preserved=True,
+            next_real_wake_required=False,
+            content_hash=candidate["content_hash"], base_revision_id=candidate["base_revision_id"],
+            diff=json.loads(candidate["diff_json"]),
         )
 
     def _review_artifact(
@@ -5193,8 +5470,6 @@ class ModuleOneOnboardingStore:
         candidate_id = state["current_candidate_id"]
         candidate = self.self_store._candidate_row(connection, candidate_id)
         reasons: list[str] = []
-        if wake["source_kind"] == "tool_continuation" or wake["wake_seq"] <= (state["submitted_wake_seq"] or 0):
-            reasons.append("same_wake_activation_forbidden")
         # Reading is available on demand. The AI's explicit confirmation is the
         # review decision; mandatory re-reading receipts do not gate authorship.
         lifecycle, _ = self.self_store._candidate_state(connection, candidate_id)
@@ -5242,14 +5517,14 @@ class ModuleOneOnboardingStore:
             connection,
             owner_id=state["owner_id"],
             model_id=state["model_id"],
-            stage_before="candidate_review",
+            stage_before=state["stage"],
             stage_after="candidate_review",
             action="accept_candidate_review",
             actor="ai",
             wake_id=wake["wake_id"],
             candidate_id=candidate_id,
             decision="review_accepted",
-            reason_codes=["candidate_review_recorded", "next_real_wake_required"],
+            reason_codes=["candidate_review_recorded", "confirmation_available"],
             details={
                 "acceptance_artifact_id": acceptance_id,
                 "content_hash": candidate["content_hash"],
@@ -5260,11 +5535,11 @@ class ModuleOneOnboardingStore:
             connection,
             after,
             decision="review_accepted",
-            reason_codes=["candidate_review_recorded", "next_real_wake_required"],
+            reason_codes=["candidate_review_recorded", "confirmation_available"],
             event_id=event_id,
             candidate_id=candidate_id,
             review_acceptance_id=acceptance_id,
-            next_real_wake_required=True,
+            next_real_wake_required=False,
             length_metrics=metrics,
         )
 
@@ -5275,6 +5550,7 @@ class ModuleOneOnboardingStore:
         state: sqlite3.Row,
         wake: sqlite3.Row,
         payload: Mapping[str, Any],
+        confirmation_checked: bool = False,
     ) -> dict[str, Any]:
         candidate_id = state["current_candidate_id"]
         # Public /7 activation always carries the candidate selected by the
@@ -5294,10 +5570,8 @@ class ModuleOneOnboardingStore:
         candidate = self.self_store._candidate_row(connection, candidate_id)
         reasons: list[str] = []
         acceptance = self._candidate_review_acceptance(connection, state=state)
-        if acceptance is None:
+        if acceptance is None and not confirmation_checked:
             reasons.append("candidate_review_acceptance_required")
-        elif wake["source_kind"] == "tool_continuation" or wake["wake_seq"] <= int(acceptance.get("review_wake_seq") or 0):
-            reasons.append("review_activation_wake_boundary_required")
         # Reading is available on demand. The AI's explicit confirmation is the
         # review decision; mandatory re-reading receipts do not gate authorship.
         lifecycle, _ = self.self_store._candidate_state(connection, candidate_id)
@@ -5327,6 +5601,16 @@ class ModuleOneOnboardingStore:
                 "reason_codes": reasons,
                 "length_metrics": metrics,
             }
+
+        if confirmation_checked:
+            self._insert_artifact(
+                connection, owner_id=state["owner_id"], model_id=state["model_id"],
+                kind="candidate_review_accepted",
+                content={"candidate_id": candidate_id, "content_hash": candidate["content_hash"],
+                         "review_wake_id": wake["wake_id"], "review_wake_seq": wake["wake_seq"],
+                         "context_hash": wake["context_hash"], "confirmation_kind": "same_wake_explicit"},
+                wake_id=wake["wake_id"], supersede_active=True,
+            )
 
         revision_id = _new_id("rev")
         revision_number = connection.execute(
@@ -5367,7 +5651,7 @@ class ModuleOneOnboardingStore:
             checkpoint_id=wake["wake_id"],
             actor="ai",
             decision="activate",
-            reason_codes=["ai_review_then_cross_wake_activation", "cas_succeeded"],
+            reason_codes=["ai_confirmation_activation", "cas_succeeded"],
             details={
                 "parent_revision_id": expected_active,
                 "revision_number": revision_number,
@@ -5404,9 +5688,9 @@ class ModuleOneOnboardingStore:
             connection,
             owner_id=state["owner_id"],
             model_id=state["model_id"],
-            stage_before="candidate_review",
+            stage_before=state["stage"],
             stage_after="live",
-            action="activate_candidate",
+            action="confirm_candidate" if confirmation_checked else "activate_candidate",
             actor="ai",
             wake_id=wake["wake_id"],
             candidate_id=candidate_id,
@@ -5425,6 +5709,9 @@ class ModuleOneOnboardingStore:
             candidate_id=candidate_id,
             revision_id=revision_id,
             active_revision_id=revision_id,
+            content_hash=candidate["content_hash"],
+            activation_wake_id=wake["wake_id"],
+            next_real_wake_required=False,
             length_metrics=metrics,
         )
 
@@ -5435,6 +5722,7 @@ class ModuleOneOnboardingStore:
         state: sqlite3.Row,
         wake: sqlite3.Row,
         payload: Mapping[str, Any],
+        patch_changes: Sequence[Mapping[str, Any]] | None = None,
     ) -> dict[str, Any]:
         old_candidate_id = state["current_candidate_id"]
         old_candidate = self.self_store._candidate_row(connection, old_candidate_id)
@@ -5455,6 +5743,8 @@ class ModuleOneOnboardingStore:
             }
         if _sha256(normalized["content"]) == old_candidate["content_hash"]:
             return self._deny(state, "revision_must_append_new_candidate")
+        if patch_changes is not None:
+            normalized["diff"] = list(patch_changes)
         withdraw_event = self.self_store._insert_event(
             connection,
             model_id=state["model_id"],
@@ -5485,7 +5775,7 @@ class ModuleOneOnboardingStore:
             },
             wake_id=wake["wake_id"],
         )
-        next_stage = "draft_only_recovery" if decision == "draft_only" else "candidate_wait"
+        next_stage = "draft_only_recovery" if decision == "draft_only" else "candidate_review"
         after = self._replace_state(
             connection,
             state,
@@ -5502,7 +5792,7 @@ class ModuleOneOnboardingStore:
             connection,
             owner_id=state["owner_id"],
             model_id=state["model_id"],
-            stage_before="candidate_review",
+            stage_before=state["stage"],
             stage_after=next_stage,
             action="revise_candidate",
             actor="ai",
@@ -5524,7 +5814,8 @@ class ModuleOneOnboardingStore:
             event_id=event_id,
             candidate_id=new_candidate_id,
             superseded_candidate_id=old_candidate_id,
-            next_real_wake_required=True,
+            next_real_wake_required=decision == "draft_only",
+            **self._confirmation_material(connection, new_candidate_id),
         )
 
     def _action_respond_to_objection(
@@ -5596,7 +5887,7 @@ class ModuleOneOnboardingStore:
             after = self._replace_state(
                 connection,
                 state,
-                stage="candidate_wait",
+                stage="candidate_review",
                 submitted_wake_id=wake["wake_id"],
                 submitted_wake_seq=wake["wake_seq"],
                 stage_entered_wake_id=wake["wake_id"],
@@ -5609,13 +5900,13 @@ class ModuleOneOnboardingStore:
                 owner_id=state["owner_id"],
                 model_id=state["model_id"],
                 stage_before="candidate_review",
-                stage_after="candidate_wait",
+                stage_after="candidate_review",
                 action="respond_to_objection",
                 actor="ai",
                 wake_id=wake["wake_id"],
                 candidate_id=candidate_id,
                 decision="pending",
-                reason_codes=["ai_considered_objection", "another_real_wake_required"],
+                reason_codes=["ai_considered_objection", "confirmation_required"],
                 details={
                     "objection_event_id": objection["event_id"],
                     "resolved_event_id": resolved_event_id,
@@ -5626,10 +5917,10 @@ class ModuleOneOnboardingStore:
                 connection,
                 after,
                 decision="pending",
-                reason_codes=["ai_considered_objection", "another_real_wake_required"],
+                reason_codes=["ai_considered_objection", "confirmation_required"],
                 event_id=event_id,
                 candidate_id=candidate_id,
-                next_real_wake_required=True,
+                next_real_wake_required=False,
             )
 
         withdrawal_event_id = self.self_store._insert_event(
@@ -5704,8 +5995,6 @@ class ModuleOneOnboardingStore:
         )
         if lifecycle not in {"pending", "draft_only"}:
             return self._deny(state, "candidate_not_withdrawable")
-        if wake["wake_id"] == submitted_checkpoint:
-            return self._deny(state, "same_wake_withdrawal_forbidden")
         try:
             reason_text = _require_text("reason", payload.get("reason"))
         except OnboardingError:
@@ -5809,13 +6098,13 @@ class ModuleOneOnboardingStore:
             checkpoint_id=wake["wake_id"],
             actor="ai",
             decision="pending",
-            reason_codes=["recovered_and_rechecked", "another_real_wake_required"],
+            reason_codes=["recovered_and_rechecked", "confirmation_required"],
             details={"effective_state": effective, "wake_seq": wake["wake_seq"]},
         )
         after = self._replace_state(
             connection,
             state,
-            stage="candidate_wait",
+            stage="candidate_review",
             submitted_wake_id=wake["wake_id"],
             submitted_wake_seq=wake["wake_seq"],
             stage_entered_wake_id=wake["wake_id"],
@@ -5828,23 +6117,23 @@ class ModuleOneOnboardingStore:
             owner_id=state["owner_id"],
             model_id=state["model_id"],
             stage_before="draft_only_recovery",
-            stage_after="candidate_wait",
+            stage_after="candidate_review",
             action="recover_candidate",
             actor="ai",
             wake_id=wake["wake_id"],
             candidate_id=candidate_id,
             decision="pending",
-            reason_codes=["recovered_and_rechecked", "another_real_wake_required"],
+            reason_codes=["recovered_and_rechecked", "confirmation_required"],
             details={"old_audit_event_id": old_event_id},
         )
         return self._success(
             connection,
             after,
             decision="pending",
-            reason_codes=["recovered_and_rechecked", "another_real_wake_required"],
+            reason_codes=["recovered_and_rechecked", "confirmation_required"],
             event_id=event_id,
             candidate_id=candidate_id,
-            next_real_wake_required=True,
+            next_real_wake_required=False,
         )
 
     def _action_begin_edit(
@@ -5908,7 +6197,7 @@ class ModuleOneOnboardingStore:
             connection,
             state,
             flow_kind="edit",
-            stage="edit_consent",
+            stage="edit_body_draft",
             base_revision_id=model["active_revision_id"],
             stage_entered_wake_id=wake["wake_id"],
             stage_entered_wake_seq=wake["wake_seq"],
@@ -5920,19 +6209,19 @@ class ModuleOneOnboardingStore:
             owner_id=state["owner_id"],
             model_id=state["model_id"],
             stage_before="live",
-            stage_after="edit_consent",
+            stage_after="edit_body_draft",
             action="begin_edit",
             actor="ai",
             wake_id=wake["wake_id"],
-            decision="challenge_issued",
-            reason_codes=["calm_prompt_presented", "structured_edit_consent_required"],
+            decision="edit_ready",
+            reason_codes=["calm_prompt_presented", "submit_then_confirm"],
             details={"challenge_id": challenge_id, "artifact_id": artifact_id},
         )
         return self._success(
             connection,
             after,
-            decision="challenge_issued",
-            reason_codes=["calm_prompt_presented", "structured_edit_consent_required"],
+            decision="edit_ready",
+            reason_codes=["calm_prompt_presented", "submit_then_confirm"],
             event_id=event_id,
             calm_prompt=calm_content["text"],
             challenge_id=challenge_id,
@@ -5990,7 +6279,7 @@ class ModuleOneOnboardingStore:
             connection,
             owner_id=state["owner_id"],
             model_id=state["model_id"],
-            stage_before="edit_consent",
+            stage_before=state["stage"],
             stage_after="edit_body_draft",
             action="confirm_edit",
             actor="ai",
@@ -6015,6 +6304,15 @@ class ModuleOneOnboardingStore:
         wake: sqlite3.Row,
         payload: Mapping[str, Any],
     ) -> dict[str, Any]:
+        candidate_id = state["current_candidate_id"]
+        if candidate_id is not None:
+            lifecycle, _ = self.self_store._candidate_state(connection, candidate_id)
+            if lifecycle in {"pending", "draft_only"}:
+                self.self_store._insert_event(
+                    connection, model_id=state["model_id"], candidate_id=candidate_id,
+                    revision_id=None, event_type="candidate_withdrawn", checkpoint_id=wake["wake_id"],
+                    actor="ai", decision="withdraw", reason_codes=["edit_cancelled_by_ai"], details={},
+                )
         connection.execute(
             "UPDATE brain_edit_challenges SET status = 'cancelled' "
             "WHERE owner_id = ? AND model_id = ? AND status = 'active'",
@@ -6025,6 +6323,9 @@ class ModuleOneOnboardingStore:
             state,
             flow_kind="live",
             stage="live",
+            current_candidate_id=None,
+            submitted_wake_id=None,
+            submitted_wake_seq=None,
             stage_entered_wake_id=wake["wake_id"],
             stage_entered_wake_seq=wake["wake_seq"],
         )

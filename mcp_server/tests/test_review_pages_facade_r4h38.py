@@ -37,7 +37,7 @@ class ReviewPagesFacadeTests(unittest.TestCase):
             self.fail("bounded review did not complete")
         return pages
 
-    def test_three_real_wakes_complete_without_shell_or_all_brain_manual(self):
+    def test_paged_review_and_explicit_activation_share_wake_without_shell_or_all_brain_manual(self):
         body, candidate = self.large_candidate()
         review_wake = self.wake("synthetic-page-review")
         with mock.patch.object(self.service, "content_schema", side_effect=AssertionError("No large schema")), \
@@ -58,25 +58,23 @@ class ReviewPagesFacadeTests(unittest.TestCase):
             rendered = json.dumps(page)
             for forbidden in ("saved_artifacts", "module_one_content_schema", "wake_capability", "submitted_wake_id"):
                 self.assertNotIn(forbidden, rendered)
+        self.assertIsNone(self.service.store.active_revision(self.service.model_id))
+        self.assertFalse(self.service.module_one_status()["module_one_unlocked"])
         accepted = self.service.submit_self_model_candidate(
             intent="accept_review", write_context_ref=pages[-1]["write_context_ref"],
             expected_row_version=pages[-1]["row_version"], payload={"ai_confirmation": True},
         )
         self.assertEqual("review_accepted", accepted["decision"])
-        same_wake = self.advance(review_wake, "activate_candidate", {
-            "candidate_id": candidate["candidate_id"], "expected_active_revision": None,
-            "ai_confirmation": True,
-        })
-        self.assertIn("review_activation_wake_boundary_required", same_wake["reason_codes"])
-        active_wake = self.wake("synthetic-page-activate")
-        activation_pages = self.read_all()
-        self.assertEqual(1, self.proof_count("candidate_full_review", active_wake))
+        self.assertIsNone(self.service.store.active_revision(self.service.model_id))
+        # Completing the legacy review does not auto-activate; an explicit
+        # activation with the same bound reference and fresh row version does.
         active = self.service.activate_self_model_candidate(
             candidate_id=candidate["candidate_id"],
-            write_context_ref=activation_pages[-1]["write_context_ref"],
-            expected_row_version=activation_pages[-1]["row_version"],
+            write_context_ref=pages[-1]["write_context_ref"],
+            expected_row_version=accepted["state"]["row_version"],
             expected_active_revision=None, ai_confirmation=True,
         )
+        self.assertEqual(1, self.proof_count("candidate_full_review", review_wake))
         self.assertEqual("activate", active["decision"])
         baseline = self.service.query_self_model(view="edit_basis")["result"]
         self.assertEqual(body, baseline["active"]["content"])

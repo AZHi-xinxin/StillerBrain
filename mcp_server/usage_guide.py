@@ -83,9 +83,9 @@ def module_usage_guide(module: str, *, simple: bool) -> dict[str, Any]:
             "workflow": [
                 "是否修改由AI决定。网关调用可省略write_context_ref与expected_row_version，服务根据已验证的本轮会话补齐；无需反复抄内部编号。",
                 "按返回的当前阶段、版本和 action contract 提交候选。",
-                "在下一次真实唤醒明确确认复核，再下一次真实唤醒确认激活。正文可按需查询，不要求重复读取才允许修改。",
+                "提交后查看差异，再用confirm_candidate确认生效或否认后继续修改。全文或局部patch均可。",
             ],
-            "review": "候选正文可用 open/review 按需查看。复核以AI在新唤醒的明确确认作为决定，不强制阅读回执。",
+            "review": "默认返回变更差异；完整正文仍可按需查询。确认问题：是否确认更改？更改后此版本自我定义将每轮注入上下文",
         },
         "emotional_memory": {
             "title": "情感与经历记忆",

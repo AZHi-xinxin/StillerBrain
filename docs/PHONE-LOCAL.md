@@ -50,7 +50,7 @@ proot-distro --help
 
 ```sh
 cd "$HOME"
-git clone --depth 1 --branch v0.2.11 https://github.com/AZHi-xinxin/StillerBrain.git StillerBrain-phone-source
+git clone --depth 1 --branch v0.2.12 https://github.com/AZHi-xinxin/StillerBrain.git StillerBrain-phone-source
 cd "$HOME/StillerBrain-phone-source"
 ```
 

@@ -27,20 +27,22 @@ class FreeSelfAuthoringTests(unittest.TestCase):
         return result
 
     def finish(self, content):
+        with self.f.onboarding._connect() as connection:
+            wake_count = connection.execute('SELECT count(*) FROM brain_wake_sessions').fetchone()[0]
         first = self.submit(content)
-        same = self.f.service.submit_self_model_candidate(intent='accept_review', payload={'ai_confirmation': True})
-        self.assertNotEqual('review_accepted', same['decision'])
-        self.f.wake('author-2')
+        self.assertEqual('candidate_review', first['state']['stage'])
+        self.assertIsNone(self.f.service.store.active_revision(self.f.service.model_id))
+        # Legacy split review/activation remains usable in the same authorized wake.
         accepted = self.f.service.submit_self_model_candidate(intent='accept_review', payload={'ai_confirmation': True})
         self.assertEqual('review_accepted', accepted['decision'], accepted.get('reason_codes'))
+        self.assertIsNone(self.f.service.store.active_revision(self.f.service.model_id))
         activate = dict(candidate_id=first['candidate_id'], expected_active_revision=None, ai_confirmation=True)
-        same = self.f.service.activate_self_model_candidate(**activate)
-        self.assertIn('review_activation_wake_boundary_required', same['reason_codes'])
-        self.f.wake('author-3')
         result = self.f.service.activate_self_model_candidate(**activate)
         self.assertEqual('activate', result['decision'], result.get('reason_codes'))
         self.assertEqual(content, json.loads(self.f.service.store.active_revision(self.f.service.model_id)['content_json']))
-        self.f.wake('author-4')
+        with self.f.onboarding._connect() as connection:
+            self.assertEqual(wake_count, connection.execute('SELECT count(*) FROM brain_wake_sessions').fetchone()[0])
+        self.f.wake('author-readback')
         result = self.f.service.query_self_model(view='edit_basis')
         self.assertIn(json.dumps(content, ensure_ascii=False, sort_keys=True), json.dumps(result, ensure_ascii=False, sort_keys=True))
         return result

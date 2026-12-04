@@ -203,11 +203,8 @@ class OrdinaryModuleOneGateTests(unittest.TestCase):
         revision = self.fixture.bootstrap_live()
         wake, _ = self.fixture.wake('synthetic-edit')
         challenge = self.fixture.advance(wake, 'begin_edit')
-        self.assertEqual('challenge_issued', challenge['decision'])
+        self.assertEqual('edit_ready', challenge['decision'])
         self.assertEqual('business_reached', self.call('remember_memory', {'module': 'learning_memory'})['decision'])
-        confirmed = self.fixture.advance(wake, 'confirm_edit', {
-            'challenge_id': challenge['challenge_id'], 'challenge_response': challenge['challenge_response']})
-        self.assertEqual('confirmed', confirmed['decision'])
         submitted = self.fixture.advance(wake, 'submit_candidate', self.fixture.candidate_payload('v2', expected=revision))
         self.assertEqual('pending', submitted['decision'])
         self.assertEqual('business_reached', self.call('remember_memory', {'module': 'learning_memory'})['decision'])

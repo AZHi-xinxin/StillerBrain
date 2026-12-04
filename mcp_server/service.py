@@ -51,6 +51,8 @@ _PRIVATE_BINDING_KEYS = frozenset(
 _PUBLIC_INTENT_ACTIONS = {
     "save_calm_prompt": "save_calm_prompt",
     "submit": "submit_candidate",
+    "patch": "patch_candidate",
+    "confirm_candidate": "confirm_candidate",
     "accept_review": "accept_candidate_review",
     "revise": "revise_candidate",
     "respond_to_objection": "respond_to_objection",
@@ -124,6 +126,48 @@ def _strip_private_binding_fields(value: Any) -> Any:
     if isinstance(value, tuple):
         return [_strip_private_binding_fields(item) for item in value]
     return value
+
+
+def _model_visible_receipt(value: dict[str, Any]) -> dict[str, Any]:
+    """Project only known framework receipt paths; never traverse authored JSON."""
+    generic_lock_notes = {
+        "模块一必须按当前阶段继续；旧工具名、checkpoint_id、刷新和重试都不能跳步。",
+        "模块一按线性安全流程推进；客户端缓存、刷新和自由文本都不能跳步。",
+    }
+    def clean(receipt):
+        if not isinstance(receipt, dict):
+            return receipt
+        result = dict(receipt)
+        result.pop("wake_boundary_required", None)
+        result.pop("next_real_wake_required", None)
+        if isinstance(result.get("why_locked"), str) and result["why_locked"] in generic_lock_notes:
+            result.pop("why_locked")
+        state = result.get("state")
+        if isinstance(state, dict):
+            result["state"] = {key: item for key, item in state.items() if key not in {
+                "submitted_wake_id", "submitted_wake_seq", "stage_entered_wake_id", "stage_entered_wake_seq"}}
+        return result
+    result = clean(value)
+    calls = result.get("next_calls")
+    if isinstance(calls, list):
+        result["next_calls"] = [
+            {key: item for key, item in call.items() if key != "instruction"}
+            if isinstance(call, dict) and call.get("instruction") ==
+                "仅在你独立选择此动作后调用；fill_required 由你撰写，不需另查操作名。"
+            else call for call in calls
+        ]
+    if "current_status" in result:
+        result["current_status"] = clean(result["current_status"])
+    if "continuation" in result:
+        result["continuation"] = clean(result["continuation"])
+        if isinstance(result["continuation"], dict):
+            continuation = result["continuation"]
+            continuation.pop("candidate_wait", None)
+            for key, hidden in (("candidate", {"submitted_wake_id"}),
+                                ("candidate_review_acceptance", {"review_wake_id", "review_wake_seq"})):
+                if isinstance(continuation.get(key), dict):
+                    continuation[key] = {name: item for name, item in continuation[key].items() if name not in hidden}
+    return result
 
 
 def _array_summary(value: Any) -> dict[str, Any]:
@@ -368,12 +412,8 @@ class SelfModelAccessService:
             "decision": "progression_required",
             "reason_codes": [reason],
             "current_stage": state["stage"],
-            "why_locked": (
-                "模块一必须按当前阶段继续；旧工具名、checkpoint_id、刷新和重试都不能跳步。"
-            ),
             "allowed_actions": status["allowed_actions"],
             "next_action": status["next_action"],
-            "wake_boundary_required": status["wake_boundary_required"],
             "state_changed": False,
             "pointer_changed": False,
         }
@@ -450,7 +490,7 @@ class SelfModelAccessService:
             allowed_actions=status.get("allowed_actions"),
             base_revision_id=state.get("base_revision_id"),
         )
-        return _strip_private_binding_fields(result)
+        return _model_visible_receipt(_strip_private_binding_fields(result))
 
     def _bound_public_write(
         self,
@@ -467,7 +507,7 @@ class SelfModelAccessService:
         if not isinstance(write_context_ref, str) or not write_context_ref.strip():
             opened = self.onboarding.open_brain_context(
                 owner_id=self.owner_id, model_id=self.model_id, present_details=False,
-                advance_candidate_review=intent in {"accept_review", "revise"})
+                advance_candidate_review=intent in {"accept_review", "revise", "patch", "confirm_candidate"})
             if opened.get("write_context_available") is not True:
                 return self._public_context_denial(str(opened.get("reason_code") or "brain_open_required"))
             write_context_ref = opened["write_context_ref"]
@@ -498,11 +538,7 @@ class SelfModelAccessService:
             stage = str(status["state"]["stage"])
             action = self._action_for_public_intent(stage, intent)
             if action is None:
-                result = self._progression_required(
-                    "real_wake_boundary_required"
-                    if stage == "candidate_wait"
-                    else "progression_required"
-                )
+                result = self._progression_required()
                 result["requested_intent"] = intent
                 return result
             try:
@@ -516,6 +552,8 @@ class SelfModelAccessService:
 
             if intent == "acknowledge":
                 action_payload = {"acknowledged": True}
+            elif intent == "patch":
+                action_payload[SERVER_DERIVED_CANDIDATE_MARKER] = True
             elif intent in {"submit", "revise"}:
                 # Public /7 candidates contain only AI-authored content and reason.
                 # Diff, evidence and active-base binding are derived after this ref
@@ -572,7 +610,7 @@ class SelfModelAccessService:
                 "write_context_ref": write_context_ref,
                 "row_version": result["state"]["row_version"],
             })
-        return _strip_private_binding_fields(result)
+        return _model_visible_receipt(_strip_private_binding_fields(result))
 
     def _current_candidate_matches(self, candidate_id: str) -> bool:
         status = self._onboarding_status()
@@ -590,10 +628,9 @@ class SelfModelAccessService:
                 "state": {"stage": "legacy", "row_version": None},
                 "allowed_actions": [],
                 "next_action": "Configure the module-one onboarding gate.",
-                "wake_boundary_required": False,
                 "module_one_unlocked": prepared["active_revision"] is not None,
             }
-        return self._onboarding_status()
+        return _model_visible_receipt(self._onboarding_status())
 
     def health(self) -> dict[str, Any]:
         """Return a content-free health summary for the owner-scoped brain."""
@@ -778,13 +815,12 @@ class SelfModelAccessService:
                 if complete:
                     result["next_calls"] = compact_next_calls(status, open_context)
                 result["instruction"] = (
-                    "本轮完整材料已展示；是否接受仍由你独立决定。接受复核不会同轮激活，"
-                    "激活仍须后续真实唤醒再完整核对。引用与版本只在本轮有效。"
+                    "本轮材料已展示；可以确认生效或继续修改。"
                     if complete else
                     "这只是候选材料的一页，不是摘要，也不是已完成复核。按next_arguments"
                     "继续MCP读取；所有页须在同一真实唤醒且材料哈希一致，无需Shell或工作区。"
                 )
-            return _strip_private_binding_fields(result)
+            return _model_visible_receipt(_strip_private_binding_fields(result))
         # A successful open carries the authoritative status captured in the
         # same runtime transaction as its continuation/ref/row_version.  Falling
         # back is only for unavailable/legacy opens, where there is no write
@@ -800,7 +836,7 @@ class SelfModelAccessService:
             result = self._compact_open_result(open_context, current_status)
             if view == "manual":
                 result = self._selected_open_manual(result, open_context, current_status, module)
-            return _strip_private_binding_fields(result)
+            return _model_visible_receipt(_strip_private_binding_fields(result))
         result = {
             "brain": "stiller-brain",
             "contract_version": PUBLIC_CONTRACT_VERSION,
@@ -809,7 +845,7 @@ class SelfModelAccessService:
                 {
                     "module": "self_revision_module_one",
                     "status": "implemented",
-                    "purpose": "AI 自己维护的长期身份锚、冷静词、候选审核与跨唤醒激活。",
+                    "purpose": "AI 自己维护的长期身份锚、冷静词、局部修改与候选确认。",
                 },
                 *(
                     [
@@ -940,27 +976,29 @@ class SelfModelAccessService:
                 "普通内容修订用 revise_memory(target_ref, changes)：按模块修改原文 original_text 或 current_understanding、摘要、情绪、来源、标签等作者字段，保留旧版本。计划进度用 advance_plan，保留已读目标版本、事件序号和真实证据，不手填模块行版本。",
                 "跨脑主动查找用 stbrain_open(view='recall', query=查询词)；query为空查看四普通脑完整分页目录，按返回的cursor续页，按detail_lookup查看原文。各recall_*精确读取仍保留；活动自我与审计历史用query_self_model。",
                 "高级操作需要说明或复核材料时，用 stbrain_open(view='manual', module=对应模块)；默认 summary 仅返回上下文摘要与版本，不是已读候选的证明。",
-                "专用高级写工具使用本轮实际 write_context_ref、目标版本及对应动作契约；模块一候选审核与激活仍须跨真实唤醒。",
+                "专用高级写工具使用本轮实际 write_context_ref、目标版本及对应动作契约。",
             ],
             "submit_intents": {
                 "acknowledge": "确认已读当前简介（factory/module_intro）。",
                 "save_calm_prompt": "保存 AI 自己写的冷静词。",
                 "submit": "保存新候选；绝不直接激活。",
-                "accept_review": "记录完整审核结论；绝不在同一轮激活。",
+                "accept_review": "记录候选审核。",
+                "confirm_candidate": "确认当前候选并生效，或否认后回到修改。",
+                "patch": "按路径局部增删改，返回候选差异等待确认。",
                 "revise": "追加新候选并保留旧候选审计链。",
                 "respond_to_objection": "回应当前人类异议。",
                 "withdraw": "撤回当前候选。",
                 "begin_edit": "从 live 状态主动开始受控修订。",
-                "confirm_edit": "提交本轮 challenge_id 与 ai_confirmation=true，确认修订意愿。",
+                "confirm_edit": "确认编辑请求。",
                 "cancel_edit": "取消修订。",
                 "recover": "重新检查 draft-only 候选。",
             },
             "safety_rules": [
                 "日常记忆直接一次 remember_memory；核心自我修改及专用高级写入仍按本轮 write_context_ref 与 row_version 复核。宿主凭据不进入模型上下文。",
-                "候选保存、审核接受、正式激活是不同事件；审核与激活之间必须再跨一次真实外部唤醒。",
+                "候选提交后返回差异；确认后生效，否认后保留草稿继续修改。",
                 "人类可查看、异议和紧急回滚，但不能代写、代审或代激活 AI 的自我模型。",
                 "正常生成只注入活动版；候选、旧版、审计和隔离内容不会混入 live 上下文。",
-                "候选公开载荷只接受 AI 自写的 content 与 reason；diff、evidence_refs 和活动版绑定由服务端派生且不作为客户端参数。",
+                "全文提交填写content，也可用patch只提供局部操作；未修改部分由服务保留，差异由服务生成。",
             ],
             "current_status": current_status,
             "current_action_contract": current_action_contract(
@@ -1025,13 +1063,13 @@ class SelfModelAccessService:
                 result["access_profile"]["instruction"],
                 "先用 recall_* 查询已有记忆；模块一激活后再用 remember_memory、revise_memory 或对应普通模块工具写入。",
                 "修改保留版本历史；有目标版本冲突时先重读，保存以工具实际回执为准。",
-                "模块一候选完整材料、独立复核和激活仍按当前阶段及真实唤醒边界办理。",
+                "查看候选差异，确认生效或继续修改。",
             ]
             result["safety_rules"][0] = (
                 "普通记忆写入以模块一完成并激活为前提，读取已有内容可用。"
                 "模块一及其他高级流程使用本轮真实上下文与版本，宿主凭据不进入模型上下文。"
             )
-        return _strip_private_binding_fields(result)
+        return _model_visible_receipt(_strip_private_binding_fields(result))
 
     def _compact_open_result(
         self, open_context: dict[str, Any], current_status: dict[str, Any]
@@ -1254,7 +1292,7 @@ class SelfModelAccessService:
         write_context_ref: str | None = None,
         expected_row_version: int | None = None,
     ) -> dict[str, Any]:
-        """Activate only after accepted review and a later real wake."""
+        """Compatibility activation after accepted review, including the same wake."""
         # Bind the opened wake first.  The authoritative runtime transaction
         # checks stage, current candidate, base revision, row CAS, and explicit
         # confirmation together; no pre-binding status/candidate oracle lives
@@ -1351,7 +1389,7 @@ class SelfModelAccessService:
             "module": "self_revision_module_one",
             "model_id": self.model_id,
             "view": view,
-            "result": result,
+            "result": _model_visible_receipt(result) if view in {"status", "active", "edit_basis"} else result,
         }
 
     def _facet_recall_receipt(self, names):
@@ -1386,7 +1424,7 @@ class SelfModelAccessService:
         """Run one AI action through the authoritative wake-bound transition gate."""
         if self.onboarding is None:
             raise SelfRevisionError("module-one onboarding gate is not configured")
-        return self.onboarding.advance(
+        return _model_visible_receipt(self.onboarding.advance(
             owner_id=self.owner_id,
             model_id=self.model_id,
             action=action,
@@ -1395,7 +1433,7 @@ class SelfModelAccessService:
             expected_row_version=expected_row_version,
             payload=payload or {},
             actor="ai",
-        )
+        ))
 
     def _candidate_for_this_model(self, candidate_id: str) -> dict[str, Any]:
         for candidate in self.store.list_candidates(self.model_id):
@@ -1417,7 +1455,7 @@ class SelfModelAccessService:
                 "内容原样保存；字段、名称、字数、条数和版本不限制写入，也可直接写文本或其他JSON结构。",
                 "boot_anchor、active_identity_capsule、facets只是可选组织方式；自定义字段不会丢弃。",
                 "facets各条可写原文，也可附自写summary；无摘要则显示全文。检索设置可只填要改的部分。",
-                "自我定义仍由AI跨三个真实唤醒提交、复核、激活；不会代写或同轮激活。",
+                "自我定义可全文提交或局部修改，查看差异后确认生效；否认则继续修改。",
                 "write_context_ref与expected_row_version可省略，服务自动绑定当前会话；无需抄系统编号。",
             ],
         }
@@ -1426,14 +1464,7 @@ class SelfModelAccessService:
         """Return the safety prompt and current lifecycle state before a write."""
         if self.onboarding is not None:
             status = self._onboarding_status()
-            return {
-                **status,
-                "model_id": self.model_id,
-                "compatibility_notice": (
-                    "checkpoint_id is retained only for old clients and has no authority; "
-                    "write_context_ref and row_version may be omitted; the server binds the current wake automatically."
-                ),
-            }
+            return _model_visible_receipt({**status, "model_id": self.model_id})
         active = self.store.active_revision(self.model_id)
         candidates = self.store.list_candidates(self.model_id)
         revisions = self.store.list_revisions(self.model_id)

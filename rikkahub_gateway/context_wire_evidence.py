@@ -23,11 +23,12 @@ def _text(value):
     raise ValueError("unsupported_system_content")
 
 
-def observe_stable_context(content: bytes, expected_stable: Mapping | None, api_mode: str) -> dict:
+def observe_stable_context(content: bytes, expected_stable: Mapping | list | None, api_mode: str) -> dict:
+    expected_prefix = expected_stable if isinstance(expected_stable, list) else None
     expected = expected_stable.get("content") if isinstance(expected_stable, Mapping) else None
     expected = expected if isinstance(expected, str) and expected else None
     result = {"outbound_context_checked": False,
-              "outbound_stable_expected": expected is not None,
+              "outbound_stable_expected": bool(expected_prefix) if expected_prefix is not None else expected is not None,
               "outbound_stable_preserved": None,
               "outbound_system_message_count": None,
               "outbound_wire_bytes": len(content) if isinstance(content, bytes) else 0}
@@ -52,7 +53,9 @@ def observe_stable_context(content: bytes, expected_stable: Mapping | None, api_
         if api_mode == "responses" and payload.get("instructions") is not None:
             texts.append(_text(payload["instructions"]))
         result.update(outbound_context_checked=True,
-                      outbound_stable_preserved=any(expected in text for text in texts) if expected else None,
+                      outbound_stable_preserved=(messages[:len(expected_prefix)] == expected_prefix
+                          if expected_prefix and api_mode == "chat_completions" else
+                          False if expected_prefix else any(expected in text for text in texts) if expected else None),
                       outbound_system_message_count=len(texts))
     except Exception:
         # Diagnostics must never reject a valid conversation or log exceptions

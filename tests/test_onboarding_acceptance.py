@@ -267,7 +267,8 @@ class ModuleOneAcceptanceMatrixTests(unittest.TestCase):
         self.assertEqual(before, after)
         self.assertEqual("factory", after["stage"])
         self.assertEqual(0, after["row_version"])
-        self.assertEqual(0, self.count("brain_onboarding_artifacts"))
+        self.assertEqual(1, self.count("brain_onboarding_artifacts"))
+        self.assertEqual("self_model_projection_basis", self.query("SELECT kind FROM brain_onboarding_artifacts")[0]["kind"])
         self.assertEqual(0, self.count("self_model_candidates"))
 
     def test_factory_write_without_stbrain_open_is_side_effect_free(self) -> None:
@@ -301,7 +302,7 @@ class ModuleOneAcceptanceMatrixTests(unittest.TestCase):
             {table: self.count(table) for table in before_counts},
         )
 
-    def test_plain_chat_at_candidate_wait_does_not_unlock_review(self) -> None:
+    def test_plain_chat_at_pending_confirmation_does_not_activate(self) -> None:
         _, candidate_id = self.bootstrap_to_wait()
         before = self.store.state(owner_id=self.owner, model_id=self.model)["state"]
         artifact_count = self.count("brain_onboarding_artifacts")
@@ -316,8 +317,8 @@ class ModuleOneAcceptanceMatrixTests(unittest.TestCase):
             owner_id=self.owner, model_id=self.model
         )["state"]
         self.assertEqual(before, after_plain_chat)
-        self.assertEqual("candidate_wait", after_plain_chat["stage"])
-        self.assertEqual(artifact_count, self.count("brain_onboarding_artifacts"))
+        self.assertEqual("candidate_review", after_plain_chat["stage"])
+        self.assertEqual(artifact_count + 1, self.count("brain_onboarding_artifacts"))
         self.assertEqual(
             0,
             len(
@@ -427,9 +428,9 @@ class ModuleOneAcceptanceMatrixTests(unittest.TestCase):
         submitted = self.advance(
             wake3, "submit_candidate", self.candidate_payload()
         )
-        self.assertEqual("candidate_wait", submitted["state"]["stage"])
-        self.assertEqual([], submitted["allowed_actions"])
-        self.assertTrue(submitted["wake_boundary_required"])
+        self.assertEqual("candidate_review", submitted["state"]["stage"])
+        self.assertIn("confirm_candidate", submitted["allowed_actions"])
+        self.assertFalse(submitted["wake_boundary_required"])
         self.assertNotIn("wake_capability", submitted)
 
         wake4, review = self.wake("resume-4")

@@ -13,6 +13,8 @@ import json
 from pathlib import Path
 from typing import Any, Literal, Mapping, Sequence, TypeAlias
 
+from jsonschema import Draft202012Validator
+
 from runtime.authoring import AUTHORING_SCHEMA_VERSIONS
 
 from .ordinary_revision_schema import install_ordinary_revision_schema
@@ -130,6 +132,8 @@ SubmitIntent: TypeAlias = Literal[
     "save_calm_prompt",
     "submit",
     "accept_review",
+    "confirm_candidate",
+    "patch",
     "revise",
     "respond_to_objection",
     "withdraw",
@@ -306,6 +310,56 @@ _CANDIDATE_PAYLOAD_SCHEMA: dict[str, Any] = {
     ),
 }
 
+_CONFIRM_CANDIDATE_PAYLOAD_SCHEMA: dict[str, Any] = {
+    "type": "object", "additionalProperties": False,
+    "required": ["candidate_id", "ai_confirmation"],
+    "properties": {
+        "candidate_id": {"type": "string", "minLength": 1},
+        "ai_confirmation": {"type": "boolean", "description": "true确认生效；false回到修改，保留当前稿。"},
+        "content_hash": {"type": "string", "minLength": 1},
+        "expected_active_revision": {"type": ["string", "null"]},
+    },
+    "description": "是否确认更改？更改后此版本自我定义将每轮注入上下文",
+}
+
+
+def _patch_op(name: str, fields: dict[str, Any]) -> dict[str, Any]:
+    properties = {"op": {"const": name}, "path": {"type": "string"}, **fields}
+    return {"type": "object", "additionalProperties": False,
+            "required": list(properties), "properties": properties}
+
+
+_PATCH_PAYLOAD_SCHEMA: dict[str, Any] = {
+    "type": "object", "additionalProperties": False, "required": ["operations"],
+    "properties": {
+        "basis_candidate_id": {"type": "string", "minLength": 1},
+        "basis_revision_id": {"type": "string", "minLength": 1},
+        "reason": {}, "ai_reason": {},
+        "operations": {
+            "type": "array", "minItems": 1,
+            "items": {"oneOf": [
+                _patch_op("add", {"value": {}}),
+                _patch_op("insert", {"index": {"type": "integer", "minimum": 0}, "value": {}}),
+                _patch_op("replace", {"value": {}}),
+                _patch_op("remove", {}),
+                _patch_op("text_replace", {"old": {"type": "string", "minLength": 1}, "new": {"type": "string"}}),
+                _patch_op("set_thought", {"value": {}}),
+                _patch_op("remove_thought", {}),
+            ]},
+        },
+    },
+    "oneOf": [
+        {"required": ["basis_candidate_id"], "not": {"required": ["basis_revision_id"]}},
+        {"required": ["basis_revision_id"], "not": {"required": ["basis_candidate_id"]}},
+    ],
+    "description": (
+        "局部修改模块一自我定义；二选一填写所读活动版或候选的ID。path用JSON Pointer，空字符串表示整份正文。"
+        "add增加对象键；insert在path指向的列表index前插入；replace/remove修改或删除指定项；"
+        "text_replace把字符串中唯一的old换成new；set_thought只补或改思考，remove_thought只删思考。"
+        "批次按顺序执行，其他部分沿用，返回修改差异等待确认。"
+    ),
+}
+
 _REVIEW_PAYLOAD_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
@@ -375,6 +429,8 @@ PUBLIC_INTENT_PAYLOAD_SCHEMAS: dict[str, dict[str, Any]] = {
     "save_calm_prompt": _CALM_PROMPT_PAYLOAD_SCHEMA,
     "submit": _CANDIDATE_PAYLOAD_SCHEMA,
     "accept_review": _REVIEW_PAYLOAD_SCHEMA,
+    "confirm_candidate": _CONFIRM_CANDIDATE_PAYLOAD_SCHEMA,
+    "patch": _PATCH_PAYLOAD_SCHEMA,
     "revise": _CANDIDATE_PAYLOAD_SCHEMA,
     "respond_to_objection": _OBJECTION_PAYLOAD_SCHEMA,
     "withdraw": _WITHDRAW_PAYLOAD_SCHEMA,
@@ -388,17 +444,19 @@ STAGE_INTENT_ROUTES: dict[str, tuple[str, ...]] = {
     "factory": ("acknowledge",),
     "module_intro": ("acknowledge",),
     "calm_prompt_draft": ("save_calm_prompt",),
-    "body_draft": ("submit",),
-    "candidate_wait": (),
+    "body_draft": ("submit", "patch", "confirm_candidate"),
+    "candidate_wait": ("confirm_candidate", "patch", "revise", "withdraw", "accept_review"),
     "candidate_review": (
+        "confirm_candidate",
+        "patch",
         "accept_review",
         "revise",
         "respond_to_objection",
         "withdraw",
     ),
-    "live": ("begin_edit",),
+    "live": ("submit", "patch", "begin_edit"),
     "edit_consent": ("confirm_edit", "cancel_edit"),
-    "edit_body_draft": ("submit", "cancel_edit"),
+    "edit_body_draft": ("submit", "patch", "confirm_candidate", "cancel_edit"),
     "draft_only_recovery": ("recover", "withdraw"),
 }
 
@@ -407,6 +465,8 @@ _INTERNAL_ACTION_TO_PUBLIC_CALL: dict[str, tuple[str, str | None]] = {
     "confirm_module_intro": ("submit_self_model_candidate", "acknowledge"),
     "save_calm_prompt": ("submit_self_model_candidate", "save_calm_prompt"),
     "submit_candidate": ("submit_self_model_candidate", "submit"),
+    "patch_candidate": ("submit_self_model_candidate", "patch"),
+    "confirm_candidate": ("submit_self_model_candidate", "confirm_candidate"),
     "accept_candidate_review": ("submit_self_model_candidate", "accept_review"),
     "revise_candidate": ("submit_self_model_candidate", "revise"),
     "respond_to_objection": ("submit_self_model_candidate", "respond_to_objection"),
@@ -1072,6 +1132,10 @@ def validate_public_payload(
             }
         )
 
+    if intent in {"patch", "confirm_candidate"}:
+        for error in Draft202012Validator(schema).iter_errors(body):
+            issues.append({"path": "payload" + "".join(f".{part}" for part in error.absolute_path),
+                           "code": "invalid_public_payload", "expected": error.validator})
     if intent == "save_calm_prompt" and "text" in body:
         issue = _string_issue(body["text"], path="payload.text", maximum=None)
         if issue:
@@ -1122,7 +1186,7 @@ def validate_public_payload(
 
     if issues:
         raise PublicPayloadValidationError(issues)
-    if intent in {"submit", "revise"} and "reason" not in body and "ai_reason" in body:
+    if intent in {"submit", "revise", "patch"} and "reason" not in body and "ai_reason" in body:
         body["reason"] = body.pop("ai_reason")
     return body
 
@@ -1134,10 +1198,6 @@ def compact_next_calls(status: dict[str, Any], context: dict[str, Any]) -> list[
     fabricated author text, or guessed version is supplied.
     """
     if context.get("write_context_available") is not True:
-        return []
-    if status.get("state", {}).get("stage") == "candidate_review" and status.get("wake_boundary_required"):
-        # Alternatives such as revise/withdraw remain available explicitly, but
-        # waiting for activation must not look like an instruction to rewrite.
         return []
     ref, version = context.get("write_context_ref"), context.get("row_version")
     if not isinstance(ref, str) or type(version) is not int:
@@ -1157,6 +1217,13 @@ def compact_next_calls(status: dict[str, Any], context: dict[str, Any]) -> list[
                        if "const" in prop}
             if intent == "confirm_edit" and status.get("challenge_id"):
                 payload["challenge_id"] = status["challenge_id"]
+            if intent == "confirm_candidate" and state.get("current_candidate_id"):
+                payload["candidate_id"] = state["current_candidate_id"]
+            if intent == "patch":
+                if state.get("current_candidate_id"):
+                    payload["basis_candidate_id"] = state["current_candidate_id"]
+                elif state.get("base_revision_id"):
+                    payload["basis_revision_id"] = state["base_revision_id"]
             args.update(payload)
             fill = [key for key in schema.get("required", []) if key not in payload]
         else:

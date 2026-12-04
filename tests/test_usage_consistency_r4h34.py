@@ -90,10 +90,94 @@ PROTECTED_SELF_METHODS_SHA256 = 'b1ad725faa0a27ddd850ff294535aaa0b61613ea47c570b
 FACET_DISCOVERY_AST_SHA256 = 'b1a261dc6ad4330824ff28aa94a5250b045c95db180616227ae64d0b141bd76c'
 
 
+# Exact reviewed display-only cleanup is reversed before the existing l110
+# same-wake -> l109 restore. Every current node is pinned before replacement;
+# the complete restored l110 AST must match its sealed hash. This layer cannot
+# excuse an authorization, route, argument, condition or unlisted-node change.
+RECEIPT_BASELINE_AST_SHA256 = '8958acddba87ea8ee2a6e23a61fe25bc2e7bc8f2209d5e4432c114f323f27e51'
+RECEIPT_REVIEWED_NODES = {
+    '_model_visible_receipt',
+    *('SelfModelAccessService.' + name for name in (
+        '_bound_public_write', '_progression_required', '_public_payload_denial',
+        'content_schema', 'continue_module_one', 'module_one_status',
+        'open_brain', 'prepare', 'query_self_model')),
+}
+
+
+def restore_reviewed_receipt_projection(parsed):
+    review = json.loads((ROOT / 'tests/fixtures/model_visible_receipt_review_20261204.json').read_text())
+    if set(review['nodes']) != RECEIPT_REVIEWED_NODES:
+        raise AssertionError('unexpected receipt projection review scope')
+    if review['baseline_ast_sha256'] != RECEIPT_BASELINE_AST_SHA256:
+        raise AssertionError('changed receipt projection baseline')
+    service = next(node for node in parsed.body
+                   if isinstance(node, ast.ClassDef) and node.name == 'SelfModelAccessService')
+    found = set()
+    for body, prefix in ((parsed.body, ''), (service.body, 'SelfModelAccessService.')):
+        for node in list(body):
+            if not isinstance(node, ast.FunctionDef) or prefix + node.name not in review['nodes']:
+                continue
+            name = prefix + node.name
+            if name in found:
+                raise AssertionError('duplicate receipt projection node: ' + name)
+            expected = review['nodes'][name]
+            if hashlib.sha256(stable_ast_snapshot(node).encode()).hexdigest() != expected['new_ast_sha256']:
+                raise AssertionError('unreviewed receipt projection delta: ' + name)
+            if expected['old_source'] is None:
+                if name != '_model_visible_receipt' or expected['old_ast_sha256'] is not None:
+                    raise AssertionError('unexpected receipt helper removal')
+                body.remove(node)
+            else:
+                restored = ast.parse(expected['old_source']).body[0]
+                if hashlib.sha256(stable_ast_snapshot(restored).encode()).hexdigest() != expected['old_ast_sha256']:
+                    raise AssertionError('changed receipt projection baseline: ' + name)
+                body[body.index(node)] = restored
+            found.add(name)
+    if found != RECEIPT_REVIEWED_NODES:
+        raise AssertionError('missing receipt projection node')
+    if hashlib.sha256(stable_ast_snapshot(parsed).encode()).hexdigest() != RECEIPT_BASELINE_AST_SHA256:
+        raise AssertionError('unreviewed receipt projection delta outside reviewed nodes')
+    return parsed
+
+
+def restore_reviewed_same_wake_delta(parsed):
+    """Pin each current l110 node before restoring the reviewed l109 baseline."""
+    review = json.loads((ROOT / 'tests/fixtures/self_model_same_wake_review_20261204.json').read_text())['nodes']
+    expected_names = {'_bound_public_write', 'open_brain', 'activate_self_model_candidate', 'content_schema', '_PUBLIC_INTENT_ACTIONS'}
+    if set(review) != expected_names:
+        raise AssertionError('unexpected same-wake review scope')
+    service = next(node for node in parsed.body
+                   if isinstance(node, ast.ClassDef) and node.name == 'SelfModelAccessService')
+    found = set()
+    for body in (parsed.body, service.body):
+        for index, node in enumerate(body):
+            name = (node.name if isinstance(node, ast.FunctionDef) else
+                    node.targets[0].id if isinstance(node, ast.Assign) and len(node.targets) == 1
+                    and isinstance(node.targets[0], ast.Name) else None)
+            if name not in review:
+                continue
+            expected = review[name]
+            actual = hashlib.sha256(stable_ast_snapshot(node).encode()).hexdigest()
+            if actual != expected['new_ast_sha256']:
+                raise AssertionError('unreviewed same-wake delta: ' + name)
+            restored = ast.parse(expected['old_source']).body[0]
+            if hashlib.sha256(stable_ast_snapshot(restored).encode()).hexdigest() != expected['old_ast_sha256']:
+                raise AssertionError('changed same-wake baseline: ' + name)
+            body[index] = restored
+            found.add(name)
+    if found != expected_names:
+        raise AssertionError('missing reviewed same-wake node')
+    return parsed
+
+
 def tree(filename):
     parsed = ast.parse((MCP / filename).read_bytes(), filename=filename)
     if filename != "service.py":
         return parsed
+    # The new model-visible projection changes no retained business AST.
+    parsed = restore_reviewed_receipt_projection(parsed)
+    # Explicitly reviewed l110 delta; historical checks below stay unmodified.
+    parsed = restore_reviewed_same_wake_delta(parsed)
     # People memory adds only these three reviewed discovery/manual nodes.
     # Restore precisely those nodes before the older complete-facade/auth pins;
     # do not erase a whole method or change any historical authorization hash.
@@ -231,7 +315,8 @@ def dictionary_field(parsed, key):
 
 
 def literal_field(filename, key):
-    parsed = tree(filename)
+    # User-visible current instructions must not be read from restored history.
+    parsed = ast.parse((MCP / filename).read_bytes(), filename=filename)
     if filename == "usage_guide.py":
         parsed = next(node for node in parsed.body if isinstance(node, ast.FunctionDef) and node.name == "usage_guide")
     node, index = dictionary_field(parsed, key)
@@ -375,6 +460,74 @@ class UsageConsistencyTests(unittest.TestCase):
         self.assertFalse(extra_arguments)
         self.assertEqual(PRE_CONTEXT_DENIAL_SERVICE_SHA256,
                          non_documentation_hash('service.py', parsed))
+
+    def test_same_wake_restore_rejects_unreviewed_current_authorization_and_route_changes(self):
+        for literal in ('self_revision', 'patch'):
+            with self.subTest(literal=literal):
+                parsed = restore_reviewed_receipt_projection(
+                    ast.parse((MCP / 'service.py').read_bytes()))
+                service = next(node for node in parsed.body if isinstance(node, ast.ClassDef)
+                               and node.name == 'SelfModelAccessService')
+                method = next(node for node in service.body if isinstance(node, ast.FunctionDef)
+                              and node.name == '_bound_public_write')
+                target = next(node for node in ast.walk(method) if isinstance(node, ast.Constant)
+                              and node.value == literal)
+                target.value = 'unreviewed_mutation'
+                with self.assertRaisesRegex(AssertionError, 'unreviewed same-wake delta'):
+                    restore_reviewed_same_wake_delta(parsed)
+
+    def test_receipt_projection_restore_keeps_the_entire_l110_baseline(self):
+        parsed = restore_reviewed_receipt_projection(ast.parse((MCP / 'service.py').read_bytes()))
+        self.assertEqual(RECEIPT_BASELINE_AST_SHA256,
+                         hashlib.sha256(stable_ast_snapshot(parsed).encode()).hexdigest())
+        self.assertNotIn('_model_visible_receipt', {node.name for node in parsed.body
+                         if isinstance(node, ast.FunctionDef)})
+        # Every previous compatibility layer and historical pin still runs.
+        self.assertEqual(REVIEWED_NON_DOCUMENTATION_SHA256['service.py'], non_documentation_hash('service.py'))
+
+    def test_receipt_projection_restore_rejects_current_authorization_and_author_data_mutations(self):
+        original = (MCP / 'service.py').read_text()
+        # Prove valid current code passes first, so a rejection cannot be caused
+        # merely by applying the old l110 fixture to an unrecognized new helper.
+        restore_reviewed_receipt_projection(ast.parse(original))
+        changes = (
+            ('scope', 'required_scope="self_revision"', 'required_scope="unreviewed_scope"'),
+            ('context_binding', 'write_context_ref=write_context_ref.strip()', 'write_context_ref="unbound"'),
+            ('boolean_guard', 'if binding.get("write_context_available") is not True:', 'if False:'),
+            ('candidate_binding', 'action_payload[SERVER_DERIVED_CANDIDATE_MARKER] = True',
+                                  'action_payload[SERVER_DERIVED_CANDIDATE_MARKER] = False'),
+            ('confirmation', 'or action_payload.get("ai_confirmation") is not True',
+                             'or action_payload.get("ai_confirmation") is not False'),
+            ('wake_capability', 'wake_capability=binding["wake_capability"]', 'wake_capability="unbound"'),
+            ('parameter', 'expected_row_version=expected_row_version,', 'expected_row_version=None,'),
+            ('projection_author_content', 'return result\n\n\ndef _array_summary',
+                                          'return _strip_private_binding_fields(result)\n\n\ndef _array_summary'),
+        )
+        for label, before, after in changes:
+            with self.subTest(label=label):
+                self.assertIn(before, original)
+                changed = original.replace(before, after, 1)
+                with self.assertRaisesRegex(AssertionError, 'unreviewed receipt projection delta'):
+                    restore_reviewed_receipt_projection(ast.parse(changed))
+
+    def test_receipt_projection_restore_does_not_erase_unlisted_business_nodes(self):
+        parsed = ast.parse((MCP / 'service.py').read_bytes())
+        service = next(node for node in parsed.body if isinstance(node, ast.ClassDef)
+                       and node.name == 'SelfModelAccessService')
+        method = next(node for node in service.body if isinstance(node, ast.FunctionDef)
+                      and node.name == '_current_candidate_matches')
+        method.body[-1] = ast.Return(value=ast.Constant(value=True))
+        with self.assertRaisesRegex(AssertionError, 'outside reviewed nodes'):
+            restore_reviewed_receipt_projection(parsed)
+
+    def test_current_workflow_literal_is_not_the_restored_historical_instruction(self):
+        actual = literal_field('service.py', 'public_workflow')
+        node, index = dictionary_field(tree('service.py'), 'public_workflow')
+        historical = ast.literal_eval(node.values[index])
+        self.assertNotEqual(actual, historical)
+        self.assertIn('专用高级写工具使用本轮实际 write_context_ref、目标版本及对应动作契约。', actual)
+        self.assertNotIn('跨真实唤醒', ' '.join(actual))
+        self.assertIn('跨真实唤醒', ' '.join(historical))
 
     def test_snapshot_does_not_depend_on_ast_dump(self):
         with patch.object(ast, "dump", side_effect=AssertionError("ast.dump must not be used")):
@@ -548,7 +701,13 @@ class UsageConsistencyTests(unittest.TestCase):
         self.assertIn("view='manual'", text)
         self.assertIn("summary", text)
         self.assertIn("不是已读候选的证明", text)
-        self.assertIn("模块一候选审核与激活仍须跨真实唤醒", text)
+        self.assertIn("专用高级写工具使用本轮实际 write_context_ref、目标版本及对应动作契约。", text)
+        # Read the real current contract, not the reversed historical fixture.
+        intents = literal_field("service.py", "submit_intents")
+        self.assertEqual("确认当前候选并生效，或否认后回到修改。", intents["confirm_candidate"])
+        self.assertEqual("按路径局部增删改，返回候选差异等待确认。", intents["patch"])
+        self.assertEqual("保存新候选；绝不直接激活。", intents["submit"])
+        self.assertNotIn("仍须跨真实唤醒", text)
         self.assertNotIn("stbrain_open 会返回全局手册", text)
 
     def test_help_stays_static_short_and_names_only_available_tools(self):

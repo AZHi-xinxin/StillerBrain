@@ -45,6 +45,8 @@ from .reasoning_control import apply_upstream_reasoning_control
 from .responses_adapter import ResponsesAdapter, ResponsesTurnState
 from .google_stream import GoogleStreamResponse, is_google_chat_route, google_chat_payload
 from .context_wire_evidence import observe_stable_context
+from .native_self_thought import selected_native, valid_native, layout_contract
+from runtime.self_thought_history import HISTORY_CONTRACT, BUNDLE_CONTRACT
 from .protocol_diagnostics import normalize_protocol_diagnostic, protocol_error_detail
 from .cache_layout import (USER_DATA_CONTEXT_LAYOUT_CONTRACT, USER_DATA_RULE,
                            apply_user_data_layout, append_host_data,
@@ -1281,6 +1283,8 @@ class TurnSession:
     # Confirmed by authenticated Control as a complete ordered bundle. Metadata
     # and hashes stay in the host; only exact role/content frames reach a model.
     context_bundle: dict[str, Any] | None = field(default=None, repr=False)
+    self_model_refresh_supported: bool = False
+    authorization_context_hash: str | None = field(default=None, repr=False)
     short_term_ticket: Any = field(default=None, repr=False)
     short_term_source: Any = field(default=None, repr=False)
     short_term_transition: Any = field(default=None, repr=False)
@@ -1526,7 +1530,8 @@ class GatewayApplication:
                 self.continuity_control.post("/v1/host/context/delivered", {
                     "wake_id": prepared.session.wake_id,
                     "wake_capability": prepared.session.wake_capability,
-                    "context_hash": prepared.session.context_hash,
+                    "context_hash": (prepared.session.authorization_context_hash
+                                     or prepared.session.context_hash),
                 })
             except GatewayError:
                 self._short_term_note("continuity_receipt_unconfirmed")
@@ -3076,13 +3081,17 @@ class GatewayApplication:
             if _digest(message) != context_hash:
                 raise GatewayError(502, "st_context_hash_mismatch")
             return None
-        if (layout is None or not isinstance(bundle, dict)
-                or set(bundle) != {"contract", "layout", "binding", "stable_message",
-                                   "dynamic_message", "legacy_message_hash"}
-                or layout.get("contract") not in {CONTEXT_LAYOUT_CONTRACT, TAIL_CONTEXT_LAYOUT_CONTRACT, USER_DATA_CONTEXT_LAYOUT_CONTRACT}
-                or bundle.get("contract") != layout["contract"]
+        native = isinstance(bundle, dict) and bundle.get("contract") == BUNDLE_CONTRACT
+        expected_keys = {"contract", "layout", "binding", "stable_message", "dynamic_message", "legacy_message_hash"}
+        if native:
+            expected_keys.add("self_thought_history")
+        if (not isinstance(bundle, dict) or set(bundle) != expected_keys
+                or (layout is None and not native)
+                or (layout is not None and layout.get("contract") not in {CONTEXT_LAYOUT_CONTRACT, TAIL_CONTEXT_LAYOUT_CONTRACT, USER_DATA_CONTEXT_LAYOUT_CONTRACT})
+                or (not native and bundle.get("contract") != layout["contract"])
                 or _canonical(bundle.get("layout")) != _canonical(layout)
-                or bundle.get("legacy_message_hash") != _digest(message)):
+                or bundle.get("legacy_message_hash") != _digest(message)
+                or (native and not valid_native(bundle.get("self_thought_history")))):
             raise GatewayError(502, "st_context_bundle_invalid")
         binding = bundle.get("binding")
         expected = {
@@ -3107,6 +3116,49 @@ class GatewayApplication:
             raise GatewayError(502, "st_context_hash_mismatch")
         return copy.deepcopy(bundle)
 
+    def _refresh_self_model_context(self, session: TurnSession) -> None:
+        """Read an authenticated same-wake activation, never a tool-result claim.
+
+        Control owns the narrow self-model projection. Its unchanged memory and
+        original layout are returned together so pinned and legacy frames use
+        the same exact serializer as the first request.
+        """
+        if not session.self_model_refresh_supported:
+            return
+        authorization_hash = session.authorization_context_hash or session.context_hash
+        refreshed = self.control.post("/v1/host/context/self-model", {
+            "wake_id": session.wake_id,
+            "wake_capability": session.wake_capability,
+            "expected_context_hash": session.context_hash,
+        })
+        if refreshed.get("decision") == "context_unchanged":
+            if (refreshed.get("context_hash") != session.context_hash
+                    or refreshed.get("authorization_context_hash", authorization_hash) != authorization_hash):
+                raise GatewayError(502, "st_self_model_refresh_hash_mismatch")
+            return
+        if (refreshed.get("decision") != "context_refreshed"
+                or refreshed.get("requires_host_confirmation") is not False
+                or refreshed.get("authorization_context_hash") != authorization_hash):
+            raise GatewayError(502, "st_self_model_refresh_unconfirmed")
+        message = refreshed.get("message")
+        context_hash = refreshed.get("context_hash")
+        if not isinstance(message, dict) or not isinstance(context_hash, str):
+            raise GatewayError(502, "st_self_model_refresh_invalid")
+        exact = self._injected_message(message)
+        layout = session.context_bundle["layout"] if session.context_bundle is not None else None
+        bundle = self._verified_context_bundle(
+            refreshed, layout=layout, wake={"wake_id": session.wake_id},
+            thread_id=session.thread_id, source_digest=session.source_digest,
+            message=exact, context_hash=context_hash,
+        )
+        if session.context_bundle is not None and (
+                bundle is None or bundle["binding"] != session.context_bundle["binding"]):
+            raise GatewayError(502, "st_context_bundle_binding_mismatch")
+        session.message = exact
+        session.authorization_context_hash = authorization_hash
+        session.context_hash = context_hash
+        session.context_bundle = bundle
+
     @staticmethod
     def _validate_context_history(session: TurnSession, messages: Sequence[Mapping[str, Any]],
                                   digests: _RequestMessageDigests | None = None) -> None:
@@ -3115,11 +3167,11 @@ class GatewayApplication:
         if _digest(session.context_bundle) != session.context_hash:
             raise GatewayError(502, "st_context_hash_mismatch")
         layout = session.context_bundle["layout"]
-        if session.context_bundle["contract"] == USER_DATA_CONTEXT_LAYOUT_CONTRACT:
+        if layout_contract(session.context_bundle) == USER_DATA_CONTEXT_LAYOUT_CONTRACT:
             if layout != USER_DATA_RULE:
                 raise GatewayError(502, "st_context_bundle_invalid")
             return
-        if session.context_bundle["contract"] == TAIL_CONTEXT_LAYOUT_CONTRACT:
+        if layout_contract(session.context_bundle) == TAIL_CONTEXT_LAYOUT_CONTRACT:
             if layout != {"contract": TAIL_CONTEXT_LAYOUT_CONTRACT,
                           "insertion_rule": "after-client-messages"}:
                 raise GatewayError(502, "st_context_bundle_invalid")
@@ -3128,7 +3180,9 @@ class GatewayApplication:
             # still run before a continuation is accepted. Never normalize
             # changed client text back to an older value for cache purposes.
             return
-        if session.context_bundle["contract"] != CONTEXT_LAYOUT_CONTRACT:
+        if session.context_bundle["contract"] == BUNDLE_CONTRACT and layout is None:
+            return
+        if layout_contract(session.context_bundle) != CONTEXT_LAYOUT_CONTRACT:
             raise GatewayError(502, "st_context_bundle_invalid")
         count = layout["initial_message_count"]
         boundary = layout["human_message_index"]
@@ -3141,39 +3195,45 @@ class GatewayApplication:
 
     @classmethod
     def _apply_context(cls, session: TurnSession, messages: Sequence[Mapping[str, Any]],
-                       digests: _RequestMessageDigests | None = None) -> list[dict[str, Any]]:
+                       digests: _RequestMessageDigests | None = None,
+                       *, payload: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
         if session.context_bundle is None:
             return [copy.deepcopy(session.message), *copy.deepcopy(messages)]
         cls._validate_context_history(session, messages, digests)
         bundle = session.context_bundle
-        if bundle["contract"] == USER_DATA_CONTEXT_LAYOUT_CONTRACT:
-            projected = apply_user_data_layout(messages, bundle["stable_message"], bundle["dynamic_message"])
-            # Official Google compatibility merges SYSTEM frames at the front.
-            # Project only authenticated host data; preserve genuine system roles.
+        native = selected_native(session, payload or {})
+        contract = layout_contract(bundle)
+        if native:
+            prefix = copy.deepcopy(native["stable_messages"])
+            tail = copy.deepcopy(native["dynamic_messages"])
+        else:
+            prefix = [copy.deepcopy(bundle["stable_message"])] if bundle["stable_message"] is not None else []
+            tail = [copy.deepcopy(bundle["dynamic_message"])] if bundle["dynamic_message"] is not None else []
+        if contract is None:
+            return ([*prefix, *tail, *copy.deepcopy(messages)] if native else
+                    [copy.deepcopy(session.message), *copy.deepcopy(messages)])
+        if contract == USER_DATA_CONTEXT_LAYOUT_CONTRACT:
+            dynamic = {"role": "system", "content": "\n".join(m["content"] for m in tail)} if tail else None
+            projected = apply_user_data_layout(messages, None if native else bundle["stable_message"], dynamic)
             if (session.route.upstream_model == "deepseek-v4-pro" or session.claude_cache_compat
                     or is_google_chat_route(session.route)):
                 projected = project_historical_host_data(projected)
-            return projected
-        boundary = (len(messages) if bundle["contract"] == TAIL_CONTEXT_LAYOUT_CONTRACT
-                    else bundle["layout"]["human_message_index"])
-        result = []
-        if bundle["stable_message"] is not None:
-            result.append(copy.deepcopy(bundle["stable_message"]))
-        result.extend(copy.deepcopy(messages[:boundary]))
-        if bundle["dynamic_message"] is not None:
-            result.append(copy.deepcopy(bundle["dynamic_message"]))
-        result.extend(copy.deepcopy(messages[boundary:]))
-        return result
+            return [*prefix, *projected] if native else projected
+        boundary = len(messages) if contract == TAIL_CONTEXT_LAYOUT_CONTRACT else bundle["layout"]["human_message_index"]
+        # Samples replace the stable prefix only. The original client tool tail
+        # is validated above and remains a contiguous ordered unit.
+        return [*prefix, *copy.deepcopy(messages[:boundary]), *tail, *copy.deepcopy(messages[boundary:])]
 
     def _compare_cache_segments(self, session: TurnSession, messages: Sequence[Mapping[str, Any]],
                                 payload: Mapping[str, Any],
                                 digests: _RequestMessageDigests | None = None) -> dict[str, bool | None]:
         bundle = session.context_bundle
+        native = selected_native(session, payload)
         current = {
             "thread": session.thread_id,
             "segmented": bundle is not None,
-            "stable": _digest(bundle["stable_message"] if bundle else session.message),
-            "dynamic": _digest(bundle["dynamic_message"] if bundle else None),
+            "stable": _digest(native["stable_messages"] if native else bundle["stable_message"] if bundle else session.message),
+            "dynamic": _digest({"messages": native["dynamic_messages"], "samples": native["source"].get("dynamic_entries", [])} if native else bundle["dynamic_message"] if bundle else None),
             # Preserve actual wire order, unlike semantic authorization catalog.
             "tools": _digest({key: payload[key] for key in ("tools", "functions") if key in payload}),
             "count": len(messages), "history": digests.history if digests is not None else _digest(messages),
@@ -3433,6 +3493,7 @@ class GatewayApplication:
                             or updated.get("catalog_hash") != advertised_tools["catalog_hash"]):
                         raise GatewayError(502, "st_tool_catalog_update_unconfirmed")
                     current.tool_catalog_sync_pending = False
+                self._refresh_self_model_context(current)
                 # Match by call ID, not batch order. History may contain older,
                 # cancelled or unavailable calls; those remain ordinary history.
                 if current.expected_tool_calls:
@@ -3593,6 +3654,8 @@ class GatewayApplication:
                             "source_digest": source_digest,
                             "host_contract_digest": self.config.host_contract_digest,
                             "advertised_tools": advertised_tools,
+                            **({"self_thought_history": HISTORY_CONTRACT}
+                               if HISTORY_CONTRACT in wake.get("self_thought_history_capabilities", []) else {}),
                             **({layout_request_key: context_layout} if context_layout is not None else {}),
                             "source_frame": source_frame,
                         },
@@ -3635,8 +3698,17 @@ class GatewayApplication:
                     short_term_source=client_source(normalized_headers),
                     protected_values={wake["wake_capability"], *self._server_secrets},
                     context_bundle=context_bundle,
+                    authorization_context_hash=context_hash,
+                    self_model_refresh_supported=(
+                        isinstance(wake.get("context_refresh_capabilities"), list)
+                        and "self-model/1" in wake["context_refresh_capabilities"]
+                    ),
                     continuity_receipt=prepared.get("continuity_delivery_receipt") is True,
                 )
+                # A reconnect may have recovered an already-active wake whose
+                # immutable authorization snapshot predates its own activation.
+                with self._fresh_context_wake(wake):
+                    self._refresh_self_model_context(session)
                 self._current_session = session
                 if self.config.short_term_enabled and profile == DEFAULT_PROFILE:
                     # Only confirmed Control identity scopes the cache. Client
@@ -3680,7 +3752,7 @@ class GatewayApplication:
             forwarded = copy.deepcopy(dict(payload))
             forwarded["model"] = session.route.upstream_model
             apply_upstream_reasoning_control(forwarded, session.route)
-            forwarded["messages"] = self._apply_context(session, messages, digests)
+            forwarded["messages"] = self._apply_context(session, messages, digests, payload=forwarded)
             if session.input_origin != "human_message":
                 forwarded["messages"].append(_input_origin_message(session.input_origin))
             if self.config.short_term_enabled and session.short_term_allowed:
@@ -3693,7 +3765,7 @@ class GatewayApplication:
                 routing_frames = []
                 if frame is not None:
                     routing_frames.append(handover_message(frame[2], time.monotonic() - frame[0]))
-                if session.context_bundle and session.context_bundle["contract"] == USER_DATA_CONTEXT_LAYOUT_CONTRACT:
+                if session.context_bundle and layout_contract(session.context_bundle) == USER_DATA_CONTEXT_LAYOUT_CONTRACT:
                     forwarded["messages"] = append_host_data(forwarded["messages"],
                         [("stbrain_routing", item["content"]) for item in routing_frames])
                 else:
@@ -3707,7 +3779,7 @@ class GatewayApplication:
                 session=session,
                 continuation=continuation,
                 request_generation=session.request_generation,
-                cache_comparison=self._compare_cache_segments(session, messages, payload, digests),
+                cache_comparison=self._compare_cache_segments(session, messages, forwarded, digests),
             )
             self._clear_continuation_retry()
             if (continuation and
@@ -5390,23 +5462,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                 performance.prepare_turn_ms = performance._milliseconds(
                     prepare_started_at
                 )
-            performance.injected_message_bytes = len(
-                _canonical(prepared.session.message).encode("utf-8")
-            )
-            bundle = prepared.session.context_bundle
-            performance.context_layout = bundle["contract"] if bundle is not None else "legacy"
-            if bundle is not None:
-                performance.stable_context_bytes = (
-                    len(_canonical(bundle["stable_message"]).encode("utf-8"))
-                    if bundle["stable_message"] is not None else 0
-                )
-                performance.dynamic_context_bytes = (
-                    len(_canonical(bundle["dynamic_message"]).encode("utf-8"))
-                    if bundle["dynamic_message"] is not None else 0
-                )
-                performance.injected_message_bytes = (
-                    performance.stable_context_bytes + performance.dynamic_context_bytes
-                )
+            self._note_context_projection(performance, prepared)
             if payload.get("stream") is True:
                 connection = getattr(self, "connection", None)
                 if isinstance(connection, socket.socket):
@@ -5480,12 +5536,30 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             self.app.park_continuation_retry(prepared)
         return True
 
+    @staticmethod
+    def _note_context_projection(performance, prepared: PreparedTurn):
+        bundle = prepared.session.context_bundle
+        native = selected_native(prepared.session, prepared.payload)
+        performance.context_layout = (layout_contract(bundle) if bundle is not None else None) or "legacy"
+        if native:
+            stable, dynamic = native["stable_messages"], native["dynamic_messages"]
+        elif bundle is None or bundle["layout"] is None:
+            stable, dynamic = [prepared.session.message], []
+        else:
+            stable = [bundle["stable_message"]] if bundle["stable_message"] is not None else []
+            dynamic = [bundle["dynamic_message"]] if bundle["dynamic_message"] is not None else []
+        performance.stable_context_bytes = sum(len(_canonical(message).encode("utf-8")) for message in stable)
+        performance.dynamic_context_bytes = sum(len(_canonical(message).encode("utf-8")) for message in dynamic)
+        performance.injected_message_bytes = performance.stable_context_bytes + performance.dynamic_context_bytes
+
     def _context_wire_observer(self, prepared: PreparedTurn):
         performance = getattr(self, "_request_performance", None)
         if performance is None:
             return None
         bundle = prepared.session.context_bundle
-        expected = bundle["stable_message"] if bundle is not None else prepared.session.message
+        native = selected_native(prepared.session, prepared.payload)
+        expected = (native["stable_messages"] if native else
+                    bundle["stable_message"] if bundle is not None and bundle["layout"] is not None else prepared.session.message)
         def observe(content):
             performance.note_outbound_context(
                 observe_stable_context(content, expected, prepared.route.api_mode))

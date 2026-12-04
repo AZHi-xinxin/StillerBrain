@@ -43,7 +43,7 @@ class OtherModuleEditAccessTests(unittest.TestCase):
         revision = self.fixture.bootstrap_live()
         wake, _ = self.fixture.wake("edit-memory-coexistence")
         begun = self.fixture.advance(wake, "begin_edit")
-        self.assertEqual("challenge_issued", begun["decision"])
+        self.assertEqual("edit_ready", begun["decision"])
         return revision, wake, begun
 
     def confirm(self, wake: dict, begun: dict) -> None:
@@ -62,7 +62,7 @@ class OtherModuleEditAccessTests(unittest.TestCase):
         payload["reason"] = "Synthetic MCP boundary rejection"
         rejected = self.fixture.advance(wake, "submit_candidate", payload)
         self.assertEqual("pending", rejected["decision"])
-        self.assertEqual("candidate_wait", self.store.state(
+        self.assertEqual("candidate_review", self.store.state(
             owner_id=self.owner, model_id=self.model
         )["state"]["stage"])
         self.assert_allowed_without_mutation()
@@ -73,10 +73,10 @@ class OtherModuleEditAccessTests(unittest.TestCase):
         submitted = self.fixture.advance(
             wake, "submit_candidate", self.fixture.candidate_payload("v2", revision)
         )
-        self.assertEqual("candidate_wait", submitted["state"]["stage"])
+        self.assertEqual("candidate_review", submitted["state"]["stage"])
         self.assert_allowed_without_mutation()
-        early = self.fixture.advance(wake, "accept_candidate_review", {"ai_confirmation": True})
-        self.assertIn("same_wake_activation_forbidden", early["reason_codes"])
+        early = self.fixture.advance(wake, "activate_candidate", {"expected_active_revision": revision, "ai_confirmation": True})
+        self.assertIn("candidate_review_acceptance_required", early["reason_codes"])
         review_wake, _ = self.fixture.wake("edit-later-review")
         self.fixture.open_brain()
         self.assert_allowed_without_mutation()
@@ -86,8 +86,9 @@ class OtherModuleEditAccessTests(unittest.TestCase):
         early_activation = self.fixture.advance(review_wake, "activate_candidate", {
             "expected_active_revision": revision, "ai_confirmation": True,
         })
-        self.assertIn("review_activation_wake_boundary_required", early_activation["reason_codes"])
-        self.assertEqual(revision, self.store.self_store.active_revision(self.model)["revision_id"])
+        self.assertEqual("activate", early_activation["decision"])
+        self.assertNotEqual(revision, self.store.self_store.active_revision(self.model)["revision_id"])
+        self.assert_allowed_without_mutation()
 
     def test_cancel_is_nondestructive_existing_recovery_path(self) -> None:
         revision, wake, begun = self.edit()

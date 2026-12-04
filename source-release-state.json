@@ -1,20 +1,20 @@
 {
   "format": "stiller-source-release-state/1",
-  "version": "0.2.11",
+  "version": "0.2.12",
   "release_channel": "stable",
   "distribution": "source-available-stable-release",
   "license": "PolyForm-Noncommercial-1.0.0",
-  "base_public_commit": "c26b7e44ca93a204d3873e8d25b7da180c1d2dec",
-  "historical_public_state": "source-release-state-0.2.10.json",
-  "implemented_revisions": "Explicit boundaries for single-Han person names, readable pinned/matched people receipt, bounded final outbound context diagnostics",
+  "base_public_commit": "ba74a6b5d42e6dd255f01ce3efa0a8ea3077aee5",
+  "historical_public_state": "source-release-state-0.2.11.json",
+  "implemented_revisions": "Optional self_thought projection, self-definition patches and same-turn activation refresh, native official DeepSeek reasoning/content pairing, concise lifecycle receipts",
   "included_public_commits": [
-    "c26b7e44ca93a204d3873e8d25b7da180c1d2dec"
+    "ba74a6b5d42e6dd255f01ce3efa0a8ea3077aee5"
   ],
   "publication_real_model_calls": 0,
   "publication_live_service_changes": false,
   "production_readiness_certified": false,
   "human_acceptance": {
-    "scope": "Maintainer authorized these optimizations and full publication after the parallel Orbis work completes",
+    "scope": "User explicitly authorized complete GitHub publication in general14241",
     "all_clients_models_and_networks_certified": false,
     "private_test_content_published": false,
     "general_installation_user_acceptance_complete": false
@@ -25,42 +25,71 @@
     "new_indices": [],
     "new_triggers": [],
     "existing_memory_rows_rewritten": false,
-    "preserve_private_config_and_identity": true
+    "preserve_private_config_and_identity": true,
+    "new_default_rows": "existing bound identities receive self_thought hard_off using the existing injection-control table"
   },
   "automated_regressions_use_synthetic_state": true,
   "frozen_candidate_regression": {
-    "scope": "selected actual merged-source regressions, not full historical suite",
-    "tests": 171,
-    "passed": 171,
+    "status": "passed",
+    "tests": 2870,
+    "passed": 2868,
+    "unique_tests": 2870,
+    "overlap": 0,
+    "raw_executions": 2950,
+    "duplicate_executions": 80,
+    "counting": "unique test ID; raw discovery repeats retained separately",
     "failures": 0,
     "errors": 0,
-    "skipped": 0,
+    "skipped": 2,
+    "skipped_tests": [
+      [
+        "rikkahub_gateway.tests.test_gateway_long_stream_limits.LongStreamLimitTests.test_actual_thirty_five_second_reasoning_stream_exceeds_old_cap_and_finishes",
+        "explicit 35-second synthetic upstream check"
+      ],
+      [
+        "rikkahub_gateway.tests.test_route_management.PathGuardTests.test_windows_private_acl_real_create_save_and_reopen",
+        "Windows DACL and durable replacement test"
+      ]
+    ],
     "groups": [
       {
-        "group": "people/recall/MCP/final-wire",
-        "tests": 136
+        "group": "tests",
+        "tests": 1202,
+        "passed": 1202,
+        "skipped": 0,
+        "raw_executions": 1202,
+        "duplicate_executions": 0
       },
       {
-        "group": "public Claude and observability",
-        "tests": 35
+        "group": "mcp_server/tests",
+        "tests": 673,
+        "passed": 673,
+        "skipped": 0,
+        "raw_executions": 674,
+        "duplicate_executions": 1
+      },
+      {
+        "group": "rikkahub_gateway/tests",
+        "tests": 995,
+        "passed": 993,
+        "skipped": 2,
+        "raw_executions": 1074,
+        "duplicate_executions": 79
       }
-    ],
-    "prior_full_suite_reused_as_current": false
+    ]
   },
   "packaging_validation": {
-    "status": "passed",
     "tests": 255,
     "passed": 255,
     "failures": 0,
     "errors": 0,
-    "skipped_after_explicit_service_run": 0,
-    "default_tests_passed": 253,
-    "explicit_local_service_tests_passed": 2,
+    "skipped": 0,
+    "status": "passed",
     "network": "isolated namespace; loopback only",
     "fresh_os_dependency_install_tested": false,
     "existing_dependency_environment_used": true,
     "real_model_calls": 0,
-    "case_overlap_with_business": 0
+    "explicit_local_service_smoke_enabled": true
   },
   "integrity_manifest": "SOURCE-PACKAGE-MANIFEST.json",
   "core_dependencies_changed": false

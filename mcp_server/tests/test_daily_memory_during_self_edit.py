@@ -1,6 +1,6 @@
 """Service-layer regression for general7914, using real synthetic stores.
 
-The fixture completes module one through its real multi-wake authoring flow,
+The fixture completes module one through its real explicitly-confirmed authoring flow,
 enters self-edit through SelfModelAccessService, and issues real execution
 leases for DailyMemoryAccessService. No permission/context gate is mocked.
 There is no production server import, service environment, socket or live DB.
@@ -83,16 +83,13 @@ class DailyMemoryDuringSelfEditTests(unittest.TestCase):
             intent="begin_edit", write_context_ref=opened["write_context_ref"],
             expected_row_version=opened["row_version"],
         )
-        self.assertEqual("challenge_issued", begun["decision"])
+        self.assertEqual("edit_ready", begun["decision"])
         self.assertNotIn("challenge_response", begun)
-        if confirmed:
-            response = self.self_service.submit_self_model_candidate(
-                intent="confirm_edit", write_context_ref=opened["write_context_ref"],
-                expected_row_version=begun["state"]["row_version"],
-                payload={"challenge_id": begun["challenge_id"], "ai_confirmation": True},
-            )
-            self.assertEqual("confirmed", response["decision"])
-        stage = "edit_body_draft" if confirmed else "edit_consent"
+        if not confirmed:
+            pending = self.self_service.submit_self_model_candidate(intent="submit", payload={
+                "content": {"synthetic_draft": "pending explicit confirmation"}})
+            self.assertEqual("pending", pending["decision"])
+        stage = "edit_body_draft" if confirmed else "candidate_review"
         state = self.self_service.module_one_status()["state"]
         self.assertEqual(stage, state["stage"])
         self.assertEqual("complete", state["module_one_status"])
@@ -178,7 +175,7 @@ class DailyMemoryDuringSelfEditTests(unittest.TestCase):
     def test_emotional_and_planning_during_edit_body_draft_preserve_active_core_and_unsubmitted_draft(self):
         self.assert_daily_modules_work_without_core_change(confirmed=True)
 
-    def test_emotional_and_planning_during_edit_consent_preserve_pending_challenge(self):
+    def test_emotional_and_planning_during_candidate_review_preserve_pending_candidate(self):
         self.assert_daily_modules_work_without_core_change(confirmed=False)
 
     def test_factory_not_completed_still_rejects_both_daily_modules(self):

@@ -12,6 +12,7 @@ from runtime.compact_tool_routes import (
     SELF_ACTION_ALIASES, compact_action_target,
 )
 from runtime.execution_binding import EXECUTION_CONTRACT, EXECUTION_TOOLS
+from runtime.injection_control import SELF_THOUGHT_OPTIONAL_NOTICE
 from .public_contract import payload_schema_for_intent, argument_repair_guidance
 
 DISCOVERY_DESCRIPTION = (
@@ -24,6 +25,7 @@ DISCOVERY_DESCRIPTION = (
     "organize 记忆整理/关联提示与关闭单条提示、planning 计划、force_recall 关键词必浮现（默认关，四脑合计10条）、work 随手记（只填正文，标签可选；仅主动查询，不日常浮现）、vault 黑匣子、system 状态/手册、memory 通用记忆。"
     "已知参数可直接 stbrain_manage，不强制先读说明。"
     "状态中的 accept_candidate_review 等动作别名也可直接查询或执行。"
+    + SELF_THOUGHT_OPTIONAL_NOTICE
 )
 MANAGE_DESCRIPTION = (
     "这是收起的 ST 功能的执行入口，不是只能使用眼前几个常用工具。"
@@ -35,8 +37,8 @@ MANAGE_DESCRIPTION = (
     "stbrain_open 的 next_calls 已带本轮实际引用、版本和固定参数；按你的决定选择，补 fill_required 即可。"
     "参数有误时回执只指出具体问题；模块一可省略write_context_ref和expected_row_version，由服务补齐。"
     "模块一建议直接选动作并平铺参数，如action='submit', arguments={content:自写内容}，"
-    "action='accept_review', arguments={ai_confirmation:true}；旧intent/payload格式仍兼容，不必混用两种格式。"
-    "这是完整 ST 操作入口，不执行其他 MCP 或系统命令；原有模块一密码、唤醒和权限规则不变。"
+    "action='confirm_candidate', arguments={candidate_id:提交回执中的ID,ai_confirmation:true或false}；局部改动选patch，旧intent/payload格式仍兼容。"
+    "这是完整 ST 操作入口，不执行其他 MCP 或系统命令；原有模块一身份与权限范围不变。"
     "人类可在客户端禁用或设置审批此入口；启用它代表允许在原权限内选择其子操作。"
 )
 
@@ -77,8 +79,9 @@ def install_compact_tool_dispatch(mcp: Any) -> None:
                     body = {"anyOf": [body, {"type": "null"}]}
                 schema["properties"]["payload"] = body
                 required = schema.pop("required")
+                flat_constraints = {key: schema.pop(key) for key in ("oneOf", "anyOf", "allOf") if key in schema}
                 schema["oneOf"] = [
-                    {"required": required, "not": {"required": ["payload"]}},
+                    {"required": required, "not": {"required": ["payload"]}, **flat_constraints},
                     {"required": ["payload"], "propertyNames": {"enum": [
                         "intent", "payload", "write_context_ref", "expected_row_version"]}},
                 ]

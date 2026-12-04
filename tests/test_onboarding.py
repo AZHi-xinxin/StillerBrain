@@ -166,15 +166,20 @@ class ModuleOneOnboardingTests(unittest.TestCase):
         self.assertEqual(
             "saved", self.advance(wake, "save_calm_prompt", {"text": "停一下，确认这是我的长期意愿。"})["decision"]
         )
+        available = self.store.state(owner_id=self.owner, model_id=self.model)["allowed_actions"]
+        self.assertNotIn("patch_candidate", available)
+        self.assertNotIn("confirm_candidate", available)
         submitted = self.advance(wake, "submit_candidate", self.candidate_payload())
         self.assertEqual("pending", submitted["decision"])
+        self.assertIn("patch_candidate", submitted["allowed_actions"])
+        self.assertIn("confirm_candidate", submitted["allowed_actions"])
         return wake, submitted["candidate_id"]
 
     def bootstrap_live(self) -> str:
         _, candidate_id = self.bootstrap_to_wait()
         wake2, _ = self.wake("event-2")
         state = self.store.state(owner_id=self.owner, model_id=self.model)["state"]
-        self.assertEqual("candidate_wait", state["stage"])
+        self.assertEqual("candidate_review", state["stage"])
         opened = self.open_brain()
         self.assertEqual("candidate_review", opened["continuation"]["stage"])
         self.assertEqual(candidate_id, opened["continuation"]["candidate"]["candidate_id"])
@@ -1488,14 +1493,14 @@ class ModuleOneOnboardingTests(unittest.TestCase):
         )
         self.assertEqual("wake_invalid", forged["decision"])
 
-    def test_candidate_requires_later_wake_and_full_injected_review(self) -> None:
+    def test_candidate_confirmation_requires_authenticated_context_not_an_extra_wake(self) -> None:
         first, candidate_id = self.bootstrap_to_wait()
         same_wake = self.advance(
             first,
             "activate_candidate",
             {"expected_active_revision": None, "ai_confirmation": True},
         )
-        self.assertEqual("same_wake_activation_forbidden", same_wake["decision"])
+        self.assertIn("candidate_review_acceptance_required", same_wake["reason_codes"])
         self.assertIsNone(SelfModelStore(self.database).active_revision(self.model))
 
         wake2 = self.store.issue_wake(
@@ -1534,9 +1539,9 @@ class ModuleOneOnboardingTests(unittest.TestCase):
         with self.store._connect() as connection:
             proof_count = connection.execute(
                 "SELECT COUNT(*) FROM brain_onboarding_artifacts "
-                "WHERE kind = 'candidate_full_review'"
+                "WHERE kind = 'candidate_full_review' ORDER BY artifact_seq DESC"
             ).fetchone()[0]
-        self.assertEqual(0, proof_count)
+        self.assertEqual(1, proof_count)  # First wake explicitly opened its optional review.
         without_open = self.advance(
             wake2,
             "accept_candidate_review",
@@ -1553,7 +1558,7 @@ class ModuleOneOnboardingTests(unittest.TestCase):
         with self.store._connect() as connection:
             proof = connection.execute(
                 "SELECT content_json, created_wake_id FROM brain_onboarding_artifacts "
-                "WHERE kind = 'candidate_full_review'"
+                "WHERE kind = 'candidate_full_review' ORDER BY artifact_seq DESC"
             ).fetchone()
         self.assertIsNotNone(proof)
         self.assertEqual(wake2["wake_id"], proof["created_wake_id"])
@@ -1570,19 +1575,9 @@ class ModuleOneOnboardingTests(unittest.TestCase):
             "activate_candidate",
             {"expected_active_revision": None, "ai_confirmation": True},
         )
-        self.assertEqual(
-            "review_activation_wake_boundary_required",
-            same_review_wake["reason_codes"][0],
-        )
-        wake3, _ = self.wake("event-3")
-        self.open_brain()
-        activated = self.advance(
-            wake3,
-            "activate_candidate",
-            {"expected_active_revision": None, "ai_confirmation": True},
-        )
-        self.assertEqual(candidate_id, activated["candidate_id"])
-        self.assertEqual("activate", activated["decision"])
+        self.assertEqual(candidate_id, same_review_wake["candidate_id"])
+        self.assertEqual("activate", same_review_wake["decision"])
+        self.assertEqual(2, self.count("brain_wake_sessions"))
 
     def test_empty_authored_text_is_preserved(self) -> None:
         wake, _ = self.wake("first-person-gate")
@@ -1919,11 +1914,11 @@ class ModuleOneOnboardingTests(unittest.TestCase):
         for value in protected_values:
             self.assertNotIn(value, dump)
 
-    def test_edit_requires_structured_same_wake_challenge(self) -> None:
+    def test_optional_legacy_edit_challenge_still_validates_its_response(self) -> None:
         revision = self.bootstrap_live()
         wake3, _ = self.wake("edit-1")
         begun = self.advance(wake3, "begin_edit")
-        self.assertEqual("challenge_issued", begun["decision"])
+        self.assertEqual("edit_ready", begun["decision"])
         free_text = self.advance(wake3, "confirm_edit", {"text": "我同意"})
         self.assertEqual("edit_consent_required", free_text["decision"])
         forged = self.advance(
@@ -2206,7 +2201,7 @@ class ModuleOneOnboardingTests(unittest.TestCase):
         self.assertEqual("edit", state["flow_kind"])
         self.assertEqual(model_content("v1")["boot_anchor"], active["boot_anchor"])
 
-    def test_draft_only_recovery_needs_two_more_real_wakes(self) -> None:
+    def test_frozen_recovery_requires_one_new_wake_then_can_confirm(self) -> None:
         wake1, _ = self.wake("draft-1")
         self.advance(wake1, "confirm_brain_intro", {"acknowledged": True})
         self.advance(wake1, "confirm_module_intro", {"acknowledged": True})
@@ -2230,19 +2225,18 @@ class ModuleOneOnboardingTests(unittest.TestCase):
             {"automatic_state_signal": "grounded", "human_state_signal": "grounded"},
         )
         self.assertEqual("pending", recovered["decision"])
-        self.assertEqual("candidate_wait", recovered["state"]["stage"])
-        wake3, _ = self.wake("draft-3")
+        self.assertEqual("candidate_review", recovered["state"]["stage"])
+        self.assertFalse(recovered["next_real_wake_required"])
         self.open_brain()
         reviewed = self.advance(
-            wake3,
+            wake2,
             "accept_candidate_review",
             {"ai_confirmation": True},
         )
         self.assertEqual("review_accepted", reviewed["decision"])
-        wake4, _ = self.wake("draft-4")
         self.open_brain()
         activated = self.advance(
-            wake4,
+            wake2,
             "activate_candidate",
             {"expected_active_revision": None, "ai_confirmation": True},
         )
@@ -2341,8 +2335,8 @@ class ModuleOneOnboardingTests(unittest.TestCase):
             },
         )
         self.assertEqual("pending", answered["decision"])
-        self.assertEqual("candidate_wait", answered["state"]["stage"])
-        self.assertTrue(answered["next_real_wake_required"])
+        self.assertEqual("candidate_review", answered["state"]["stage"])
+        self.assertFalse(answered["next_real_wake_required"])
 
         wake3, prepared3 = self.wake("objection-final-review")
         self.assertEqual(OPTIONAL_BRAIN_NOTICE, prepared3["message"]["content"])
@@ -2414,7 +2408,7 @@ class ModuleOneOnboardingTests(unittest.TestCase):
         )
         pending_v3_id = pending_v3["candidate_id"]
         state_wait = self.store.state(owner_id=self.owner, model_id=self.model)["state"]
-        self.assertEqual("candidate_wait", state_wait["stage"])
+        self.assertEqual("candidate_review", state_wait["stage"])
         self.assertEqual("edit", state_wait["flow_kind"])
 
         review_wake, wait_prepared = self.wake("edit-v3-wait-context")

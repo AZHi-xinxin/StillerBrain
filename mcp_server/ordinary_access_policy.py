@@ -116,7 +116,8 @@ def install_ordinary_access_policy(mcp, *, onboarding, owner_id, model_id, servi
                         snapshot = current_state()
                         if 'row_version' in snapshot:
                             args[field] = snapshot['row_version']
-                if (scope == 'self_governance'
+                if ((scope == 'self_governance'
+                        or (scope == 'injection_control' and args.get('scope') == 'self_thought'))
                         and args.get('action') in {'set', 'clear', 'rollback'}
                         and 'expected_active_revision' not in args
                         and 'expected_active_revision' in fields):
@@ -204,6 +205,11 @@ def install_ordinary_access_policy(mcp, *, onboarding, owner_id, model_id, servi
                     '旧 propose/activate 等候选动作按 current_action_contract 保留原绑定。'
                     '显式填写时将严格检查；不要猜版本或用 null 表示“自动”。'
                 )
+        if name == 'manage_injection_control' and 'expected_active_revision' in tool.parameters.get('properties', {}):
+            tool.parameters['properties']['expected_active_revision']['description'] = (
+                'self_thought 的普通 set/clear/rollback 可省略，服务从同一范围快照补入。'
+                '其余 scope 与旧候选动作保持原版本规则。显式填写时严格检查，null 不是自动取值。'
+            )
         if 'keywords' in tool.parameters.get('properties', {}):
             if name == 'remember_memory':
                 tool.parameters['properties']['keywords']['description'] = (

@@ -216,15 +216,17 @@ class SimpleAccessStatusLabelTests(unittest.TestCase):
         self.assertNotIn("hallucination_vault", result)
         self.assertFalse(result["current_status"]["module_one_unlocked"])
 
-    def test_candidate_wait_and_real_wake_requirement_are_not_relabelled_as_live(self):
+    def test_pending_same_wake_review_is_not_relabelled_as_live(self):
         self.candidate_wait()
         before = self.service.module_one_status()
-        self.assertEqual("candidate_wait", before["state"]["stage"])
+        self.assertEqual("candidate_review", before["state"]["stage"])
         result = self.service.open_brain(view="summary")
-        self.assertEqual("candidate_wait", result["current_status"]["state"]["stage"])
+        self.assertEqual("candidate_review", result["current_status"]["state"]["stage"])
         self.assertFalse(result["current_status"]["module_one_unlocked"])
         self.assertFalse(result["review_material_presented"])
-        self.assertTrue(before["wake_boundary_required"])
+        self.assertNotIn("wake_boundary_required", before)
+        self.assertIn("confirm_candidate", before["allowed_actions"])
+        self.assertIsNone(self.service.store.active_revision(self.service.model_id))
         self.assertEqual(before, self.service.module_one_status())
         self.assertEqual("read_only", result["learning_memory"]["status"])
 

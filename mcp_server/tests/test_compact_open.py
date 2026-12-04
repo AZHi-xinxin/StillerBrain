@@ -155,7 +155,7 @@ class CompactOpenStateTests(unittest.TestCase):
         tool, arguments = resolve_compact_action(accept["arguments"])
         accepted = getattr(self.service, tool)(**arguments)
         self.assertEqual("review_accepted", accepted["decision"])
-        # A useful template neither auto-activates nor removes real wake rules.
+        # A useful review template does not itself activate the candidate.
         self.assertFalse(any(item["arguments"]["action"] == "activate_candidate" for item in calls))
         self.assertFalse(self.service.module_one_status()["module_one_unlocked"])
 
@@ -168,10 +168,10 @@ class CompactOpenStateTests(unittest.TestCase):
         self.assertNotIn("write_context_ref", uninjected)
         self.assertEqual(0, self.proof_count("brain_manual_opened", wake))
 
-    def test_summary_neither_advances_candidate_wait_nor_builds_continuation(self) -> None:
+    def test_summary_neither_advances_pending_review_nor_builds_continuation(self) -> None:
         candidate = self.candidate_wait()
         wake = self.wake("summary-only-review")
-        before = self.service.module_one_status()["state"]
+        before = self.onboarding.state(owner_id=self.service.owner_id, model_id=self.service.model_id)["state"]
         with mock.patch.object(
             self.onboarding,
             "_continuation_block",
@@ -181,7 +181,9 @@ class CompactOpenStateTests(unittest.TestCase):
         self.assertTrue(opened["write_context_available"])
         self.assertIsNone(opened.get("continuation"))
         self.assertEqual(before, opened["current_status"]["state"])
-        self.assertEqual("candidate_wait", opened["current_status"]["state"]["stage"])
+        self.assertEqual("candidate_review", opened["current_status"]["state"]["stage"])
+        self.assertFalse(opened["current_status"]["module_one_unlocked"])
+        self.assertIsNone(self.service.store.active_revision(self.service.model_id))
         self.assertEqual(0, self.proof_count("candidate_full_review", wake))
         full = self.runtime_open(present_details=True)
         self.assertEqual(opened["write_context_ref"], full["write_context_ref"])
@@ -280,8 +282,12 @@ class CompactOpenStateTests(unittest.TestCase):
     def test_locked_other_module_manual_cannot_present_self_candidate(self) -> None:
         self.candidate_wait()
         wake = self.wake("wrong-module-review")
+        before = self.service.module_one_status()["state"]
         opened = self.service.open_brain(view="manual", module="planning_memory")
-        self.assertEqual("candidate_wait", opened["current_status"]["state"]["stage"])
+        self.assertEqual(before, self.service.module_one_status()["state"])
+        self.assertEqual("candidate_review", opened["current_status"]["state"]["stage"])
+        self.assertFalse(opened["current_status"]["module_one_unlocked"])
+        self.assertIsNone(self.service.store.active_revision(self.service.model_id))
         self.assertEqual(0, self.proof_count("candidate_full_review", wake))
         self.assertIsNone(opened.get("continuation"))
 

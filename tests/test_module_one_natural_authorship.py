@@ -57,36 +57,26 @@ class NaturalAuthorshipTests(unittest.TestCase):
         value["content"] = natural_content(label)
         return value
 
-    def test_original_text_preserved_through_three_real_wakes(self):
-        first_wake, candidate_id = self.bootstrap_to_wait()
+    def test_original_text_preserved_through_same_wake_review_and_activation(self):
+        wake, candidate_id = self.bootstrap_to_wait()
         candidate = next(row for row in self.store.self_store.list_candidates(self.model)
                          if row["candidate_id"] == candidate_id)
-        self.assertEqual(canonical(natural_content()).encode(), candidate["content_json"].encode())
+        original = canonical(natural_content()).encode()
+        self.assertEqual(original, candidate["content_json"].encode())
         wake_count = self.count("brain_wake_sessions")
         self.open_brain()
         self.open_brain()
         self.assertEqual(wake_count, self.count("brain_wake_sessions"))
-        same_wake = self.advance(first_wake, "accept_candidate_review", {"ai_confirmation": True})
-        self.assertIn("same_wake_activation_forbidden", same_wake["reason_codes"])
-        self.assertIsNone(self.store.self_store.active_revision(self.model))
-
-        second_wake, _ = self.wake("natural-review")
-        opened = self.open_brain()
-        self.assertEqual(natural_content(), opened["continuation"]["candidate"]["content"])
-        reviewed = self.advance(second_wake, "accept_candidate_review", {"ai_confirmation": True})
+        reviewed = self.advance(wake, "accept_candidate_review", {"ai_confirmation": True})
         self.assertEqual("review_accepted", reviewed["decision"])
-        denied = self.advance(second_wake, "activate_candidate",
-                              {"expected_active_revision": None, "ai_confirmation": True})
-        self.assertIn("review_activation_wake_boundary_required", denied["reason_codes"])
-        self.assertFalse(denied["pointer_changed"])
-
-        third_wake, _ = self.wake("natural-activate")
-        activated = self.advance(third_wake, "activate_candidate",
-                                 {"expected_active_revision": None, "ai_confirmation": True})
+        self.assertIsNone(self.store.self_store.active_revision(self.model))
+        activated = self.advance(wake, "activate_candidate",
+                                  {"expected_active_revision": None, "ai_confirmation": True})
         self.assertEqual("activate", activated["decision"])
+        self.assertEqual(wake_count, self.count("brain_wake_sessions"))
         active = self.store.self_store.active_revision(self.model)
-        self.assertEqual(canonical(natural_content()).encode(), active["content_json"].encode())
-        self.assertEqual(hashlib.sha256(canonical(natural_content()).encode()).hexdigest(), active["content_hash"])
+        self.assertEqual(original, active["content_json"].encode())
+        self.assertEqual(hashlib.sha256(original).hexdigest(), active["content_hash"])
 
     def test_new_and_reused_snapshots_keep_original_wording(self):
         self.bootstrap_live()

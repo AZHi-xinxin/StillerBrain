@@ -1,5 +1,17 @@
 # 新手安装：给 AI 准备一份新的 ST
 
+
+## 从 0.2.11 保留数据升级
+
+已有电脑或服务器实例可沿用原私有目录、`config.env`、数据库及依赖环境：
+
+1. 等当前生成和工具调用结束，按原部署方式停止 ST 服务。
+2. 下载并校验本版完整源码包，将旧源码目录另存为副本，再把新包完整内容放到**原来绑定的源码绝对路径**。这一层应直接包含 `README.md`、`scripts` 和 `SOURCE-PACKAGE-MANIFEST.json`。
+3. 使用原私有环境的 Python 运行 `scripts/check_source_package.py` 核对完整清单，再沿原启动命令启动。安装向导的 `installer.json` 会核对原源码路径。
+4. 核对原连接、记忆读取及一次工具续调用。
+
+手工运维也可在新源码目录中，使用原私有 `venv` 的 Python 执行 `scripts/stiller_ops.py check --config <原config.env>`，通过后用相同参数执行 `start`，见 [运维说明](OPERATIONS.md)。手机本地实例使用 [专用升级流程](PHONE-UPGRADE.md)。
+
 [首页](../README.md) · [连接与日常使用](GUIDE.md) · [启动、备份与导出](OPERATIONS.md)
 
 准备好 Python、模型服务的连接资料和一个新的私有文件夹，向导会带你完成安装。**软件装好后，再由 AI 写下自己的初始定义。**
@@ -52,14 +64,14 @@ python3.12 --version
 
 ## 3. 下载并打开源码
 
-打开 [0.2.11 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v0.2.11)，下载附件 `StillerBrain-0.2.11-source.zip` 后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。该正式包带有匹配源码的完整性清单。
+打开 [0.2.12 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v0.2.12)，下载附件 `StillerBrain-0.2.12-source.zip` 后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。该正式包带有匹配源码的完整性清单。
 
 Windows 可以在文件夹空白处右键，选择“在终端中打开”，使用 PowerShell；Linux 在终端中切换到这个文件夹。
 
 熟悉 Git 的使用者也可以这样下载：
 
 ```sh
-git clone --depth 1 --branch v0.2.11 https://github.com/AZHi-xinxin/StillerBrain.git
+git clone --depth 1 --branch v0.2.12 https://github.com/AZHi-xinxin/StillerBrain.git
 cd StillerBrain
 ```
 
@@ -156,7 +168,7 @@ Linux 启动器会在收到 SIGTERM 或 SIGHUP 时尝试正常收尾自己启动
 
 先刷新客户端的 MCP 工具目录，让 AI 调用 `stbrain_help` 阅读本实例的说明。你可以这样告诉它：
 
-> 这是你新接入的 ST。请先阅读帮助，了解各模块和你可以自己设置的提醒。你可以按自己的理解写下模块一的初始定义，再依照说明，在后续对话中重读、确认和激活。
+> 这是你新接入的 ST。请先阅读帮助，了解各模块和你可以自己设置的提醒。你可以按自己的理解写下模块一的初始定义，查看提交内容后明确确认激活；这些步骤可以在同一轮完成。
 
 **首次激活前，普通模块保持只读；激活后开放日常记忆的写入和修改。** 软件安装完成与 AI 的自我定义激活，是分开的两步。
 

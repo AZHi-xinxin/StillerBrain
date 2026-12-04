@@ -35,6 +35,7 @@ ACTION_CATEGORIES = {name: key for key, (_, names) in CATEGORIES.items() for nam
 # Gateway and MCP must normalize them identically before hashing/claiming.
 SELF_ACTION_ALIASES = {
     "submit": "submit", "revise": "revise", "accept_review": "accept_review",
+    "patch": "patch", "patch_candidate": "patch", "confirm_candidate": "confirm_candidate",
     "acknowledge": "acknowledge", "withdraw": "withdraw", "recover": "recover",
     "confirm_brain_intro": "acknowledge", "confirm_module_intro": "acknowledge",
     "save_calm_prompt": "save_calm_prompt", "submit_candidate": "submit",

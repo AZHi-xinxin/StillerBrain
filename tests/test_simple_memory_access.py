@@ -197,10 +197,10 @@ async def registered_probe():
         assert count("brain_wake_sessions") == 0 and count("self_model_revisions") == 0
 
         async def ordinary_checks_after_activation():
-            # The actual password/direct three-context chain below establishes
+            # The actual password/direct single-context chain below establishes
             # this baseline. Ordinary operations create no extra real wakes.
             bootstrap_wake_count = count("brain_wake_sessions")
-            assert bootstrap_wake_count == 3 and count("self_model_revisions") == 1
+            assert bootstrap_wake_count == 1 and count("self_model_revisions") == 1
             for module in ("emotional_memory", "learning_memory", "planning_memory"):
                 stored = await call("remember_memory", {"module": module, "content": "Synthetic independent ordinary record"})
                 assert stored["decision"] == "stored", stored
@@ -338,6 +338,8 @@ async def registered_probe():
             assert PASSWORD not in json.dumps(issued)
             opened = await call("stbrain_open_direct", {"grant_ref": issued["grant_ref"]})
             assert opened["write_context_available"] is True, opened
+            replay = await call("stbrain_open_direct", {"grant_ref": issued["grant_ref"]})
+            assert replay["reason_code"] == "direct_grant_already_used", replay
             return opened
         opened = await authorized_open()
         for intent, payload in (("acknowledge", {}), ("acknowledge", {}), ("save_calm_prompt", {"text": "Synthetic self revision deliberate intent."})):
@@ -353,27 +355,25 @@ async def registered_probe():
                  "write_context_ref": opened["write_context_ref"], "expected_row_version": state_version(),
                  "expected_active_revision": None, "ai_confirmation": True})
         assert (await activate(opened))["decision"] != "activate"
-        second = await authorized_open()
+        # The accepted review and activation now share this one opened wake.
         reviewed = await call("submit_self_model_candidate", {"intent": "accept_review", "payload": {"ai_confirmation": True},
-                       "write_context_ref": second["write_context_ref"], "expected_row_version": state_version()})
+                       "write_context_ref": opened["write_context_ref"], "expected_row_version": state_version()})
         assert reviewed["decision"] == "review_accepted", reviewed
-        assert (await activate(second))["decision"] != "activate"
-        third = await authorized_open()
-        activated = await activate(third)
+        activated = await activate(opened)
         assert activated["decision"] == "activate" and activated["pointer_changed"], activated
         with closing(sqlite3.connect(root / "main.db")) as connection:
             issued_events = connection.execute("SELECT actor,reason_codes_json FROM brain_onboarding_events WHERE action='issue_direct_grant'").fetchall()
             opened_events = connection.execute("SELECT reason_codes_json FROM brain_onboarding_events WHERE action='consume_direct_grant'").fetchall()
-        assert len(issued_events) == 3 and all(actor == "password_holder" and "password_possession_direct_grant_issued" in json.loads(reasons)
+        assert len(issued_events) == 1 and all(actor == "password_holder" and "password_possession_direct_grant_issued" in json.loads(reasons)
                                              for actor, reasons in issued_events), issued_events
-        assert len(opened_events) == 3 and all("password_possession_direct_context_opened" in json.loads(reasons) for reasons, in opened_events), opened_events
+        assert len(opened_events) == 1 and all("password_possession_direct_context_opened" in json.loads(reasons) for reasons, in opened_events), opened_events
         # Rotation/missing verifier closes self edits even with a valid direct context.
         direct_binding = server.onboarding.current_open_write_context(
-            **common, write_context_ref=third["write_context_ref"], required_scope="self_revision")
+            **common, write_context_ref=opened["write_context_ref"], required_scope="self_revision")
         assert direct_binding["write_context_available"] is True, direct_binding
         assert direct_binding["context_mode"] == "human_attested_direct", direct_binding
         verifier.unlink()
-        closed = await call("submit_self_model_candidate", {"intent": "acknowledge", "write_context_ref": third["write_context_ref"], "expected_row_version": state_version()})
+        closed = await call("submit_self_model_candidate", {"intent": "acknowledge", "write_context_ref": opened["write_context_ref"], "expected_row_version": state_version()})
         assert closed["reason_code"] == "self_password_required", closed
         assert "authorize_self_model" in closed["next_action"], closed
         assert "stbrain_open_direct" in closed["next_action"], closed

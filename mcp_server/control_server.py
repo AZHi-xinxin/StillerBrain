@@ -499,14 +499,16 @@ class ControlApplication:
                 replace_incomplete=body.get("replace_incomplete", False),
             )
             # Authenticated host capability; not included in model context.
-            return {**result, "context_layout_capabilities": ["stbrain-context-layout/3"]}
+            return {**result, "context_layout_capabilities": ["stbrain-context-layout/3"],
+                    "context_refresh_capabilities": ["self-model/1"],
+                    "self_thought_history_capabilities": ["st-self-thought-history/1"]}
         if route == "/v1/host/context/prepare":
             # Preserve absent vs null. Old Control ignores the new offer field;
             # new Control must never silently select a layout from two inputs.
             if "context_layout" in body and "context_layout_offer" in body:
                 raise ValueError("context_layout_fields_conflict")
             layout_arguments = {
-                key: body[key] for key in ("context_layout", "context_layout_offer") if key in body
+                key: body[key] for key in ("context_layout", "context_layout_offer", "self_thought_history") if key in body
             }
             # Absent means local situation selection; [] deliberately selects none.
             # Explicit null is malformed, not a request to change host policy.
@@ -532,6 +534,15 @@ class ControlApplication:
                 wake_id=_required_text(body, "wake_id"),
                 wake_capability=_required_text(body, "wake_capability"),
                 advertised_tools=_advertised_tools(body),
+            )
+        if route == "/v1/host/context/self-model":
+            if set(body) != {"wake_id", "wake_capability", "expected_context_hash"}:
+                raise ValueError("self_model_refresh_fields_invalid")
+            return self.onboarding.refresh_context_self_model(
+                **common,
+                wake_id=_required_text(body, "wake_id"),
+                wake_capability=_required_text(body, "wake_capability"),
+                expected_context_hash=_required_text(body, "expected_context_hash"),
             )
         if route == "/v1/host/context/confirm":
             return self.onboarding.confirm_context_injected(

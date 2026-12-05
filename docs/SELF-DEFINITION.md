@@ -49,8 +49,8 @@ stbrain_manage(action="confirm_candidate", arguments={"candidate_id":"提交回�
 
 `self_thought` 关闭时使用配对中的定义正文；开启后按已有分面选择与预算使用思考和定义。稳定条目与本轮选中的自我分面都适用。
 
-原生字段投影适用于配置指向 `https://api.deepseek.com` 或其 `/v1` 路径的 Chat Completions 请求，实际工具列表非空，`tool_choice` 可用，思考保持默认或开启。显式关闭思考或没有可用工具时，沿用 SYSTEM 文本呈现。
+Chat Completions 路由可用 `native_self_thought=auto/on/off` 选择呈现方式。`auto` 使用 DeepSeek 官方地址，`on` 为明确配置的兼容路由启用原生字段，`off` 使用 SYSTEM 配对文本。原生呈现要求请求包含可用工具，且思考保持默认或开启；其余情况使用 SYSTEM 配对文本。配置示例见 [网关路由配置](../rikkahub_gateway/README.md#opencode-go-与本地适配代理)。
 
-原生配对依次成为 `assistant.reasoning_content` 与 `assistant.content`，置于真实聊天历史之前；普通字段和原有历史保持顺序。其他路由使用原有 SYSTEM 配对文本。工具读取结果仍可返回已保存的完整内容，前端按自身方式显示。
+原生配对依次成为 `assistant.reasoning_content` 与 `assistant.content`，置于真实聊天历史之前；普通字段和原有历史保持顺序。按上述路由与请求条件选择原生字段或 SYSTEM 配对文本。工具读取结果仍可返回已保存的完整内容，前端按自身方式显示。
 
 客户端若缓存了旧工具说明，可刷新 ST 工具目录或重连后查看新说明。入口工具名保持 `stbrain_manage`。

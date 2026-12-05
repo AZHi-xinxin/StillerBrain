@@ -69,7 +69,8 @@ def failures(root: Path) -> list[str]:
         manifest = json.loads(files[MANIFEST].read_text(encoding="utf-8"))
         if (manifest.get("format") != "stiller-source-package/1"
                 or manifest.get("distribution") not in {
-                    "source-available-development-preview", "source-available-stable-release"}):
+                    "source-available-development-preview", "source-available-stable-release",
+                    "open-source-stable-release"}):
             raise ValueError("manifest identity")
         rows = manifest["files"]
         if not isinstance(rows, list) or not rows:

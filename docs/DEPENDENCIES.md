@@ -75,7 +75,7 @@ Linux ARM64 使用 `requirements-linux-arm64-py312.lock` 替换上述 x64 锁名
 
 ## 许可与审查范围
 
-Python 标准库和 SQLite 也是运行基础。源码包不附带 venv、wheel、site-packages 或运行时二进制；ST 的 PolyForm Noncommercial 1.0.0 不改写第三方独立许可。完整版本与声明范围见 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)，其中 pywin32 的实际许可文件与简化元数据分类需要区别对待。
+Python 标准库和 SQLite 也是运行基础。依赖按锁文件另行安装，各自保留原许可；ST 自有源码采用 AGPL-3.0-only。完整版本与声明范围见 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)，其中 pywin32 的实际许可文件与元数据分类分别记录。
 
 Windows 基线的 30 个精确版本做过一次 OSV 已知漏洞查询，当时没有返回 advisory；UTC 时间和逐包结果见 [回执](dependency-osv-check.json)。这是该次查询的历史结果，并非对当前漏洞状态的保证；Linux 的版本集合与该回执不同，不能直接套用同一份结果。
 

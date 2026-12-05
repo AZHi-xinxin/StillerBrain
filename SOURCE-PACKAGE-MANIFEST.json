@@ -1,11 +1,11 @@
 {
   "format": "stiller-source-package/1",
-  "version": "0.2.12",
-  "distribution": "source-available-stable-release",
+  "version": "1.0.0",
+  "distribution": "open-source-stable-release",
   "files": [
     {
       "path": ".env.example",
-      "sha256": "d1021d44cd1fe6a0a721b55ddf5056449743fc734ba9f115a799853685f68a76"
+      "sha256": "917fd80c11710eb52ab5c52014dd09ed298b15b73c512b416fa98592ffb42ef4"
     },
     {
       "path": ".gitattributes",
@@ -17,23 +17,23 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "57620c7bf2d93536b183f1403490a252b74342b74f057b7b4bd75ea5f49d7a91"
+      "sha256": "47d99f8acf776500f602eed88db020b6b864fecc115d0af8916555737260a78c"
     },
     {
       "path": "COMMERCIAL-LICENSE.md",
-      "sha256": "193c864600bb9d4f182aaf22c670375807d90816cafce9aa95ced9d968646caf"
+      "sha256": "3a4aa1166f67d4d7a8711c578d7d7148d55bec6e6c81c6dfb8f301d898c99d67"
     },
     {
       "path": "CONTRIBUTING.md",
-      "sha256": "5444f2d8df2b76a045cde9c5144fbd6461bd053dfb9ad0f339e99dfe430905a7"
+      "sha256": "da8842a622e16a555d7ff76b73322817c1efc42c5c823196eac2f96bbea545cf"
     },
     {
       "path": "LICENSE",
-      "sha256": "ffcca38841adb694b6f380647e15f17c446a4d1656fed51a1e2041d064c94cc8"
+      "sha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
     },
     {
       "path": "NOTICE",
-      "sha256": "3f8d42f7b31d00bf5c2dd2ecef658fa735b2eb483bc2726d789a26ee7ca7e0e6"
+      "sha256": "ff5c358f61f980ccd0ed1384e68a5d9e90cd774b40cf393595eac3be1fe87b48"
     },
     {
       "path": "PRIVACY.md",
@@ -41,7 +41,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "0ee4f7056f7784331d987e976bb201a245d75b2eb4b43b773923a80c87c7b988"
+      "sha256": "0f4b091a5ef663be1470ff331492856a36f0e6df5e80b743801ba8d4704826fd"
     },
     {
       "path": "RELEASE-NOTES-0.2.0-preview.1.md",
@@ -128,6 +128,10 @@
       "sha256": "9e2b779ac186739da203284b74ada55cd92a4d182dc0e50a3b8812e45ca40437"
     },
     {
+      "path": "RELEASE-NOTES-1.0.0.md",
+      "sha256": "d9f41ac1e47867fb536d8e5fdb882c67c3f528205b24e4a6708d275fba34daaa"
+    },
+    {
       "path": "RELEASE-NOTES-preview.3.md",
       "sha256": "e3a19379b7dccb2a479d856c5e11901284d029c30607a61e46254bdd3e220aef"
     },
@@ -145,11 +149,11 @@
     },
     {
       "path": "SOURCE-PROVENANCE.md",
-      "sha256": "770bd4d6cd2f297489f15c70e23bb1558c29bc4f058922d45a726fa7293c9e57"
+      "sha256": "540b99bc1f2cf80d5d167a736ea3ec08fa8faca328c611333e82336fd9ea3a31"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "sha256": "0694f5772b8250079f1a333d9d5dacfceb146079c4d3a2ce43601f93263de96f"
+      "sha256": "e4b3f1533e8f38fbfb6fe2ea4d39aa52973cb941daac32f6e973041c0d35d64c"
     },
     {
       "path": "docs/ARCHITECTURE.md",
@@ -173,7 +177,7 @@
     },
     {
       "path": "docs/DEPENDENCIES.md",
-      "sha256": "e36d8fee6d085e46e2e880743d802473fe0b5b6b09e3d31d5eec9d731fc25218"
+      "sha256": "889ea338ae2877362d799fcbeca65feffa944f0f46e1fb13a34a53e93b6cdbca"
     },
     {
       "path": "docs/DYNAMIC-TOOLS.md",
@@ -205,11 +209,11 @@
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "585ea0c25f6994876b33dc9f6dfd64367bc2ae08cb13eb6979e9dc2f5b6a4ba7"
+      "sha256": "c46d57162f4b4b466ccb1bad34303b1c9865b15902a4cca95b74e524a2352e37"
     },
     {
       "path": "docs/LICENSING-DECISION.md",
-      "sha256": "ea4232271f89f19572a4bac248e3ea04c02eafc3ac759cf83f029e2b11a811f2"
+      "sha256": "b8cde6219a4f27e6d2ac9920f1db9133325e2475c688e12829a489f0ed466982"
     },
     {
       "path": "docs/LINUX-SERVICE-MAINTENANCE.md",
@@ -261,15 +265,15 @@
     },
     {
       "path": "docs/PHONE-LOCAL.md",
-      "sha256": "3a73f3d95908b48d44496113c63ba5f56b9944389b3022d6a6b359c98d4f1858"
+      "sha256": "654c3f1fc4c9d73a1d917b0e0620ee9173980603df17383a34ded15240d689f4"
     },
     {
       "path": "docs/PHONE-UPGRADE.md",
-      "sha256": "a03a33f3030d835302b118f33f4ec68efe744ab977d9a64c69d6e56f6fa83bb6"
+      "sha256": "abbf462977af883ddc9baa00294c41d7ce69a15e3262fb6d13f90b4d2f45132e"
     },
     {
       "path": "docs/RELEASE-CHECKLIST.md",
-      "sha256": "1f3b7bdc30f174bf346231663c8234cc825a45f9cf4a1f349aecf8d09be5437e"
+      "sha256": "417cae7b48c8ec00977a5cc9552c77d6107d19ec8892979940d6a26ef6961097"
     },
     {
       "path": "docs/RETRIEVAL.md",
@@ -277,7 +281,7 @@
     },
     {
       "path": "docs/SELF-DEFINITION.md",
-      "sha256": "36ec9b052f77889b11bd27d003ca7e5566a159928b536e592faf0f4c3f46a6c4"
+      "sha256": "4a4926d214cfac403d887a972abdad976b1d89bf5f2e43454cadd23d86baef55"
     },
     {
       "path": "docs/SHORT-TERM-MEMORY.md",
@@ -317,7 +321,7 @@
     },
     {
       "path": "docs/UPDATE-VALIDATION.md",
-      "sha256": "3a0aff5e7f8d95f2e4e25ef6c7c2184130473d77807d85771d6bc7ec62f3d966"
+      "sha256": "8597ef2dc1e58a6605d99cb5405236b7d8a767378632bf5bf366e4daab1fd9b2"
     },
     {
       "path": "docs/assets/stiller-cover.svg",
@@ -949,7 +953,7 @@
     },
     {
       "path": "packaging_tests/test_install_stiller.py",
-      "sha256": "f9e761703243e259eab053a42ecee1a81cc91a1cdd707b0370a21ebd492863a4"
+      "sha256": "495d2ea7c1876a8c9b28e5a3e1676db12e76ec9eca3652cbf7ee09db9f6b1f02"
     },
     {
       "path": "packaging_tests/test_memory_images_backup.py",
@@ -985,7 +989,7 @@
     },
     {
       "path": "packaging_tests/test_source_package.py",
-      "sha256": "35f91964797bf010e93a0046c7f8915132d486a5fb050840ad1c96b7e53a2b9d"
+      "sha256": "36e6416fe90069b88adc168c532f6510afbecf8e399e7f5ce8823b036d9b4f40"
     },
     {
       "path": "packaging_tests/test_source_package_eol.py",
@@ -993,11 +997,11 @@
     },
     {
       "path": "packaging_tests/test_starter.py",
-      "sha256": "61fb4c877b894dee130637624916987dd71e6a2e8b8f6f3155030026a238642b"
+      "sha256": "fa8a2a9bf8a7bae143475540b56a25096080a076275e2ab4de7ed50a6c79ab7e"
     },
     {
       "path": "release-state.json",
-      "sha256": "4416b7707faa64164ffe10941f735a3c83116497c2305dd5f5435976da067cf8"
+      "sha256": "73826aa4e27e12b14edfadc58b9440b615d9534d4047296e7119928c1eefbd3f"
     },
     {
       "path": "requirements-linux-arm64-py312.lock",
@@ -1021,7 +1025,7 @@
     },
     {
       "path": "rikkahub_gateway/README.md",
-      "sha256": "0d9c69a0a83a12da6a72301e3b467cebb902d9e524db94becdb9675f3d8f966a"
+      "sha256": "62225511da44125a964c18fafb52f809da8443ffecfd26367ca792e6330ddbef"
     },
     {
       "path": "rikkahub_gateway/ROUTE_MANAGEMENT.md",
@@ -1065,11 +1069,11 @@
     },
     {
       "path": "rikkahub_gateway/management.py",
-      "sha256": "81593433786602c5edab8966c36547f9e164f510ef64b877ac917564110e0ad8"
+      "sha256": "daaca0885b8fd72edb13469ae9fde697da966f2d9aae8ede94858c5ee43ad788"
     },
     {
       "path": "rikkahub_gateway/native_self_thought.py",
-      "sha256": "4191c1ae942d656c884adc354f4376406f3434d13971f8d8e74b7ce145388658"
+      "sha256": "d9619e8dcf2447603a1d07a4809b57623c7e0064cbbfb95197a546a7ab997c51"
     },
     {
       "path": "rikkahub_gateway/protocol_diagnostics.py",
@@ -1085,7 +1089,7 @@
     },
     {
       "path": "rikkahub_gateway/routes.py",
-      "sha256": "9cc3c9dc0a1914a4721f27d467e73c191bfcedcb75ac11fb8f6d5b713122fa1e"
+      "sha256": "2a5056011baf2ae9414d23a867fcc1953fe8c156f3dc6a8d8a2908a057a562aa"
     },
     {
       "path": "rikkahub_gateway/run_offline_checks.py",
@@ -1093,7 +1097,7 @@
     },
     {
       "path": "rikkahub_gateway/server.py",
-      "sha256": "e7862daecd3024eb51747843a58ce2bd6601bddecb7aca6209fb13ac168e5f8a"
+      "sha256": "082bf1e4dccdf014b06b647c4ef08f764f275157b5cafd74bdc82ca0f71e49bd"
     },
     {
       "path": "rikkahub_gateway/short_term.py",
@@ -1364,12 +1368,20 @@
       "sha256": "9aa9bee80cda066fa87a78e4b28614f253d440aa45ab3d976e4a1784e68d4ab3"
     },
     {
+      "path": "rikkahub_gateway/tests/test_native_relay_wire.py",
+      "sha256": "0a7a3ca87c756c87482723fafc4f33e1270715b4b38777c1c92fe4c42c75b5b4"
+    },
+    {
       "path": "rikkahub_gateway/tests/test_native_self_thought_contract.py",
-      "sha256": "65ff48d115cb7cd425257214bbf0ca6faaae597221acb5416c631f67753fc64c"
+      "sha256": "b34d769f7788dd851265a1b185eef2167e6fca51b602f6f1fe1fc41cd8d32140"
     },
     {
       "path": "rikkahub_gateway/tests/test_native_self_thought_independent_http.py",
       "sha256": "50e11cc72d1f1de14f7d6bd53717f3d65d8c0b0df45fe22d2600ce195d31d13f"
+    },
+    {
+      "path": "rikkahub_gateway/tests/test_opencode_routes.py",
+      "sha256": "b157a378b22b721aced382c35dbff44c4a480c5b57a8e59d63b6d03ac7b49df3"
     },
     {
       "path": "rikkahub_gateway/tests/test_operator_proxy_routes.py",
@@ -1733,7 +1745,7 @@
     },
     {
       "path": "scripts/check_source_package.py",
-      "sha256": "49a3bc0e76b571181d07a85b8ad822a1739e9c57bf2aa63e37a1019526a05a95"
+      "sha256": "16cb79e3a8ff9bd107fc08f6d4da0997ffed3ada726c641a3362fd99f271089c"
     },
     {
       "path": "scripts/compare_final_payloads.py",
@@ -1773,7 +1785,7 @@
     },
     {
       "path": "scripts/run_component.py",
-      "sha256": "6ffc242e39e1232c5f1fad6d620b9ada2864e295648594fc7d28ad1d7a3b1234"
+      "sha256": "1587a2ed533f3063fd569f53eced02404c6a57f15d0620efcc2e8ebd9beff0d9"
     },
     {
       "path": "scripts/stiller_ops.py",
@@ -1828,6 +1840,10 @@
       "sha256": "ca8976facdbf2e07c41ab142525c636568f62f311191577a5ec1bfebbd61bd08"
     },
     {
+      "path": "source-release-state-0.2.12.json",
+      "sha256": "7692293ee11b1d9e59d2ac2f4fa3068b55716cfbf38998f1ab1dfaaf1d7aa0e2"
+    },
+    {
       "path": "source-release-state-0.2.2.json",
       "sha256": "48493adf71698aaed86730ec20d7466cdf517e22c527aa9c9ac972b96250750c"
     },
@@ -1869,7 +1885,7 @@
     },
     {
       "path": "source-release-state.json",
-      "sha256": "7692293ee11b1d9e59d2ac2f4fa3068b55716cfbf38998f1ab1dfaaf1d7aa0e2"
+      "sha256": "0d689b4817f244ab416bd76792b8fd9aa7dfad1c98ddd1a1c2fcf60113609590"
     },
     {
       "path": "stillerbrain_gateway/README.md",

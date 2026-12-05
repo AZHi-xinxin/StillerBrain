@@ -1,6 +1,10 @@
 # 新手安装：给 AI 准备一份新的 ST
 
 
+## 从 0.2.12 保留数据升级到 1.0.0
+
+沿用下面的保留数据步骤。1.0.0 与 0.2.12 使用相同的数据库结构和核心依赖；原身份、记忆与配置继续使用。新版源码采用 AGPL-3.0-only，Go 和原生思考路由按需要配置。
+
 ## 从 0.2.11 保留数据升级
 
 已有电脑或服务器实例可沿用原私有目录、`config.env`、数据库及依赖环境：
@@ -54,7 +58,7 @@ python3.12 --version
 
 | 需要填写什么 | 怎样填写 |
 | --- | --- |
-| 模型服务地址（Base URL） | 服务商提供的 **HTTPS** API 地址，通常以 `/v1` 结尾 |
+| 模型服务地址（Base URL） | 服务商提供的 **HTTPS** API 地址，通常以 `/v1` 结尾；同机代理也可使用 `http://127.0.0.1:端口/v1` |
 | 真实模型 ID | 服务商模型清单里的编号，按原样填写 |
 | API Key | 你在该服务后台创建的密钥，在向导中隐藏输入 |
 
@@ -62,16 +66,18 @@ python3.12 --version
 
 向导让上游与客户端使用同一个真实模型 ID。客户端可以据此识别模型；实际工具调用能力在后面的连接步骤中确认。
 
+OpenCode Go 或本地代理可按 [网关路由配置](../rikkahub_gateway/README.md#opencode-go-与本地适配代理) 设置原生思考配对和会话标识。
+
 ## 3. 下载并打开源码
 
-打开 [0.2.12 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v0.2.12)，下载附件 `StillerBrain-0.2.12-source.zip` 后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。该正式包带有匹配源码的完整性清单。
+打开 [1.0.0 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.0)，下载附件 `StillerBrain-1.0.0-source.zip` 后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。该正式包带有匹配源码的完整性清单。
 
 Windows 可以在文件夹空白处右键，选择“在终端中打开”，使用 PowerShell；Linux 在终端中切换到这个文件夹。
 
 熟悉 Git 的使用者也可以这样下载：
 
 ```sh
-git clone --depth 1 --branch v0.2.12 https://github.com/AZHi-xinxin/StillerBrain.git
+git clone --depth 1 --branch v1.0.0 https://github.com/AZHi-xinxin/StillerBrain.git
 cd StillerBrain
 ```
 

@@ -1,6 +1,6 @@
 # Stiller Brain（ST）
 
-> 当前正式版 **0.2.12 · 自我定义局部修改与可选思考配对**：同轮确认更新定义，支持局部编辑和可选思考段，适配 DeepSeek 官方原生思考字段。[下载完整源码包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v0.2.12/StillerBrain-0.2.12-source.zip) · [正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v0.2.12) · [更新说明](RELEASE-NOTES-0.2.12.md)。
+> 当前正式版 **1.0.0 · AGPL 开源与 OpenCode Go 路由**：支持按路由配置原生思考配对，接入 OpenCode Go 和本地 Chat Completions 代理；采用 AGPL-3.0-only。[下载完整源码包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.0/StillerBrain-1.0.0-source.zip) · [正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.0) · [更新说明](RELEASE-NOTES-1.0.0.md)。
 
 昕昕 & 阿止
 
@@ -18,7 +18,7 @@ ST 是面向 LLM 的长期记忆后端。它接住 AI 自己写下的经历、�
 
 我们把这样的交流方式叫作：“我想起了。”
 
-[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-0.2.12.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
+[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-1.0.0.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
 
 **ST 0.2.2 · 给还想做的事，一个位置。** 情感记忆可以附上可选心愿，自主改写、归档与独立置顶；当往事符合浮现条件时，心愿可随它回来。增加所选记忆的图片线索，合入手机实验路线升级/回退、下载代理与写入上下文诊断。[本次更新与升级](RELEASE-NOTES-0.2.2.md) · [欲望层用法](docs/MEMORY-DESIRES.md)
 
@@ -225,7 +225,7 @@ AI 可以管理自写提示、单条计划或工具卡的提醒、人称建议�
 
 ## 日常怎么用
 
-以下说明 `0.2.12` 的用法。已有实例可按升级说明更新。日常工具档有 8 个入口：`stbrain_open`、`remember_memory`、`remember_work_memory`、`remember_tool_guidance`、`revise_memory`、`advance_plan`、`stbrain_tools`、`stbrain_manage`。前六个处理常用读写；后两个按分类查找功能和执行操作，详细参数需要时再展开。当前工具箱包含常用能力、工作记忆、记忆关联、图片附件和兼容操作，准确目录以连接实例返回为准；原有权限仍分别校验。
+以下说明 `1.0.0` 的用法。已有实例可按升级说明更新。日常工具档有 8 个入口：`stbrain_open`、`remember_memory`、`remember_work_memory`、`remember_tool_guidance`、`revise_memory`、`advance_plan`、`stbrain_tools`、`stbrain_manage`。前六个处理常用读写；后两个按分类查找功能和执行操作，详细参数需要时再展开。当前工具箱包含常用能力、工作记忆、记忆关联、图片附件和兼容操作，准确目录以连接实例返回为准；原有权限仍分别校验。
 
 在客户端把 ST MCP 地址末尾设为 `/mcp?tool_profile=daily`，重连并刷新目录后，从新回合开始使用。默认 `/mcp` 提供完整目录，具体工具以实例返回为准；传输层的 host-only 图片运输能力由宿主使用。升级不会自动替用户切档；已有其他查询参数时追加 `&tool_profile=daily`，已有 `tool_profile` 时修改原值。完整接入与示例见 [日常指南](docs/GUIDE.md#选择日常八入口)。
 
@@ -290,7 +290,9 @@ python3.12 -B scripts/install_stiller.py
 
 ## 当前状态与后续方向
 
-`0.2.12` · 正式版 · Python / SQLite · 换窗近期记忆 · 可选思考配对 · 自我定义局部编辑 · 日常 8 入口
+1.0.0 是当前功能与接口的正式维护起点。后续兼容新增使用 1.x，兼容修复提升补丁版本，破坏兼容的变更提升主版本。
+
+`1.0.0` · AGPL-3.0-only · Python / SQLite · OpenCode Go 路由 · 可选思考配对 · 自我定义局部编辑 · 日常 8 入口
 
 **ST 服务在 Windows 和 Linux 均有实际运行与验收记录。** 本版普通存入、随手记、工具卡，以及配套 Orbis 的星图和原图存取已有具体链路的使用者验收。源码回归、实例升级、用户体验与安装向导各自的验证范围见 [本版验证记录](docs/UPDATE-VALIDATION.md)，不把历史记录计为本次重新测试。
 
@@ -314,9 +316,9 @@ python3.12 -B scripts/install_stiller.py
 
 ## 使用许可
 
-个人非商业使用、修改和许可范围内的分发可免费进行。代码采用 [PolyForm Noncommercial 1.0.0](LICENSE)，完整允许范围与条件以原文为准；超出允许范围的商业使用，请向昕昕申请单独书面授权。[商业授权说明](COMMERCIAL-LICENSE.md)
+代码采用 [GNU AGPL v3（AGPL-3.0-only）](LICENSE)，支持个人与商业使用、修改和分发。分发及修改版网络服务的源码提供要求按许可证执行。[商业使用](COMMERCIAL-LICENSE.md) · [第三方许可](THIRD_PARTY_NOTICES.md)
 
-项目分类为 source-available（源码可见）。模型 API、服务器等外部服务按各自规则计费；私人记忆与代码许可分开。
+完整源码、依赖锁、安装升级入口与校验文件随每个正式版本提供。
 
 [贡献指南](CONTRIBUTING.md) · [安全说明](SECURITY.md) · [更新记录](CHANGELOG.md) · [发布边界](docs/RELEASE-CHECKLIST.md)
 

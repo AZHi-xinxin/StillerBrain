@@ -952,6 +952,13 @@ def _claude_cache_routes_from_env() -> tuple[str, ...]:
         raise ValueError("invalid_claude_cache_routes") from None
 
 
+def _opencode_go_session_from_env() -> bool:
+    value = os.environ.get("STBRAIN_GATEWAY_OPENCODE_GO_SESSION", "0")
+    if value not in {"0", "1"}:
+        raise ValueError("invalid_opencode_go_session")
+    return value == "1"
+
+
 @dataclass(frozen=True)
 class GatewayConfig:
     gateway_token: str = field(repr=False)
@@ -979,6 +986,8 @@ class GatewayConfig:
     tool_result_wait_seconds: float = 300.0
     context_layout: str = "legacy"
     claude_cache_routes: tuple[str, ...] = field(default=(), repr=False)
+    native_self_thought: str = "auto"
+    opencode_go_session: bool = False
     short_term_enabled: bool = False
     extra_routes: tuple[GatewayRoute, ...] = field(default=(), repr=False)
     management_enabled: bool = False
@@ -1058,7 +1067,9 @@ class GatewayConfig:
                 raise ValueError(f"{name} must not be empty")
         if not isinstance(self.extra_routes, tuple) or len(self.extra_routes) > MAX_EXTRA_ROUTES:
             raise ValueError("invalid_gateway_routes")
-        legacy = GatewayRoute(self.public_model, self.upstream_base_url, self.upstream_model, self.upstream_api_key)
+        legacy = GatewayRoute(self.public_model, self.upstream_base_url, self.upstream_model, self.upstream_api_key,
+                              native_self_thought=self.native_self_thought,
+                              opencode_go_session=self.opencode_go_session)
         # Existing operator-owned HTTP installations remain valid; new routes are HTTPS/loopback only.
         validate_route(legacy, legacy_http=True, legacy_labels=True)
         routes = (legacy, *self.extra_routes)
@@ -1134,6 +1145,8 @@ class GatewayConfig:
             tool_result_wait_seconds=float(os.environ.get("STBRAIN_GATEWAY_TOOL_RESULT_WAIT_SECONDS", "300")),
             context_layout=os.environ.get("STBRAIN_GATEWAY_CONTEXT_LAYOUT", "legacy"),
             claude_cache_routes=_claude_cache_routes_from_env(),
+            native_self_thought=os.environ.get("STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT", "auto"),
+            opencode_go_session=_opencode_go_session_from_env(),
             short_term_enabled=os.environ.get("STBRAIN_GATEWAY_SHORT_TERM", "1") == "1",
             extra_routes=routes_from_env(os.environ),
             management_enabled=os.environ.get("STBRAIN_GATEWAY_MANAGEMENT_ENABLED", "0") == "1",
@@ -1361,7 +1374,9 @@ class GatewayApplication:
                 timeout=min(config.timeout_seconds, 30.0),
             )
         self.upstream = upstream or httpx.Client(timeout=config.timeout_seconds, follow_redirects=False, trust_env=False)
-        default_route = GatewayRoute(config.public_model, config.upstream_base_url, config.upstream_model, config.upstream_api_key)
+        default_route = GatewayRoute(config.public_model, config.upstream_base_url, config.upstream_model, config.upstream_api_key,
+                                     native_self_thought=config.native_self_thought,
+                                     opencode_go_session=config.opencode_go_session)
         self.default_route = default_route
         self._immutable_routes = (default_route, *config.extra_routes)
         self.routes = MappingProxyType({route.public_model: route for route in self._immutable_routes})
@@ -4021,7 +4036,7 @@ class GatewayApplication:
 
     @contextmanager
     def upstream_stream(self, route: GatewayRoute, *, content, timeout=None, responses_state=None,
-                        context_observer=None):
+                        context_observer=None, session: TurnSession | None = None):
         adapter = None
         google_stream = False
         if is_google_chat_route(route):
@@ -4049,14 +4064,15 @@ class GatewayApplication:
             with httpx.Client(proxy=route.proxy_url, timeout=timeout or self.config.timeout_seconds,
                               trust_env=False, follow_redirects=False) as proxy_client:
                 with proxy_client.stream("POST", route.completion_url,
-                        headers=self.upstream_headers(route),
+                        headers=self.upstream_headers(route, session=session),
                         content=content) as response:
                     yield wrap(response)
             return
         if route.managed:
             try:
                 with managed_stream(route, content=content,
-                                    timeout=timeout or self.config.timeout_seconds) as response:
+                                    timeout=timeout or self.config.timeout_seconds,
+                                    request_headers=self.upstream_headers(route, session=session)) as response:
                     yield wrap(response)
             except ManagementError:
                 raise GatewayError(502, "upstream_unavailable") from None
@@ -4064,16 +4080,39 @@ class GatewayApplication:
             arguments = {"content": content}
             if timeout is not None:
                 arguments["timeout"] = timeout
-            with self.upstream.stream("POST", self.upstream_url(route), headers=self.upstream_headers(route),
+            with self.upstream.stream("POST", self.upstream_url(route), headers=self.upstream_headers(route, session=session),
                                       **arguments) as response:
                 yield wrap(response)
 
-    def upstream_headers(self, route: GatewayRoute | None = None) -> dict[str, str]:
-        return {
-            "Authorization": f"Bearer {(route or self.default_route).api_key}",
+    def upstream_headers(self, route: GatewayRoute | None = None, *, session: TurnSession | None = None) -> dict[str, str]:
+        route = route or self.default_route
+        headers = {
+            "Authorization": f"Bearer {route.api_key}",
             "Content-Type": "application/json; charset=utf-8",
             "Accept": "application/json, text/event-stream",
+            "User-Agent": "StillerBrain-Gateway",
         }
+        if route.opencode_go_session and session is None:
+            headers["x-opencode-session"] = "ses_" + uuid.uuid4().hex
+        elif route.opencode_go_session:
+            binding = (session.context_bundle or {}).get("binding", {})
+            identity_bound = (isinstance(binding, dict) and
+                              all(isinstance(binding.get(key), str) and binding[key]
+                                  for key in ("owner_id", "model_id")))
+            if not identity_bound:
+                binding = {}
+            source = session.short_term_source
+            window = ([source.frontend, source.conversation] if source is not None and identity_bound
+                      else ["turn", session.control_session_id])
+            scope = ["st-opencode-session/1", self.config.control_url, self.config.host_id,
+                     binding.get("owner_id"), binding.get("model_id"),
+                     route.public_model, route.upstream_base_url, route.upstream_model,
+                     session.execution_profile, window]
+            digest = hmac.new(self.config.host_token.encode(),
+                              json.dumps(scope, ensure_ascii=False, separators=(",", ":")).encode(),
+                              hashlib.sha256).hexdigest()[:32]
+            headers["x-opencode-session"] = "ses_" + digest
+        return headers
 
     @staticmethod
     def _without_host_execution_argument(arguments: str) -> str:
@@ -4884,6 +4923,7 @@ class _StreamExchange:
 
     responses_state: ResponsesTurnState | None = field(default=None, repr=False)
     context_observer: Any = field(default=None, repr=False)
+    session: TurnSession | None = field(default=None, repr=False)
 
     def note_usage(self, payload: Any) -> None:
         if not isinstance(payload, Mapping):
@@ -4908,7 +4948,8 @@ def _deadline_stream(app: GatewayApplication, exchange: _StreamExchange):
             raise GatewayError(409, "tool_continuation_route_missing")
         with app.upstream_stream(exchange.route, content=exchange.encoded,
                 timeout=app.config.timeout_seconds,
-                responses_state=exchange.responses_state, context_observer=exchange.context_observer) as response:
+                responses_state=exchange.responses_state, context_observer=exchange.context_observer,
+                session=exchange.session) as response:
             if exchange.disconnect_watch is not None:
                 exchange.disconnect_watch.attach_response(response)
             try:
@@ -4923,7 +4964,8 @@ def _deadline_stream(app: GatewayApplication, exchange: _StreamExchange):
     if exchange.route is None:
         raise GatewayError(409, "tool_continuation_route_missing")
     with app.upstream_stream(exchange.route, content=exchange.encoded, timeout=remaining,
-                             responses_state=exchange.responses_state, context_observer=exchange.context_observer) as response:
+                             responses_state=exchange.responses_state, context_observer=exchange.context_observer,
+                             session=exchange.session) as response:
         remaining = exchange.deadline - time.monotonic()
         if remaining <= 0:
             raise GatewayError(502, "upstream_unavailable")
@@ -5579,7 +5621,8 @@ class _GatewayHandler(BaseHTTPRequestHandler):
         try:
             with self.app.upstream_stream(prepared.route, content=encoded_payload,
                                           responses_state=prepared.session.responses_state,
-                                          context_observer=self._context_wire_observer(prepared)) as response:
+                                          context_observer=self._context_wire_observer(prepared),
+                                          session=prepared.session) as response:
                 if performance is not None:
                     performance.note_upstream_headers(response.status_code)
                 raw_buffer = bytearray()
@@ -5669,6 +5712,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             responses_state=prepared.session.responses_state,
             disconnect_watch=getattr(self, "_client_disconnect_watch", None),
             context_observer=self._context_wire_observer(prepared),
+            session=prepared.session,
         )
         self._proxy_stream_attempt(prepared, exchange)
 

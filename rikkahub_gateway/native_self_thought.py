@@ -8,13 +8,16 @@ from .tool_execution import without_host_only_image_transport
 def supported(route, payload):
     if route is None or route.api_mode != "chat_completions":
         return False
+    mode = route.native_self_thought
+    if mode not in ("auto", "on"):
+        return False
     try:
         url = urlsplit(route.upstream_base_url)
         official = (url.scheme == "https" and url.hostname == "api.deepseek.com" and url.port in (None, 443)
                     and not url.username and not url.password and url.path.rstrip("/") in ("", "/v1"))
     except ValueError:
         return False
-    if not official:
+    if mode == "auto" and not official:
         return False
     payload = without_host_only_image_transport(payload)
     if not isinstance(payload.get("tools"), list) or not payload["tools"] or payload.get("tool_choice") == "none":
@@ -22,7 +25,8 @@ def supported(route, payload):
     thinking = payload.get("thinking")
     if thinking is not None and (not isinstance(thinking, dict) or thinking.get("type") != "enabled"):
         return False
-    return payload.get("reasoning_effort") not in ("none", "off")
+    return (payload.get("reasoning_effort") not in ("none", "off")
+            and payload.get("enable_thinking") is not False)
 
 
 def layout_contract(bundle):

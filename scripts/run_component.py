@@ -115,8 +115,15 @@ def validate(config: dict[str, str], component: str, root: Path = ROOT) -> None:
             if not config.get(key, "").strip() or config[key].upper().startswith("REPLACE_"):
                 raise ValueError(f"Missing private configuration: {key}")
         upstream = urlsplit(config.get("STBRAIN_UPSTREAM_BASE_URL", ""))
-        if upstream.scheme != "https" or not upstream.hostname or upstream.hostname.endswith(".example") or upstream.username or upstream.password or upstream.query or upstream.fragment:
-            raise ValueError("A credential-free HTTPS upstream base URL is required")
+        local_proxy = upstream.scheme == "http" and upstream.hostname in {"localhost", "127.0.0.1", "::1"}
+        if ((upstream.scheme != "https" and not local_proxy) or not upstream.hostname
+                or upstream.hostname.endswith(".example") or upstream.username or upstream.password
+                or upstream.query or upstream.fragment):
+            raise ValueError("Use an HTTPS upstream or a loopback HTTP proxy base URL with credentials configured separately")
+        if config.get("STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT", "auto") not in {"auto", "on", "off"}:
+            raise ValueError("Native self-thought must be auto, on or off")
+        if config.get("STBRAIN_GATEWAY_OPENCODE_GO_SESSION", "0") not in {"0", "1"}:
+            raise ValueError("OpenCode Go session must be 0 or 1")
         if config["STBRAIN_UPSTREAM_API_KEY"] in secrets:
             raise ValueError("Upstream key must be different from local credentials")
 

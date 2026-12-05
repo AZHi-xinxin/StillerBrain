@@ -36,6 +36,8 @@ class GatewayRoute:
     managed: bool = False
     api_mode: str = "chat_completions"
     proxy_url: str = field(default="", repr=False)
+    native_self_thought: str = "auto"
+    opencode_go_session: bool = False
 
     @property
     def auxiliary_model(self) -> str:
@@ -84,6 +86,10 @@ def validate_route(route: GatewayRoute, *, legacy_http: bool = False, legacy_lab
         return valid_model_label(value, maximum)
     if (not isinstance(route, GatewayRoute)
             or route.api_mode not in {"chat_completions", "responses"}
+            or not isinstance(route.native_self_thought, str)
+            or route.native_self_thought not in {"auto", "on", "off"}
+            or type(route.opencode_go_session) is not bool
+            or (route.opencode_go_session and route.api_mode != "chat_completions")
             or (route.proxy_url and not valid_loopback_proxy(route.proxy_url))
             or not valid_label(route.public_model, MAX_PUBLIC_MODEL_CHARS)
             or (not legacy_labels and route.public_model.endswith(AUXILIARY_SUFFIX))
@@ -116,15 +122,20 @@ def routes_from_env(env: Mapping[str, str]) -> tuple[GatewayRoute, ...]:
             raise ValueError()
         result = []
         for record in records:
-            if (not isinstance(record, dict) or set(record) - {"api_mode", "proxy_url"} != {
+            if (not isinstance(record, dict) or set(record) - {
+                    "api_mode", "proxy_url", "native_self_thought", "opencode_go_session"} != {
                     "public_model", "upstream_base_url", "upstream_model", "api_key_env"}
-                    or any(not isinstance(value, str) for value in record.values())
+                    or any(not isinstance(value, str) for key, value in record.items()
+                           if key != "opencode_go_session")
+                    or type(record.get("opencode_go_session", False)) is not bool
                     or not ROUTE_KEY_ENV.fullmatch(record["api_key_env"])):
                 raise ValueError()
             route = GatewayRoute(record["public_model"], record["upstream_base_url"],
                                  record["upstream_model"], env[record["api_key_env"]],
                                  api_mode=record.get("api_mode", "chat_completions"),
-                                 proxy_url=record.get("proxy_url", ""))
+                                 proxy_url=record.get("proxy_url", ""),
+                                 native_self_thought=record.get("native_self_thought", "auto"),
+                                 opencode_go_session=record.get("opencode_go_session", False))
             validate_route(route)
             if any(route.api_key == env.get(name) for name in (
                     "STBRAIN_MCP_TOKEN", "STBRAIN_WAKE_SECRET", "STBRAIN_WAKE_TOKEN", "STBRAIN_HOST_TOKEN",
@@ -135,7 +146,8 @@ def routes_from_env(env: Mapping[str, str]) -> tuple[GatewayRoute, ...]:
                      "STBRAIN_HOST_TOKEN", "STBRAIN_HUMAN_TOKEN", "STBRAIN_GATEWAY_TOKEN", "STBRAIN_UPSTREAM_API_KEY")
                      if isinstance(value := env.get(name), str) and value}
         protected.update(route.api_key for route in result)
-        if any(secret in value for row in records for value in row.values() for secret in protected):
+        if any(secret in value for row in records for value in row.values()
+               if isinstance(value, str) for secret in protected):
             raise ValueError()
         return tuple(result)
     except (ValueError, TypeError, KeyError, UnicodeError, RecursionError):

@@ -104,7 +104,7 @@ def public_endpoint(value, *, resolve=True):
 
 
 @contextlib.contextmanager
-def managed_stream(route, *, content, timeout, transport=None):
+def managed_stream(route, *, content, timeout, transport=None, request_headers=None):
     """No DNS TOCTOU: use checked IP for TCP, original hostname for TLS and Host."""
     try:
         parsed, addresses = public_endpoint(route.upstream_base_url)
@@ -115,6 +115,9 @@ def managed_stream(route, *, content, timeout, transport=None):
                    "Authorization": "Bearer " + route.api_key,
                    "Content-Type": "application/json; charset=utf-8",
                    "Accept": "application/json, text/event-stream"}
+        if request_headers is not None:
+            headers.update({key: request_headers[key] for key in ("User-Agent", "x-opencode-session")
+                            if key in request_headers})
         with httpx.Client(timeout=timeout, trust_env=False, follow_redirects=False,
                           transport=transport, limits=httpx.Limits(max_connections=1,
                                                                   max_keepalive_connections=0)) as client:

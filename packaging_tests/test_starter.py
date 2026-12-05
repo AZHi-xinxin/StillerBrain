@@ -38,6 +38,34 @@ class StarterTests(unittest.TestCase):
         self.assertNotIn("private_value", str(result.exception))
         self.assertNotIn("another_secret", str(result.exception))
 
+    def test_local_relay_and_go_config_pass_the_launcher(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for base in ("http://127.0.0.1:8040/v1", "http://localhost:8040/v1",
+                         "http://[::1]:8040/v1", "https://opencode.ai/inference/go/openai/v1"):
+                config = self.config(Path(tmp))
+                config.update(STBRAIN_UPSTREAM_BASE_URL=base, STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT="on",
+                              STBRAIN_GATEWAY_OPENCODE_GO_SESSION="1")
+                with self.subTest(base=base):
+                    starter.validate(config, "gateway")
+
+    def test_local_relay_uses_exact_loopback_and_separate_credentials(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for base in ("http://127.0.0.1.evil.test:8040/v1", "http://192.168.1.2:8040/v1",
+                         "http://user:secret@localhost:8040/v1", "http://localhost:8040/v1?key=secret"):
+                config = self.config(Path(tmp))
+                config["STBRAIN_UPSTREAM_BASE_URL"] = base
+                with self.subTest(base=base), self.assertRaises(ValueError):
+                    starter.validate(config, "gateway")
+
+    def test_new_route_setting_typos_fail_before_launch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for key, value in (("STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT", "yes"),
+                               ("STBRAIN_GATEWAY_OPENCODE_GO_SESSION", "true")):
+                config = self.config(Path(tmp))
+                config[key] = value
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    starter.validate(config, "gateway")
+
     def test_context_layout_opt_in_is_explicit(self):
         with tempfile.TemporaryDirectory() as tmp:
             for layout in ("legacy", "anchored-v1", "tail-context-v2"):

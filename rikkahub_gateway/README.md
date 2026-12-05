@@ -29,6 +29,41 @@
 
 流式输出可开启。思考设置、图片、原生 `tools` 与 `tool_choice` 按上游兼容契约传递；支持情况由实际模型与客户端共同决定。
 
+## OpenCode Go 与本地适配代理
+
+服务端维护者可为默认路由配置：
+
+```sh
+STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT=on
+STBRAIN_GATEWAY_OPENCODE_GO_SESSION=1
+```
+
+| 配置 | 用法 |
+| --- | --- |
+| `STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT` | `auto`（默认）在 DeepSeek 官方地址使用原生配对；`on` 为当前路由启用；`off` 使用完整 SYSTEM 文字 |
+| `STBRAIN_GATEWAY_OPENCODE_GO_SESSION` | `1` 为当前 Chat Completions 路由附带稳定的 `x-opencode-session`；默认 `0` |
+
+开启 `self_thought` 并写入思考与定义配对后，有效工具与思考请求会按条目顺序发送 `assistant.reasoning_content` 和 `assistant.content` 原文。前端选择思考模式并提供工具目录。工具续轮复用本轮路由与配对。
+
+直连 Go 时，上游基础地址填写 `https://opencode.ai/inference/go/openai/v1`。使用本地适配代理时，填写它提供的 Chat Completions 基础地址，支持 `localhost`、`127.0.0.1` 和 `::1` 的 HTTP 地址。Go 会话标识按已确认的 ST 身份、路由和前端窗口区分，同一窗口的正常连续对话使用同一标识；前端提供 `x-st-thread-id` 或 `x-session-id`，也可沿用 Orbis 的窗口来源标记。仅有单轮绑定时，工具连续调用共享该轮标识。无记忆辅助请求使用独立的请求标识。请求使用 ST 自身的 User-Agent。
+
+额外路由在 `STBRAIN_GATEWAY_ROUTES_JSON` 中分别配置，例如：
+
+```json
+[
+  {
+    "public_model": "my-go-relay",
+    "upstream_base_url": "http://127.0.0.1:8040/v1",
+    "upstream_model": "deepseek-v4-flash",
+    "api_key_env": "STBRAIN_UPSTREAM_ROUTE_GO_API_KEY",
+    "native_self_thought": "on",
+    "opencode_go_session": true
+  }
+]
+```
+
+示例地址与模型名按实际服务填写，密钥保存在对应环境变量。保存私有环境配置后，在正常维护时重启 ST 网关生效。
+
 ## 缓存布局
 
 `STBRAIN_GATEWAY_CONTEXT_LAYOUT` 支持：

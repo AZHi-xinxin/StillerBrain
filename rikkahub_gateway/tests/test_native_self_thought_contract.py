@@ -49,6 +49,51 @@ class NativeContractTests(unittest.TestCase):
         changed = deepcopy(native); changed["stable_messages"].append({"role": "user", "content": "FAKE"})
         self.assertFalse(valid_native(changed))
 
+    def test_operator_route_selection_retains_effective_tool_and_thinking_controls(self):
+        for base in ("http://127.0.0.1:8040/v1", "http://[::1]:8040/v1",
+                     "https://opencode.ai/inference/go/openai/v1", "https://relay.example/v1"):
+            for model in ("deepseek-v4-flash", "operator-alias"):
+                with self.subTest(base=base, model=model):
+                    relay = replace(self.route, upstream_base_url=base, upstream_model=model)
+                    self.assertFalse(supported(relay, self.payload))
+                    relay = replace(relay, native_self_thought="on")
+                    self.assertTrue(supported(relay, self.payload))
+                    self.assertTrue(supported(relay, {**self.payload, "thinking": {"type": "enabled"}}))
+                    for extra in ({"tools": []}, {"tool_choice": "none"},
+                                  {"thinking": {"type": "disabled"}}, {"thinking": "enabled"},
+                                  {"reasoning_effort": "none"}, {"reasoning_effort": "off"},
+                                  {"enable_thinking": False}):
+                        self.assertFalse(supported(relay, {**self.payload, **extra}), extra)
+                    self.assertFalse(supported(replace(relay, api_mode="responses"), self.payload))
+        self.assertFalse(supported(replace(self.route, native_self_thought="off"), self.payload))
+
+    def test_relay_mode_is_operator_configuration_and_payload_is_preserved(self):
+        relay = replace(self.route, upstream_base_url="http://localhost:8040/v1")
+        payload = {**self.payload, "native_self_thought": "on", "enable_thinking": True}
+        before = deepcopy(payload)
+        self.assertFalse(supported(relay, payload))
+        self.assertTrue(supported(replace(relay, native_self_thought="on"), payload))
+        self.assertEqual(before, payload)
+
+    def test_relay_native_and_text_modes_keep_original_history_and_complete_definition(self):
+        native = sample()
+        legacy = {"role": "system", "content": "THOUGHT DEFINITION EXTRA"}
+        history = [{"role": "user", "content": "USER"},
+                   {"role": "assistant", "reasoning_content": "ORIGINAL", "content": "ANSWER"}]
+        before = deepcopy(history)
+        bundle = {"contract": BUNDLE_CONTRACT, "layout": None, "self_thought_history": native,
+                  "stable_message": legacy, "dynamic_message": None}
+        for mode in ("auto", "on", "off"):
+            route = replace(self.route, upstream_base_url="http://127.0.0.1:8040/v1",
+                            native_self_thought=mode)
+            session = SimpleNamespace(context_bundle=bundle, context_hash=_digest(bundle), message=legacy, route=route)
+            result = GatewayApplication._apply_context(session, history, payload=self.payload)
+            expected = native["stable_messages"] if mode == "on" else [legacy]
+            self.assertEqual([*expected, *history], result)
+            self.assertEqual([legacy, *history], GatewayApplication._apply_context(
+                session, history, payload={**self.payload, "enable_thinking": False}))
+        self.assertEqual(before, history)
+
     def test_hash_binds_native_source_and_strict_six_key_legacy_is_not_widened(self):
         app = GatewayApplication.__new__(GatewayApplication)
         app.config = config()

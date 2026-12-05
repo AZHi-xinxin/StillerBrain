@@ -217,6 +217,15 @@ class InstallerPrivateTests(unittest.TestCase):
         self.assertEqual("https://model.test/v1", config["STBRAIN_UPSTREAM_BASE_URL"])
         self.assertEqual(SYNTHETIC_KEY, config["STBRAIN_UPSTREAM_API_KEY"])
 
+    def test_local_proxy_installation_config_reaches_all_component_checks(self):
+        config = self.make(base_url="http://127.0.0.1:8040/v1")
+        config.update(STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT="on", STBRAIN_GATEWAY_OPENCODE_GO_SESSION="1")
+        for component in starter.COMPONENTS:
+            with self.subTest(component=component):
+                starter.validate(config, component, root=ROOT)
+        self.assertEqual("http://127.0.0.1:8040/v1", config["STBRAIN_UPSTREAM_BASE_URL"])
+        self.assertFalse(self.private.exists())
+
     def test_config_generates_five_distinct_local_credentials(self):
         first, second = self.make(), self.make()
         values = [first[key] for key in starter.SECRET_KEYS]

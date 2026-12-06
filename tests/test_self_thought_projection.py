@@ -21,8 +21,8 @@ class EntryProjectionTests(unittest.TestCase):
         source = [pair('T1', 'D1'), 'ordinary', pair('T2', 'D2')]
         before = deepcopy(source)
         projected = project_thought_entries(source, enabled=True)
-        self.assertEqual([[{'思考': 'T1'}, {'定义': 'D1'}], 'ordinary',
-                          [{'思考': 'T2'}, {'定义': 'D2'}]], projected)
+        self.assertEqual([[{'自我定义的思考': 'T1'}, {'对应定义': 'D1'}], 'ordinary',
+                          [{'自我定义的思考': 'T2'}, {'对应定义': 'D2'}]], projected)
         wire = _canonical(projected)
         self.assertLess(wire.index('T1'), wire.index('D1'))
         self.assertLess(wire.index('D1'), wire.index('ordinary'))
@@ -48,7 +48,7 @@ class EntryProjectionTests(unittest.TestCase):
         self.assertEqual([{'定义': 'DEFINITION'}], project_thought_entries(without, enabled=True))
         for content in (False, 0, ['x', {'y': 1}], {'free': 'value'}):
             with self.subTest(content=content):
-                self.assertEqual([{'思考': content}, {'定义': 'DEFINITION'}],
+                self.assertEqual([{'自我定义的思考': content}, {'对应定义': 'DEFINITION'}],
                                  project_thought_entries(pair(content), enabled=True))
 
     def test_unknown_incomplete_and_ordinary_json_remain_unchanged(self):
@@ -65,7 +65,7 @@ class EntryProjectionTests(unittest.TestCase):
     def test_top_level_pair_is_recognized_before_framework_parts(self):
         source = pair('TOP THOUGHT', 'TOP DEFINITION', authored_extra='extra')
         projected = stable_view(source, thought_enabled=True)
-        self.assertEqual([{'思考': 'TOP THOUGHT'}, {'定义': 'TOP DEFINITION'}, {'authored_extra': 'extra'}],
+        self.assertEqual([{'自我定义的思考': 'TOP THOUGHT'}, {'对应定义': 'TOP DEFINITION'}, {'authored_extra': 'extra'}],
                          projected['active_identity_capsule'])
         self.assertNotIn('$st_entry', projected)
         self.assertEqual([{'定义': 'TOP DEFINITION'}, {'authored_extra': 'extra'}],
@@ -84,9 +84,8 @@ class EntryProjectionTests(unittest.TestCase):
         before = deepcopy(source)
         for enabled in (False, True):
             result = stable_view(source, {'selected': 'SELECTED ONLY'}, thought_enabled=enabled)
-            capsule = [{'定义': 'ROOT D'}, {'extra': 'AUTHOR EXTRA'}]
-            if enabled:
-                capsule.insert(0, {'思考': 'ROOT T'})
+            capsule = ([{'自我定义的思考': 'ROOT T'}, {'对应定义': 'ROOT D'}, {'extra': 'AUTHOR EXTRA'}]
+                       if enabled else [{'定义': 'ROOT D'}, {'extra': 'AUTHOR EXTRA'}])
             self.assertEqual(capsule, result['active_identity_capsule'])
             self.assertEqual({'selected': 'SELECTED ONLY'}, result['facets'])
             self.assertNotIn('FULL UNSELECTED', _canonical(result))
@@ -101,7 +100,7 @@ class FacetProjectionTests(unittest.TestCase):
         source = pair('FULL T', 'FULL D', summary=pair('SUMMARY T', 'SUMMARY D'),
                       keywords=['topic'], custom={'body': 'extra'})
         on = json.loads(facet_body(source, thought_enabled=True))
-        self.assertEqual([{'思考': 'FULL T'}, {'定义': 'FULL D'}, {'custom': {'body': 'extra'}}], on)
+        self.assertEqual([{'自我定义的思考': 'FULL T'}, {'对应定义': 'FULL D'}, {'custom': {'body': 'extra'}}], on)
         self.assertNotIn('FULL T', facet_body(source, thought_enabled=False))
         self.assertEqual([{'定义': 'SUMMARY D'}], json.loads(facet_summary(source, thought_enabled=False)))
         # Manual/exact callers did not request a projection.

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import socket
 import threading
 import time
@@ -54,7 +55,15 @@ def _decode_chunked_if_needed(headers: bytes, body: bytes) -> bytes:
 
 
 class _LoopbackRig:
-    def __init__(self, handler_cls, *, stream_keepalive_seconds=0.05, timeout_seconds=3.0):
+    def __init__(
+        self,
+        handler_cls,
+        *,
+        stream_keepalive_seconds=0.05,
+        timeout_seconds=3.0,
+        stream_read_timeout_seconds=420.0,
+        upstream_limits_only=True,
+    ):
         self.upstream = ThreadingHTTPServer(("127.0.0.1", 0), handler_cls)
         self.upstream.daemon_threads = True
         self.upstream_worker = threading.Thread(
@@ -66,8 +75,9 @@ class _LoopbackRig:
         self.control = FakeControl()
         self.cfg = replace(
             config(),
-            upstream_limits_only=True,
+            upstream_limits_only=upstream_limits_only,
             timeout_seconds=timeout_seconds,
+            stream_read_timeout_seconds=stream_read_timeout_seconds,
             upstream_base_url=f"http://127.0.0.1:{self.upstream.server_port}/v1",
             stream_keepalive_seconds=stream_keepalive_seconds,
         )
@@ -556,6 +566,217 @@ class StreamKeepaliveHttpTests(unittest.TestCase):
         finally:
             eof_released.set()
             rig.close()
+
+    def test_stream_read_timeout_config_validation_and_env(self):
+        base = config()
+        self.assertEqual(420.0, base.stream_read_timeout_seconds)
+        self.assertEqual(0.0, replace(base, stream_read_timeout_seconds=0).stream_read_timeout_seconds)
+        self.assertEqual(3600.0, replace(base, stream_read_timeout_seconds=3600).stream_read_timeout_seconds)
+        for bad in (-0.1, 3600.1, float("nan"), float("inf"), True, False):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    replace(base, stream_read_timeout_seconds=bad)
+        env = {
+            "STBRAIN_GATEWAY_TOKEN": "g" * 32,
+            "STBRAIN_CONTROL_URL": "http://127.0.0.1:8765",
+            "STBRAIN_HOST_TOKEN": "h" * 32,
+            "STBRAIN_UPSTREAM_BASE_URL": "http://127.0.0.1:8799/v1",
+            "STBRAIN_UPSTREAM_API_KEY": "u" * 32,
+            "STBRAIN_GATEWAY_MODEL": "synthetic-public",
+            "STBRAIN_UPSTREAM_MODEL": "synthetic-upstream",
+            "STBRAIN_HUMAN_TOKEN": "m" * 32,
+            "STBRAIN_GATEWAY_STREAM_READ_TIMEOUT_SECONDS": "900",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            parsed = GatewayConfig.from_env()
+            self.assertEqual(900.0, parsed.stream_read_timeout_seconds)
+            self.assertEqual(120.0, parsed.timeout_seconds)
+        with patch.dict(os.environ, {**env, "STBRAIN_GATEWAY_STREAM_READ_TIMEOUT_SECONDS": "-5"}, clear=True):
+            with self.assertRaises(ValueError):
+                GatewayConfig.from_env()
+
+    def test_buffered_tool_call_outlasts_short_base_timeout_under_stream_read_timeout(self):
+        call = fixtures.GatewayTests.native_call("call-buffered-long-1", "synthetic")
+        wire = fixtures.GatewayTests.wire_call(call)
+        reasoning_chunk = _sse_data({"reasoning_content": "planning long tool call"})
+        tool_body = _sse_data({"tool_calls": [{**wire, "index": 0}]}, "tool_calls") + b"data: [DONE]\n\n"
+
+        class Upstream(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Transfer-Encoding", "chunked")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.close_connection = True
+
+                def send_chunk(raw: bytes):
+                    self.wfile.write(f"{len(raw):X}\r\n".encode("ascii") + raw + b"\r\n")
+                    self.wfile.flush()
+
+                send_chunk(reasoning_chunk)
+                # Simulate Google buffering a large functionCall JSON longer than base timeout_seconds (0.15s)
+                time.sleep(0.35)
+                send_chunk(tool_body)
+                self.wfile.write(b"0\r\n\r\n")
+                self.wfile.flush()
+
+            def log_message(self, *_):
+                pass
+
+        rig = _LoopbackRig(
+            Upstream,
+            stream_keepalive_seconds=0.05,
+            timeout_seconds=0.15,
+            stream_read_timeout_seconds=2.0,
+        )
+        try:
+            tools = fixtures.GatewayTests.bound_tools()
+            with patch.object(rig.app, "_schedule_tool_result_wait"):
+                res = rig.post_raw(
+                    fixtures.GatewayTests.request([{"role": "user", "content": "write long story"}], tools=tools, stream=True),
+                    extra_headers={"X-ST-Thread-ID": "t-buffered-tool"},
+                    first_read_timeout=0.15,
+                    read_timeout=3.0,
+                )
+            self.assertEqual(200, res["status"])
+            self.assertIn(b"planning long tool call", res["body"])
+            self.assertIn(b": st-gateway keep-alive", res["body"])
+            self.assertIn(b"call-buffered-long-1", res["body"])
+            self.assertNotIn(b"upstream_unavailable", res["body"])
+            self.assertEqual(1, res["body"].count(b"data: [DONE]"))
+        finally:
+            rig.close()
+
+    def test_stream_read_timeout_fires_when_silent_gap_exceeds_configured_limit(self):
+        release = threading.Event()
+
+        class Upstream(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Transfer-Encoding", "chunked")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.close_connection = True
+                chunk = _sse_data({"reasoning_content": "stalled"})
+                self.wfile.write(f"{len(chunk):X}\r\n".encode("ascii") + chunk + b"\r\n")
+                self.wfile.flush()
+                release.wait(timeout=2.0)
+
+            def log_message(self, *_):
+                pass
+
+        rig = _LoopbackRig(
+            Upstream,
+            stream_keepalive_seconds=0.04,
+            timeout_seconds=5.0,
+            stream_read_timeout_seconds=0.18,
+        )
+        try:
+            res = rig.post_raw(
+                {"model": rig.cfg.public_model, "stream": True, "messages": [{"role": "user", "content": "stall"}]},
+                extra_headers={"X-ST-Thread-ID": "t-stream-read-timeout"},
+                first_read_timeout=0.15,
+                read_timeout=2.0,
+            )
+            self.assertEqual(200, res["status"])
+            self.assertIn(b"stalled", res["body"])
+            self.assertIn(b"upstream_unavailable", res["body"])
+            self.assertIsNone(rig.app._current_session)
+        finally:
+            release.set()
+            rig.close()
+
+    def test_pre_header_hang_still_fails_at_stage_one_base_timeout(self):
+        release = threading.Event()
+
+        class Upstream(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                # Hang BEFORE sending HTTP response headers longer than timeout_seconds (0.18s)
+                # while stream_read_timeout_seconds is much larger (2.0s).
+                release.wait(timeout=2.0)
+
+            def log_message(self, *_):
+                pass
+
+        rig = _LoopbackRig(
+            Upstream,
+            stream_keepalive_seconds=0.04,
+            timeout_seconds=0.18,
+            stream_read_timeout_seconds=2.0,
+        )
+        try:
+            started = time.monotonic()
+            res = rig.post_raw(
+                {"model": rig.cfg.public_model, "stream": True, "messages": [{"role": "user", "content": "header-hang"}]},
+                extra_headers={"X-ST-Thread-ID": "t-header-hang"},
+                first_read_timeout=1.5,
+                read_timeout=2.0,
+            )
+            elapsed = time.monotonic() - started
+            self.assertEqual(502, res["status"])
+            self.assertIn(b"upstream_unavailable", res["body"])
+            self.assertLess(elapsed, 1.0, f"pre-header hang took {elapsed:.2f}s instead of stage-1 timeout_seconds")
+            self.assertIsNone(rig.app._current_session)
+        finally:
+            release.set()
+            rig.close()
+
+    def test_stage_two_timeout_extension_works_through_google_stream_wrapper(self):
+        from rikkahub_gateway.google_stream import GoogleStreamResponse
+        from rikkahub_gateway.server import _SSEEventBuffer, _parse_sse_event, _set_stream_body_read_timeout
+
+        class Upstream(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Transfer-Encoding", "chunked")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.close_connection = True
+                chunk1 = _sse_data({"reasoning_content": "part1"})
+                self.wfile.write(f"{len(chunk1):X}\r\n".encode("ascii") + chunk1 + b"\r\n")
+                self.wfile.flush()
+                time.sleep(0.32)
+                chunk2 = _sse_data({"content": "after-long-silence"}, "stop") + b"data: [DONE]\n\n"
+                self.wfile.write(f"{len(chunk2):X}\r\n".encode("ascii") + chunk2 + b"\r\n0\r\n\r\n")
+                self.wfile.flush()
+
+            def log_message(self, *_):
+                pass
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), Upstream)
+        srv.daemon_threads = True
+        worker = threading.Thread(target=lambda: srv.serve_forever(poll_interval=0.01), daemon=True)
+        worker.start()
+        try:
+            with httpx.Client(trust_env=False) as client:
+                with client.stream(
+                    "POST",
+                    f"http://127.0.0.1:{srv.server_port}/v1/chat/completions",
+                    content=b"{}",
+                    timeout=httpx.Timeout(connect=1.0, write=1.0, pool=1.0, read=0.12),
+                ) as raw:
+                    wrapped = GoogleStreamResponse(raw, _SSEEventBuffer(max_event_bytes=1024 * 1024), _parse_sse_event)
+                    _set_stream_body_read_timeout(wrapped, 2.0)
+                    collected = b"".join(wrapped.iter_bytes())
+            self.assertIn(b"after-long-silence", collected)
+        finally:
+            srv.shutdown()
+            srv.server_close()
 
 
 if __name__ == "__main__":

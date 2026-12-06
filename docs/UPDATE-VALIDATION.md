@@ -1,5 +1,13 @@
 # 当前发布验证
 
+## 1.0.2 · 2026-12-06 · 思考段稳定投递与分阶段流式读超时
+
+以公开 1.0.1（`55553d53736cd7f127605351521d8960443fcd4f`）为基线，业务源码修改 `rikkahub_gateway/native_self_thought.py`、`rikkahub_gateway/server.py`、`runtime/self_content.py`、`runtime/injection_control.py` 与对应测试文档。
+
+- 核心与双 HTTP 真实回环回归：18 个测试模块合计 209 项测试全部通过（0 失败、0 错误），覆盖 DeepSeek 默认 `auto` 无损 SYSTEM 显式配对投递、显式 `on` 畸形 URL/策略门禁、`takes_effect_meaning` 说明、等响应头阶段 `timeout_seconds` 快速失败、收到 `2xx` 响应头后流内静默跨越 `timeout_seconds`（含 `GoogleStreamResponse` 包装）以及超过 `stream_read_timeout_seconds` 后准确收尾释放会话锁。
+- 本次 1.0.2 发行树在 Linux / CPython 3.12 既有依赖环境下重新运行全部 259 项包装与本地服务烟测（0 跳过）及解包完整性检查。
+- 沿用 AGPL-3.0-only，无数据库表结构、私有配置或核心依赖变更。不同上游模型、公网代理链与手机 PRoot 实机仍需对应环境按需验证。
+
 ## 1.0.1 · 2026-12-06 · 流式等待保活
 
 以公开 1.0.0（`f0fd9fa83b5489ffcd875357dd2e0b3f640db952`）为基线，业务源码仅修改 `rikkahub_gateway/server.py`（SHA-256 `231d4b867cc6dee51ab81fdf376d004f0cd820d76051db1e29a0ce60983c4d13`）并新增 `rikkahub_gateway/tests/test_gateway_stream_keepalive_http.py`。

@@ -1,5 +1,13 @@
 # 更新记录
 
+## 1.0.2 · 2026-12-06 · 思考段稳定投递与分阶段流式读超时
+
+- 自我定义层 `self_thought`：默认 `native_self_thought="auto"` 与 `"off"` 统一走无损 SYSTEM 文本投影（避免 DeepSeek 等服务端跨 `user` 轮剥离前置 `assistant.reasoning_content`），`"on"` 保留为显式人工配置；SYSTEM 配对显式标注为 `[{"自我定义的思考": ...}, {"对应定义": ...}]`；`self_thought_guide` 保留 `takes_effect` 并补充 `takes_effect_meaning`。
+- 分阶段流式读超时：新增 `STBRAIN_GATEWAY_STREAM_READ_TIMEOUT_SECONDS`（默认 `420` 秒 / 7 分钟，范围 `0`–`3600` 秒，`0` 为不限）；`upstream_limits_only=1` 下等响应头沿用 `120` 秒 `STBRAIN_GATEWAY_TIMEOUT_SECONDS`，收到 `2xx` 响应头后流内静默读超时自动切换为本值，解决 Gemini 等大参数工具调用整块缓冲超 120 秒断流问题。
+- 无数据库结构或核心依赖变更，沿用 AGPL-3.0-only。
+
+完整包与用法见 [1.0.2 更新说明](RELEASE-NOTES-1.0.2.md)。
+
 ## 1.0.1 · 2026-12-06 · 流式等待保活
 
 - 网关流式响应在收到上游 `2xx` 响应头后的等待阶段新增周期性标准 SSE 本地保活注释（默认 15 秒，环境变量 `STBRAIN_GATEWAY_STREAM_KEEPALIVE_SECONDS`，范围 `0`–`300` 秒，`0` 关闭），不透传上游任意注释，不改变早期 `4xx`/`5xx` 错误与非流式路径。

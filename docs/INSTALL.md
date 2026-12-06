@@ -1,6 +1,10 @@
 # 新手安装：给 AI 准备一份新的 ST
 
 
+## 从 1.0.1 保留数据升级到 1.0.2
+
+沿用下面的保留数据步骤。1.0.2 与 1.0.1 使用相同的数据库结构、私有配置与核心依赖；升级优化自我定义思考段默认无损 SYSTEM 投递并新增分阶段流式读超时（默认等响应头 120 秒、流内 420 秒），原身份、记忆与路由保持不变。
+
 ## 从 1.0.0 保留数据升级到 1.0.1
 
 沿用下面的保留数据步骤。1.0.1 与 1.0.0 使用相同的数据库结构、私有配置与核心依赖；升级仅补充流式等待保活，原身份、记忆与路由保持不变。
@@ -74,14 +78,14 @@ OpenCode Go 或本地代理可按 [网关路由配置](../rikkahub_gateway/READM
 
 ## 3. 下载并打开源码
 
-打开 [1.0.1 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.1)，下载附件 `StillerBrain-1.0.1-source.zip` 后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。该正式包带有匹配源码的完整性清单。
+打开 [1.0.2 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.2)，下载附件 `StillerBrain-1.0.2-source.zip` 后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。该正式包带有匹配源码的完整性清单。
 
 Windows 可以在文件夹空白处右键，选择“在终端中打开”，使用 PowerShell；Linux 在终端中切换到这个文件夹。
 
 熟悉 Git 的使用者也可以这样下载：
 
 ```sh
-git clone --depth 1 --branch v1.0.1 https://github.com/AZHi-xinxin/StillerBrain.git
+git clone --depth 1 --branch v1.0.2 https://github.com/AZHi-xinxin/StillerBrain.git
 cd StillerBrain
 ```
 

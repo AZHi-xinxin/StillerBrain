@@ -100,6 +100,7 @@ MAX_TOOL_TAIL_BYTES = 32 * 1024 * 1024
 # buffers below; a long, progressively delivered answer is not a 2 MiB object.
 DEFAULT_MAX_STREAM_BYTES = 64 * 1024 * 1024
 DEFAULT_STREAM_KEEPALIVE_SECONDS = 15.0
+DEFAULT_STREAM_READ_TIMEOUT_SECONDS = 420.0
 _STREAM_KEEPALIVE_COMMENT = b": st-gateway keep-alive\n\n"
 DIRECT_GRANT_ROUTE = "/v1/human/direct-grants"
 MAX_DIRECT_GRANT_BODY_BYTES = 64 * 1024
@@ -977,6 +978,7 @@ class GatewayConfig:
     # Upstream owns model content limits. Optional operator caps remain available.
     upstream_limits_only: bool = True
     timeout_seconds: float = 120.0
+    stream_read_timeout_seconds: float = DEFAULT_STREAM_READ_TIMEOUT_SECONDS
     max_body_bytes: int = DEFAULT_MAX_BODY_BYTES
     max_stream_bytes: int = DEFAULT_MAX_STREAM_BYTES
     max_request_body_bytes: int = DEFAULT_MAX_REQUEST_BODY_BYTES
@@ -1027,6 +1029,10 @@ class GatewayConfig:
                 or not math.isfinite(self.stream_keepalive_seconds)
                 or not 0 <= self.stream_keepalive_seconds <= 300):
             raise ValueError("stream_keepalive_seconds must be finite and between 0 and 300 seconds")
+        if (type(self.stream_read_timeout_seconds) not in {int, float}
+                or not math.isfinite(self.stream_read_timeout_seconds)
+                or not 0 <= self.stream_read_timeout_seconds <= 3600):
+            raise ValueError("stream_read_timeout_seconds must be finite and between 0 and 3600 seconds")
         if len(self.gateway_token) < 32 or len(self.host_token) < 32:
             raise ValueError("gateway and host tokens must contain at least 32 characters")
         if self.human_token and len(self.human_token) < 32:
@@ -1121,6 +1127,12 @@ class GatewayConfig:
             upstream_limits_only=os.environ.get("STBRAIN_GATEWAY_UPSTREAM_LIMITS_ONLY", "1") == "1",
             timeout_seconds=float(
                 os.environ.get("STBRAIN_GATEWAY_TIMEOUT_SECONDS", "120")
+            ),
+            stream_read_timeout_seconds=float(
+                os.environ.get(
+                    "STBRAIN_GATEWAY_STREAM_READ_TIMEOUT_SECONDS",
+                    str(DEFAULT_STREAM_READ_TIMEOUT_SECONDS),
+                )
             ),
             max_body_bytes=int(
                 os.environ.get(
@@ -4069,7 +4081,8 @@ class GatewayApplication:
             except Exception:
                 pass  # Observability cannot interrupt or change model requests.
         if route.proxy_url:
-            with httpx.Client(proxy=route.proxy_url, timeout=timeout or self.config.timeout_seconds,
+            with httpx.Client(proxy=route.proxy_url,
+                              timeout=timeout if timeout is not None else self.config.timeout_seconds,
                               trust_env=False, follow_redirects=False) as proxy_client:
                 with proxy_client.stream("POST", route.completion_url,
                         headers=self.upstream_headers(route, session=session),
@@ -4079,7 +4092,7 @@ class GatewayApplication:
         if route.managed:
             try:
                 with managed_stream(route, content=content,
-                                    timeout=timeout or self.config.timeout_seconds,
+                                    timeout=timeout if timeout is not None else self.config.timeout_seconds,
                                     request_headers=self.upstream_headers(route, session=session)) as response:
                     yield wrap(response)
             except ManagementError:
@@ -4943,6 +4956,30 @@ class _StreamExchange:
                               if key in {"prompt_tokens", "completion_tokens", "total_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens"}
                               and type(value) is int and 0 <= value <= 10_000_000}
 
+def _set_stream_body_read_timeout(response: Any, read_timeout: float | None) -> None:
+    """Switch per-read timeout after response headers arrive (stage 2 body reads).
+
+    httpx 0.28 / httpcore 1.0.9 share request.extensions["timeout"] by reference
+    with HTTP11ConnectionByteStream, which reads timeout["read"] when body
+    iteration begins. Keeping stage 1 on timeout_seconds prevents pre-header
+    hangs from occupying the window while stage 2 allows long mid-stream silences.
+    """
+    raw = response
+    seen: set[int] = set()
+    while hasattr(raw, "upstream") and id(raw) not in seen:
+        seen.add(id(raw))
+        raw = raw.upstream
+    request = getattr(raw, "_request", None)
+    if request is None:
+        return
+    extensions = getattr(request, "extensions", None)
+    if not isinstance(extensions, dict):
+        return
+    timeouts = extensions.get("timeout")
+    if isinstance(timeouts, dict):
+        timeouts["read"] = read_timeout
+
+
 @contextmanager
 def _deadline_stream(app: GatewayApplication, exchange: _StreamExchange):
     """Bound the request budget; after headers, also close a stalled read.
@@ -4954,10 +4991,20 @@ def _deadline_stream(app: GatewayApplication, exchange: _StreamExchange):
     if app.config.upstream_limits_only:
         if exchange.route is None:
             raise GatewayError(409, "tool_continuation_route_missing")
+        read_limit = app.config.stream_read_timeout_seconds
+        body_read_timeout = None if read_limit == 0 else float(read_limit)
+        header_timeout = httpx.Timeout(
+            connect=min(app.config.timeout_seconds, 30.0),
+            write=app.config.timeout_seconds,
+            pool=min(app.config.timeout_seconds, 30.0),
+            read=app.config.timeout_seconds,
+        )
         with app.upstream_stream(exchange.route, content=exchange.encoded,
-                timeout=app.config.timeout_seconds,
+                timeout=header_timeout,
                 responses_state=exchange.responses_state, context_observer=exchange.context_observer,
                 session=exchange.session) as response:
+            if 200 <= getattr(response, "status_code", 200) < 300:
+                _set_stream_body_read_timeout(response, body_read_timeout)
             if exchange.disconnect_watch is not None:
                 exchange.disconnect_watch.attach_response(response)
             try:

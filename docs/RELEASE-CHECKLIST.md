@@ -1,6 +1,6 @@
-# 1.0.1 发布检查表
+# 1.0.2 发布检查表
 
-- 版本、固定标签 `v1.0.1`、源码包名称和安装升级链接一致。
+- 版本、固定标签 `v1.0.2`、源码包名称和安装升级链接一致。
 - `LICENSE` 为 GNU AGPL 第 3 版完整标准文本；`NOTICE` 标明 `AGPL-3.0-only`，第三方条款按原许可保留。
 - 核对最终文件集合、逐文件 SHA256、源码包和校验文件；运行 `python -B scripts/check_source_package.py`。
 - 在解包源码上完成安装、启动及升级入口验证，按实际结果更新 [本版验证](UPDATE-VALIDATION.md) 与 [发行状态](../source-release-state.json)。

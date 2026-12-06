@@ -44,7 +44,7 @@ class LoopbackOnlyTransport(httpx.BaseTransport):
 
 
 class NativeSelfThoughtIndependentHttpTests(unittest.TestCase):
-    def environment(self, layout="tail-context-v2", *, official=True, enabled=True):
+    def environment(self, layout="tail-context-v2", *, official=True, enabled=True, native_mode="on"):
         original_content = original_fixtures.model_content
 
         def content(label="v1"):
@@ -69,7 +69,8 @@ class NativeSelfThoughtIndependentHttpTests(unittest.TestCase):
         if official:
             local_url = env.gateway.default_route.completion_url
             route = replace(env.gateway.default_route,
-                            upstream_base_url="https://api.deepseek.com/v1")
+                            upstream_base_url="https://api.deepseek.com/v1",
+                            native_self_thought=native_mode)
             env.gateway.default_route = route
             env.gateway.routes = MappingProxyType({route.public_model: route})
             env.gateway._immutable_routes = (route,)
@@ -348,21 +349,26 @@ class NativeSelfThoughtIndependentHttpTests(unittest.TestCase):
                 self.assertNotEqual(authorization_hash, session.context_hash)
 
     def test_unsupported_or_disabled_paths_keep_complete_old_system_projection(self):
-        cases = [(False, True, {}, True), (True, False, {}, False),
-                 (True, True, {"tools": []}, True),
-                 (True, True, {"tool_choice": "none"}, True),
-                 (True, True, {"thinking": {"type": "disabled"}}, True),
-                 (True, True, {"reasoning_effort": "none"}, True)]
-        for official, enabled, override, thought_visible in cases:
-            with self.subTest(official=official, enabled=enabled, override=override):
-                env = self.environment(official=official, enabled=enabled)
+        cases = [(False, True, "on", {}, True), (True, False, "on", {}, False),
+                 (True, True, "auto", {}, True),
+                 (True, True, "off", {}, True),
+                 (True, True, "on", {"tools": []}, True),
+                 (True, True, "on", {"tool_choice": "none"}, True),
+                 (True, True, "on", {"thinking": {"type": "disabled"}}, True),
+                 (True, True, "on", {"reasoning_effort": "none"}, True)]
+        for official, enabled, native_mode, override, thought_visible in cases:
+            with self.subTest(official=official, enabled=enabled, native_mode=native_mode, override=override):
+                env = self.environment(official=official, enabled=enabled, native_mode=native_mode)
                 env.next_tool = None
                 self.request(env, **override)
                 wire = env.upstream_bodies[-1]
                 prefix = self.prefix(wire)
                 self.assertFalse(any(m.get("role") == "assistant" for m in prefix))
-                encoded = json.dumps(prefix)
+                encoded = json.dumps(prefix, ensure_ascii=False)
                 self.assertEqual(thought_visible, "NATIVE_THOUGHT_BEFORE" in encoded)
+                if thought_visible:
+                    self.assertIn("自我定义的思考", encoded)
+                    self.assertIn("对应定义", encoded)
                 self.assertEqual(1, encoded.count("NATIVE_DEFINITION_BEFORE"))
                 self.assertEqual(1, encoded.count("NATIVE_EXTRA_KEEP"))
                 self.assertEqual(env.history[0], next(m for m in wire["messages"] if m["role"] == "user"))

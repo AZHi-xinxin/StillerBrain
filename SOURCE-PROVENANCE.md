@@ -1,3 +1,9 @@
+# 1.0.2 来源记录
+
+公开基线为 `55553d53736cd7f127605351521d8960443fcd4f`（1.0.1）。本版业务源码增量修改 `rikkahub_gateway/native_self_thought.py`（SHA-256 `e09d0d15ddfb22d658cbfa8c1fbde14999adefb46ca26f2950ebff94b18a33e7`）、`rikkahub_gateway/server.py`（SHA-256 `eb27d3a1e4c65d429b53798b120401bde289db0ededa85f844c0f3c30f5d394e`）、`runtime/self_content.py`（SHA-256 `1e1c8eff295de113e8d0df1560f2d21b9fe27f7244abcccff5025942d8b66096`）、`runtime/injection_control.py`（SHA-256 `1009514574308b69c93fb1c38a675cbbb884c5487d0bb28366cf2e6a3338badc`）及配套测试与文档，同步 1.0.2 版本说明与逐文件清单。不新增第三方依赖、数据库结构迁移或额外授权入口；许可继续为 `AGPL-3.0-only`。
+
+---
+
 # 1.0.1 来源记录
 
 公开基线为 `f0fd9fa83b5489ffcd875357dd2e0b3f640db952`（1.0.0）。本版仅对业务代码增量修改 `rikkahub_gateway/server.py`（SHA-256 `231d4b867cc6dee51ab81fdf376d004f0cd820d76051db1e29a0ce60983c4d13`）并新增 `rikkahub_gateway/tests/test_gateway_stream_keepalive_http.py`（SHA-256 `0a47d64a8db0013942403ef0fd7e959dde113ea56d843d242667f251b29088c1`），同步 1.0.1 版本文档与逐文件清单。不新增第三方依赖、数据库结构迁移或额外授权入口；许可继续为 `AGPL-3.0-only`。

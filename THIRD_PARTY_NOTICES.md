@@ -1,6 +1,6 @@
 # Third-party dependency notice inventory
 
-Stiller Brain 1.0.1 is licensed under AGPL-3.0-only; the complete standard text is in [LICENSE](LICENSE). The packages below are installed separately and retain their own licenses, including any applicable bundled-component notices. Python, SQLite and separately obtained clients also retain their respective licenses.
+Stiller Brain 1.0.2 is licensed under AGPL-3.0-only; the complete standard text is in [LICENSE](LICENSE). The packages below are installed separately and retain their own licenses, including any applicable bundled-component notices. Python, SQLite and separately obtained clients also retain their respective licenses.
 
 The following inventory records the exact distributions used for the Windows x86_64 / CPython 3.14 validation environment. License metadata and observed license files are evidence, not a replacement for full license and NOTICE texts or a complete legal audit. A future wheel bundle, executable, container, or other combined distribution must satisfy each applicable redistribution obligation separately.
 

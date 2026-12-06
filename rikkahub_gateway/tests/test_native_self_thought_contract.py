@@ -26,17 +26,24 @@ class NativeContractTests(unittest.TestCase):
 
     def test_exact_route_and_effective_payload_gate_without_changing_inputs(self):
         before = deepcopy(self.payload)
-        self.assertTrue(supported(self.route, self.payload))
-        for route in (replace(self.route, upstream_base_url="https://api.deepseek.com.evil/v1"),
-                      replace(self.route, upstream_base_url="http://api.deepseek.com/v1"),
-                      replace(self.route, upstream_base_url="https://api.deepseek.com:444/v1"),
-                      replace(self.route, upstream_base_url="https://api.deepseek.com/beta"),
-                      replace(self.route, api_mode="responses")):
-            self.assertFalse(supported(route, self.payload))
+        # Default "auto" stays on lossless SYSTEM projection across all URLs (including
+        # official DeepSeek, which strips historical assistant.reasoning_content across user turns).
+        for auto_url in (
+            "https://api.deepseek.com/v1",
+            "https://api.deepseek.com",
+            "https://generativelanguage.googleapis.com/v1beta/openai",
+            "http://127.0.0.1:8040/v1",
+        ):
+            self.assertFalse(supported(replace(self.route, upstream_base_url=auto_url, native_self_thought="auto"), self.payload), auto_url)
+        explicit = replace(self.route, native_self_thought="on")
+        self.assertTrue(supported(explicit, self.payload))
+        self.assertFalse(supported(replace(explicit, api_mode="responses"), self.payload))
+        for bad_url in ("", "/v1", "https://", "://missing-scheme", "http://[bad-ipv6"):
+            self.assertFalse(supported(replace(explicit, upstream_base_url=bad_url), self.payload), bad_url)
         for extra in ({"tools": []}, {"tools": None}, {"tool_choice": "none"}, {"thinking": {"type": "disabled"}},
                       {"thinking": "enabled"}, {"thinking": {"type": "unknown"}}, {"reasoning_effort": "none"}):
-            self.assertFalse(supported(self.route, {**self.payload, **extra}), extra)
-        self.assertTrue(supported(self.route, {**self.payload, "thinking": {"type": "enabled"}}))
+            self.assertFalse(supported(explicit, {**self.payload, **extra}), extra)
+        self.assertTrue(supported(explicit, {**self.payload, "thinking": {"type": "enabled"}}))
         self.assertEqual(before, self.payload)
 
     def test_source_samples_and_outbound_assistants_must_match_in_order(self):
@@ -119,7 +126,8 @@ class NativeContractTests(unittest.TestCase):
         native["dynamic_messages"] = [tail]
         bundle = {"contract": BUNDLE_CONTRACT, "layout": {"contract": "stbrain-context-layout/2", "insertion_rule": "after-client-messages"},
                   "self_thought_history": native, "stable_message": legacy, "dynamic_message": tail}
-        session = SimpleNamespace(context_bundle=bundle, context_hash=_digest(bundle), message=legacy, route=self.route)
+        explicit_route = replace(self.route, native_self_thought="on")
+        session = SimpleNamespace(context_bundle=bundle, context_hash=_digest(bundle), message=legacy, route=explicit_route)
         history = [{"role": "system", "content": "CLIENT SYSTEM"}, {"role": "user", "content": "USER"},
                    {"role": "assistant", "reasoning_content": "REAL R", "content": "REAL C",
                     "tool_calls": [{"id": "real", "type": "function", "function": {"name": "synthetic", "arguments": "{}"}}]},
@@ -130,6 +138,8 @@ class NativeContractTests(unittest.TestCase):
         self.assertEqual(history, result[len(native["stable_messages"]):-1])
         self.assertEqual(tail, result[-1])
         self.assertEqual([legacy, *history, tail], GatewayApplication._apply_context(session, history, payload={**self.payload, "thinking": {"type": "disabled"}}))
+        auto_session = SimpleNamespace(context_bundle=bundle, context_hash=_digest(bundle), message=legacy, route=self.route)
+        self.assertEqual([legacy, *history, tail], GatewayApplication._apply_context(auto_session, history, payload=self.payload))
         self.assertEqual(before, history)
 
     def test_native_observer_checks_exact_prefix_not_echo_or_system_legacy(self):
@@ -168,7 +178,8 @@ class NativeContractTests(unittest.TestCase):
                               "layout": {"contract": underlying, "insertion_rule": "after-client-messages"} if underlying else None,
                               "stable_message": old_stable, "dynamic_message": old_tail, "self_thought_history": chosen}
                     payload = self.payload if mode != "off" else {**self.payload, "thinking": {"type": "disabled"}}
-                    session = SimpleNamespace(context_bundle=bundle, context_hash=_digest(bundle), route=self.route, message=legacy)
+                    route = replace(self.route, native_self_thought="on")
+                    session = SimpleNamespace(context_bundle=bundle, context_hash=_digest(bundle), route=route, message=legacy)
                     prepared = SimpleNamespace(session=session, payload=payload)
                     performance = SimpleNamespace()
                     _GatewayHandler._note_context_projection(performance, prepared)

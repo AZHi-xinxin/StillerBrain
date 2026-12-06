@@ -8,16 +8,17 @@ from .tool_execution import without_host_only_image_transport
 def supported(route, payload):
     if route is None or route.api_mode != "chat_completions":
         return False
-    mode = route.native_self_thought
-    if mode not in ("auto", "on"):
+    # DeepSeek official API strips reasoning_content from historical assistant turns
+    # preceding a new user message, and most OpenAI-compatible endpoints ignore it.
+    # Therefore "auto" conservatively uses lossless SYSTEM text projection; only an
+    # explicit operator opt-in ("on") enables pre-user native assistant messages.
+    if route.native_self_thought != "on":
         return False
     try:
         url = urlsplit(route.upstream_base_url)
-        official = (url.scheme == "https" and url.hostname == "api.deepseek.com" and url.port in (None, 443)
-                    and not url.username and not url.password and url.path.rstrip("/") in ("", "/v1"))
+        if not url.scheme or not url.hostname:
+            return False
     except ValueError:
-        return False
-    if mode == "auto" and not official:
         return False
     payload = without_host_only_image_transport(payload)
     if not isinstance(payload.get("tools"), list) or not payload["tools"] or payload.get("tool_choice") == "none":

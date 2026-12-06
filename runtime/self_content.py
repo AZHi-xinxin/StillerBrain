@@ -37,8 +37,10 @@ def project_thought_entries(value, *, enabled):
             empty = (thought is None or isinstance(thought, str) and not thought.strip()
                      or isinstance(thought, (list, Mapping)) and not thought)
             if enabled and not empty:
-                output.append({'思考': project_thought_entries(thought, enabled=enabled)})
-            output.append({'定义': project_thought_entries(value['definition'], enabled=enabled)})
+                output.append({'自我定义的思考': project_thought_entries(thought, enabled=enabled)})
+                output.append({'对应定义': project_thought_entries(value['definition'], enabled=enabled)})
+            else:
+                output.append({'定义': project_thought_entries(value['definition'], enabled=enabled)})
             extra = {k: project_thought_entries(v, enabled=enabled) for k, v in value.items()
                      if k not in {'$st_entry', 'thought', 'definition'}}
             if extra:

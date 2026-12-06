@@ -58,6 +58,11 @@ def self_thought_guide(mode: str) -> dict[str, Any]:
         "mode": mode,
         "notice": SELF_THOUGHT_ENABLED_NOTICE if mode == "enabled" else SELF_THOUGHT_OPTIONAL_NOTICE,
         "takes_effect": "next_real_wake",
+        "takes_effect_meaning": (
+            "takes_effect 仅针对修改开关模式这一操作（改开关后从下一次真实唤醒起生效）；若本轮开始前 mode 已是 enabled，则本轮上下文已按生效版本带入自我定义的思考段。"
+            if mode == "enabled"
+            else "takes_effect 仅针对修改开关模式这一操作（改开关后从下一次真实唤醒起生效）；当前为关闭状态，不自动带入思考段。"
+        ),
     }
     if mode == "enabled":
         result["entry_guide"] = SELF_THOUGHT_ENTRY_GUIDE

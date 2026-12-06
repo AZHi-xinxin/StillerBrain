@@ -1,0 +1,67 @@
+{
+  "format": "stiller-source-release-state/1",
+  "version": "1.0.1",
+  "release_channel": "stable",
+  "distribution": "open-source-stable-release",
+  "license": "AGPL-3.0-only",
+  "base_public_commit": "f0fd9fa83b5489ffcd875357dd2e0b3f640db952",
+  "historical_public_state": "source-release-state-1.0.0.json",
+  "implemented_revisions": "Stream wait keepalive (default 15s SSE comment via STBRAIN_GATEWAY_STREAM_KEEPALIVE_SECONDS) after upstream 2xx headers",
+  "included_public_commits": [
+    "f0fd9fa83b5489ffcd875357dd2e0b3f640db952"
+  ],
+  "publication_real_model_calls": 0,
+  "publication_live_service_changes": false,
+  "production_readiness_certified": false,
+  "human_acceptance": {
+    "scope": "User authorized deploying the reviewed stream wait-keepalive fix to Azhi ST and publishing complete GitHub 1.0.1 release under AGPL-3.0-only",
+    "all_clients_models_and_networks_certified": false,
+    "private_test_content_published": false,
+    "general_installation_user_acceptance_complete": false
+  },
+  "database_upgrade": {
+    "schema_changed_since_previous_public_release": false,
+    "new_tables": [],
+    "new_indices": [],
+    "new_triggers": [],
+    "existing_memory_rows_rewritten": false,
+    "preserve_private_config_and_identity": true,
+    "new_default_rows": "none in 1.0.1 compared with 1.0.0"
+  },
+  "automated_regressions_use_synthetic_state": true,
+  "frozen_candidate_regression": {
+    "status": "passed_for_unchanged_product_code",
+    "candidate_core_modules": {
+      "tests": 196,
+      "passed": 195,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0,
+      "scope": "14 core gateway modules including 6 new StreamKeepaliveHttpTests; 1 explicit 35s long-stream test skipped"
+    },
+    "independent_review_rerun": {
+      "keepalive_http_tests_passed": 6,
+      "default_15s_silent_upstream_verified": true,
+      "loopback_probe_checks_passed": 21
+    },
+    "server_py_sha256": "231d4b867cc6dee51ab81fdf376d004f0cd820d76051db1e29a0ce60983c4d13",
+    "keepalive_test_sha256": "0a47d64a8db0013942403ef0fd7e959dde113ea56d843d242667f251b29088c1"
+  },
+  "packaging_validation": {
+    "status": "passed",
+    "network": "loopback-only",
+    "fresh_os_dependency_install_tested": false,
+    "existing_dependency_environment_used": true,
+    "real_model_calls": 0,
+    "tests": 259,
+    "passed": 259,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "unique_test_ids": 259,
+    "source_drift": [],
+    "explicit_local_service_smoke_enabled": true
+  },
+  "integrity_manifest": "SOURCE-PACKAGE-MANIFEST.json",
+  "core_dependencies_changed": false
+}

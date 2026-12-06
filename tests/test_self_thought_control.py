@@ -92,10 +92,14 @@ class SelfThoughtControlTests(unittest.TestCase):
     def test_help_and_receipt_offer_optional_example_without_creating_authored_content(self):
         manual = self.store.manual(**self.identity)["self_thought"]
         self.assertEqual(SELF_THOUGHT_OPTIONAL_NOTICE, manual["notice"])
+        self.assertEqual("next_real_wake", manual["takes_effect"])
+        self.assertIn("修改开关模式", manual["takes_effect_meaning"])
         self.assertNotIn("optional_entry_example", manual)
         enabled = self.commit()
         guide = enabled["self_thought"]
         self.assertEqual(SELF_THOUGHT_ENABLED_NOTICE, guide["notice"])
+        self.assertEqual("next_real_wake", guide["takes_effect"])
+        self.assertIn("若本轮开始前 mode 已是 enabled", guide["takes_effect_meaning"])
         self.assertEqual({"$st_entry": "thought_definition/v1", "thought": "假设正文输出内容占位",
                           "definition": "假设正文输出内容占位"}, guide["optional_entry_example"])
         self.assertIn("不写thought", guide["entry_guide"])

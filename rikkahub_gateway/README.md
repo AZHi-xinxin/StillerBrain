@@ -40,7 +40,8 @@ STBRAIN_GATEWAY_OPENCODE_GO_SESSION=1
 
 | 配置 | 用法 |
 | --- | --- |
-| `STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT` | `auto`（默认）在 DeepSeek 官方地址使用原生配对；`on` 为当前路由启用；`off` 使用完整 SYSTEM 文字 |
+| `STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT` | `auto`（默认）和 `off` 使用完整 SYSTEM 显式配对文本（避免 DeepSeek 跨 `user` 轮及兼容上游丢弃前置历史 `reasoning_content`）；`on` 仅用于已确认跨轮保留 `reasoning_content` 的显式路由 |
+| `STBRAIN_GATEWAY_STREAM_READ_TIMEOUT_SECONDS` | `upstream_limits_only=1` 时分阶段流式读超时：等待上游响应头阶段沿用 `STBRAIN_GATEWAY_TIMEOUT_SECONDS`（默认 `120` 秒），收到 2xx 响应头后流内静默读超时自动切换为本值（默认 `420` 秒 / 7 分钟，范围 `0`–`3600`，`0` 为不设上限），兼容长思考与 Gemini 大参数工具调用整块缓冲；若走 Xray/代理出站须同步确认代理空闲超时 ≥ 本值 |
 | `STBRAIN_GATEWAY_OPENCODE_GO_SESSION` | `1` 为当前 Chat Completions 路由附带稳定的 `x-opencode-session`；默认 `0` |
 
 开启 `self_thought` 并写入思考与定义配对后，有效工具与思考请求会按条目顺序发送 `assistant.reasoning_content` 和 `assistant.content` 原文。前端选择思考模式并提供工具目录。工具续轮复用本轮路由与配对。

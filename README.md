@@ -1,6 +1,6 @@
 # Stiller Brain（ST）
 
-> 当前正式版 **1.0.0 · AGPL 开源与 OpenCode Go 路由**：支持按路由配置原生思考配对，接入 OpenCode Go 和本地 Chat Completions 代理；采用 AGPL-3.0-only。[下载完整源码包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.0/StillerBrain-1.0.0-source.zip) · [正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.0) · [更新说明](RELEASE-NOTES-1.0.0.md)。
+> 当前正式版 **1.0.1 · 流式等待保活**：在 1.0.0（AGPL-3.0-only、OpenCode Go 与原生思考配对）基础上，为流式等待阶段补充默认 15 秒标准 SSE 本地保活，降低长等待超时风险。[下载完整源码包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.1/StillerBrain-1.0.1-source.zip) · [正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.1) · [更新说明](RELEASE-NOTES-1.0.1.md)。
 
 昕昕 & 阿止
 
@@ -18,7 +18,7 @@ ST 是面向 LLM 的长期记忆后端。它接住 AI 自己写下的经历、�
 
 我们把这样的交流方式叫作：“我想起了。”
 
-[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-1.0.0.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
+[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-1.0.1.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
 
 **ST 0.2.2 · 给还想做的事，一个位置。** 情感记忆可以附上可选心愿，自主改写、归档与独立置顶；当往事符合浮现条件时，心愿可随它回来。增加所选记忆的图片线索，合入手机实验路线升级/回退、下载代理与写入上下文诊断。[本次更新与升级](RELEASE-NOTES-0.2.2.md) · [欲望层用法](docs/MEMORY-DESIRES.md)
 

@@ -1,7 +1,7 @@
 {
   "format": "stiller-source-package/1",
-  "version": "1.0.0",
   "distribution": "open-source-stable-release",
+  "version": "1.0.1",
   "files": [
     {
       "path": ".env.example",
@@ -17,11 +17,11 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "47d99f8acf776500f602eed88db020b6b864fecc115d0af8916555737260a78c"
+      "sha256": "110eef044f1fa04a42a9e5b5b6308e14f84aa8b205fb7d8b96fec4680251d91c"
     },
     {
       "path": "COMMERCIAL-LICENSE.md",
-      "sha256": "3a4aa1166f67d4d7a8711c578d7d7148d55bec6e6c81c6dfb8f301d898c99d67"
+      "sha256": "bd2e628998b2a50f49280ce647b63f7ad06413ee3220c3da5b5e59308c3522e8"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -33,7 +33,7 @@
     },
     {
       "path": "NOTICE",
-      "sha256": "ff5c358f61f980ccd0ed1384e68a5d9e90cd774b40cf393595eac3be1fe87b48"
+      "sha256": "866122fc6ea0b921f48b1a358d3eb263781334c61ee5df39d50d977756ec97ec"
     },
     {
       "path": "PRIVACY.md",
@@ -41,7 +41,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "0f4b091a5ef663be1470ff331492856a36f0e6df5e80b743801ba8d4704826fd"
+      "sha256": "994713687a303df2fd4554ddc059e2f4c789e88fbd8af8f4b53ab8e3d04673c7"
     },
     {
       "path": "RELEASE-NOTES-0.2.0-preview.1.md",
@@ -132,6 +132,10 @@
       "sha256": "d9f41ac1e47867fb536d8e5fdb882c67c3f528205b24e4a6708d275fba34daaa"
     },
     {
+      "path": "RELEASE-NOTES-1.0.1.md",
+      "sha256": "7fc65014d27f77007f43f2f1697ec0417586e058953bca7e4ef40b704ec6476b"
+    },
+    {
       "path": "RELEASE-NOTES-preview.3.md",
       "sha256": "e3a19379b7dccb2a479d856c5e11901284d029c30607a61e46254bdd3e220aef"
     },
@@ -149,11 +153,11 @@
     },
     {
       "path": "SOURCE-PROVENANCE.md",
-      "sha256": "540b99bc1f2cf80d5d167a736ea3ec08fa8faca328c611333e82336fd9ea3a31"
+      "sha256": "78ac99ad80efede6531938379197901044fa9a8c344c6e12a7d744a94982c3d1"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "sha256": "e4b3f1533e8f38fbfb6fe2ea4d39aa52973cb941daac32f6e973041c0d35d64c"
+      "sha256": "aabc70838e86923b4cdf0836a265f38b3e651d798c5e40f9c2190898c11cded8"
     },
     {
       "path": "docs/ARCHITECTURE.md",
@@ -209,7 +213,7 @@
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "c46d57162f4b4b466ccb1bad34303b1c9865b15902a4cca95b74e524a2352e37"
+      "sha256": "cc255b1b7541a6225e4a4e218c0e50419e96bd014377f84836629d3ffcfcd15e"
     },
     {
       "path": "docs/LICENSING-DECISION.md",
@@ -265,15 +269,15 @@
     },
     {
       "path": "docs/PHONE-LOCAL.md",
-      "sha256": "654c3f1fc4c9d73a1d917b0e0620ee9173980603df17383a34ded15240d689f4"
+      "sha256": "9cf9d31e0e67eee276adaf54600cc75b8003bc037b664fc9521c01a3c9ce7ba0"
     },
     {
       "path": "docs/PHONE-UPGRADE.md",
-      "sha256": "abbf462977af883ddc9baa00294c41d7ce69a15e3262fb6d13f90b4d2f45132e"
+      "sha256": "1d3e89d21c21e2573394703a96dff137bebec0fab2ed2e9f8fbedc8dc14385b6"
     },
     {
       "path": "docs/RELEASE-CHECKLIST.md",
-      "sha256": "417cae7b48c8ec00977a5cc9552c77d6107d19ec8892979940d6a26ef6961097"
+      "sha256": "dadeac44fc02b38e9c687846135a56d2edaf558ff903c022b80b735f50f2d5ca"
     },
     {
       "path": "docs/RETRIEVAL.md",
@@ -321,7 +325,7 @@
     },
     {
       "path": "docs/UPDATE-VALIDATION.md",
-      "sha256": "8597ef2dc1e58a6605d99cb5405236b7d8a767378632bf5bf366e4daab1fd9b2"
+      "sha256": "158047f13685c8dcb09666dd8b29b89c0ca9c50f5e86a9c9f8d26d91facd75e0"
     },
     {
       "path": "docs/assets/stiller-cover.svg",
@@ -1001,7 +1005,7 @@
     },
     {
       "path": "release-state.json",
-      "sha256": "73826aa4e27e12b14edfadc58b9440b615d9534d4047296e7119928c1eefbd3f"
+      "sha256": "9bd0e434d30004c0d3432f3844838dd39580b4a8de4f7ecfc05be8ab31003a10"
     },
     {
       "path": "requirements-linux-arm64-py312.lock",
@@ -1097,7 +1101,7 @@
     },
     {
       "path": "rikkahub_gateway/server.py",
-      "sha256": "082bf1e4dccdf014b06b647c4ef08f764f275157b5cafd74bdc82ca0f71e49bd"
+      "sha256": "231d4b867cc6dee51ab81fdf376d004f0cd820d76051db1e29a0ce60983c4d13"
     },
     {
       "path": "rikkahub_gateway/short_term.py",
@@ -1310,6 +1314,10 @@
     {
       "path": "rikkahub_gateway/tests/test_gateway_stream_completion.py",
       "sha256": "98db4b933b975a9a7249bf7aeffc0383e10926b94cda9d354e3fc69218e5fa64"
+    },
+    {
+      "path": "rikkahub_gateway/tests/test_gateway_stream_keepalive_http.py",
+      "sha256": "0a47d64a8db0013942403ef0fd7e959dde113ea56d843d242667f251b29088c1"
     },
     {
       "path": "rikkahub_gateway/tests/test_gateway_terminal_receipt.py",
@@ -1880,12 +1888,16 @@
       "sha256": "46b17f49fcde78dd63d7edd307af323f34ea998a2b23f99b9c3c6cc1183fb3ab"
     },
     {
+      "path": "source-release-state-1.0.0.json",
+      "sha256": "0d689b4817f244ab416bd76792b8fd9aa7dfad1c98ddd1a1c2fcf60113609590"
+    },
+    {
       "path": "source-release-state-preview.5.json",
       "sha256": "5f21cbf24d9d098a1ee1522268d5763e179958a48fa638eb2a162e9cb5848ab7"
     },
     {
       "path": "source-release-state.json",
-      "sha256": "0d689b4817f244ab416bd76792b8fd9aa7dfad1c98ddd1a1c2fcf60113609590"
+      "sha256": "e302866f93ac2d7f10715449477dd729cf4852ff2e5bcf7f1d260a4d6076157b"
     },
     {
       "path": "stillerbrain_gateway/README.md",

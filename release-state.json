@@ -1,6 +1,6 @@
 {
   "format": "stiller-public-release-state/1",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "scope": "extended-general-deployment-readiness-not-product-release-channel",
   "product_release_channel": "stable",
   "source_frozen": true,
@@ -11,5 +11,5 @@
   "privacy_review_complete": false,
   "user_acceptance_complete": false,
   "publication_authorized": true,
-  "notes": "1.0.0 adds explicit native thought routes and OpenCode Go sessions and adopts AGPL-3.0-only. Extended deployment-readiness flags retain their independent scope."
+  "notes": "1.0.1 adds periodic standard SSE local wait keepalive (default 15s, configurable via STBRAIN_GATEWAY_STREAM_KEEPALIVE_SECONDS) after upstream 2xx headers under AGPL-3.0-only."
 }

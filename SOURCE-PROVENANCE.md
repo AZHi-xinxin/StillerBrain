@@ -1,3 +1,9 @@
+# 1.0.1 来源记录
+
+公开基线为 `f0fd9fa83b5489ffcd875357dd2e0b3f640db952`（1.0.0）。本版仅对业务代码增量修改 `rikkahub_gateway/server.py`（SHA-256 `231d4b867cc6dee51ab81fdf376d004f0cd820d76051db1e29a0ce60983c4d13`）并新增 `rikkahub_gateway/tests/test_gateway_stream_keepalive_http.py`（SHA-256 `0a47d64a8db0013942403ef0fd7e959dde113ea56d843d242667f251b29088c1`），同步 1.0.1 版本文档与逐文件清单。不新增第三方依赖、数据库结构迁移或额外授权入口；许可继续为 `AGPL-3.0-only`。
+
+---
+
 # 1.0.0 来源记录
 
 公开基线为 `0eff00b202e15aa42a00ee9a6bfedcf3194f4681`（0.2.12），OpenCode Go 与本地代理兼容增量为 `ae10d4682e8c07041713eb96115df2c672198c3e`。本版同步 AGPL-3.0-only、版本及发行入口。

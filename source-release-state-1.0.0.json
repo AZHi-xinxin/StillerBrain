@@ -1,0 +1,68 @@
+{
+  "format": "stiller-source-release-state/1",
+  "version": "1.0.0",
+  "release_channel": "stable",
+  "distribution": "open-source-stable-release",
+  "license": "AGPL-3.0-only",
+  "base_public_commit": "0eff00b202e15aa42a00ee9a6bfedcf3194f4681",
+  "historical_public_state": "source-release-state-0.2.12.json",
+  "implemented_revisions": "Explicit native thought route selection, OpenCode Go session headers, loopback proxy configuration and AGPL-3.0-only release",
+  "included_public_commits": [
+    "0eff00b202e15aa42a00ee9a6bfedcf3194f4681"
+  ],
+  "publication_real_model_calls": 0,
+  "publication_live_service_changes": false,
+  "production_readiness_certified": false,
+  "human_acceptance": {
+    "scope": "User authorized the Azhi ST upgrade followed by complete GitHub 1.0.0 publication under AGPL-3.0-only",
+    "all_clients_models_and_networks_certified": false,
+    "private_test_content_published": false,
+    "general_installation_user_acceptance_complete": false
+  },
+  "database_upgrade": {
+    "schema_changed_since_previous_public_release": false,
+    "new_tables": [],
+    "new_indices": [],
+    "new_triggers": [],
+    "existing_memory_rows_rewritten": false,
+    "preserve_private_config_and_identity": true,
+    "new_default_rows": "none in 1.0.0 compared with 0.2.12"
+  },
+  "automated_regressions_use_synthetic_state": true,
+  "frozen_candidate_regression": {
+    "status": "passed_for_unchanged_product_code",
+    "implementation_gateway": {
+      "tests": 1096,
+      "passed": 1095,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0,
+      "scope": "Go implementation candidate ae10d468; synthetic loopback; not rerun on release metadata"
+    },
+    "implementation_packaging_related": {
+      "tests": 102,
+      "passed": 102,
+      "skipped": 0
+    },
+    "product_source_matches_implementation_commit": true,
+    "counting": "Gateway implementation validation and current release packaging are reported separately; prior packaging-related checks overlap the current packaging suite."
+  },
+  "packaging_validation": {
+    "status": "passed",
+    "network": "loopback-only",
+    "fresh_os_dependency_install_tested": false,
+    "existing_dependency_environment_used": true,
+    "real_model_calls": 0,
+    "tests": 259,
+    "passed": 259,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "unique_test_ids": 259,
+    "source_drift": [],
+    "explicit_local_service_smoke_enabled": true
+  },
+  "integrity_manifest": "SOURCE-PACKAGE-MANIFEST.json",
+  "core_dependencies_changed": false,
+  "implementation_commit": "ae10d4682e8c07041713eb96115df2c672198c3e"
+}

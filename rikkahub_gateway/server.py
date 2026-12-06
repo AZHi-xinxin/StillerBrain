@@ -99,6 +99,8 @@ MAX_TOOL_TAIL_BYTES = 32 * 1024 * 1024
 # transfer limit is distinct from the bounded event/quarantine/tool-tail memory
 # buffers below; a long, progressively delivered answer is not a 2 MiB object.
 DEFAULT_MAX_STREAM_BYTES = 64 * 1024 * 1024
+DEFAULT_STREAM_KEEPALIVE_SECONDS = 15.0
+_STREAM_KEEPALIVE_COMMENT = b": st-gateway keep-alive\n\n"
 DIRECT_GRANT_ROUTE = "/v1/human/direct-grants"
 MAX_DIRECT_GRANT_BODY_BYTES = 64 * 1024
 PROTECTED_TOOL_RESULT_KEYS = frozenset({"wake_capability", "challenge_response"})
@@ -995,6 +997,7 @@ class GatewayConfig:
     management_state_dir: str = field(default="", repr=False)
     management_forbidden_tokens: tuple[str, ...] = field(default=(), repr=False)
     max_tool_tail_bytes: int = DEFAULT_MAX_TOOL_TAIL_BYTES
+    stream_keepalive_seconds: float = DEFAULT_STREAM_KEEPALIVE_SECONDS
 
     def __post_init__(self) -> None:
         if (not isinstance(self.claude_cache_routes, tuple)
@@ -1020,6 +1023,10 @@ class GatewayConfig:
                 or not math.isfinite(self.tool_result_wait_seconds)
                 or not 0 < self.tool_result_wait_seconds <= threading.TIMEOUT_MAX):
             raise ValueError("tool result wait must be finite, positive and within the platform timer limit")
+        if (type(self.stream_keepalive_seconds) not in {int, float}
+                or not math.isfinite(self.stream_keepalive_seconds)
+                or not 0 <= self.stream_keepalive_seconds <= 300):
+            raise ValueError("stream_keepalive_seconds must be finite and between 0 and 300 seconds")
         if len(self.gateway_token) < 32 or len(self.host_token) < 32:
             raise ValueError("gateway and host tokens must contain at least 32 characters")
         if self.human_token and len(self.human_token) < 32:
@@ -1143,6 +1150,7 @@ class GatewayConfig:
             require_execution_binding=os.environ.get("STBRAIN_REQUIRE_EXECUTION_BINDING", "0") == "1",
             execution_epoch=os.environ.get("STBRAIN_EXECUTION_EPOCH", ""),
             tool_result_wait_seconds=float(os.environ.get("STBRAIN_GATEWAY_TOOL_RESULT_WAIT_SECONDS", "300")),
+            stream_keepalive_seconds=float(os.environ.get("STBRAIN_GATEWAY_STREAM_KEEPALIVE_SECONDS", str(DEFAULT_STREAM_KEEPALIVE_SECONDS))),
             context_layout=os.environ.get("STBRAIN_GATEWAY_CONTEXT_LAYOUT", "legacy"),
             claude_cache_routes=_claude_cache_routes_from_env(),
             native_self_thought=os.environ.get("STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT", "auto"),
@@ -5721,6 +5729,11 @@ class _GatewayHandler(BaseHTTPRequestHandler):
         delivered = False
         headers_sent = exchange.headers_sent
         heartbeat_allowed = True
+        last_client_write_at = time.monotonic()
+        keepalive_interval = float(self.app.config.stream_keepalive_seconds)
+        keepalive_stop = threading.Event()
+        keepalive_failed = threading.Event()
+        keepalive_worker: threading.Thread | None = None
         bindings: dict[str, ToolExecutionBinding] = {}
         performance = getattr(self, "_request_performance", None)
         final_body = FinalBodyCollector()
@@ -5747,10 +5760,12 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                 performance.http_status = 200
 
         def write_sse(raw: bytes) -> None:
+            nonlocal last_client_write_at
             with self._client_write_boundary(prepared):
                 send_sse_headers()
                 self.wfile.write(raw)
                 self.wfile.flush()
+            last_client_write_at = time.monotonic()
             if performance is not None:
                 performance.note_client_bytes(len(raw))
 
@@ -5759,10 +5774,47 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                 if heartbeat_allowed:
                     write_sse(b": st-gateway connection check\n\n")
 
+        def write_keepalive() -> None:
+            with self.app._lock:
+                if heartbeat_allowed and not keepalive_stop.is_set():
+                    write_sse(_STREAM_KEEPALIVE_COMMENT)
+
+        def run_wait_keepalive() -> None:
+            # Emit a fixed safe local SSE comment while waiting after upstream
+            # 200 headers so clients do not time out waiting for first business
+            # data during upstream keepalive comments or protected/tool buffering.
+            while not keepalive_stop.is_set():
+                with self.app._lock:
+                    elapsed = time.monotonic() - last_client_write_at
+                remaining_wait = keepalive_interval - elapsed
+                if remaining_wait > 0:
+                    if keepalive_stop.wait(remaining_wait):
+                        return
+                    continue
+                try:
+                    write_keepalive()
+                except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError):
+                    keepalive_failed.set()
+                    keepalive_stop.set()
+                    if exchange.disconnect_watch is not None:
+                        exchange.disconnect_watch._cancel_transport()
+                    return
+                except GatewayError:
+                    keepalive_stop.set()
+                    return
+
+        def stop_wait_keepalive() -> None:
+            # Stop only the periodic wait keepalive before final commit; keep
+            # disconnect_watch.heartbeat active until commit completes so an
+            # in-commit peer close still fails on write probe.
+            with self.app._lock:
+                keepalive_stop.set()
+
         def disable_heartbeat() -> None:
             nonlocal heartbeat_allowed
             with self.app._lock:
                 heartbeat_allowed = False
+                keepalive_stop.set()
                 if exchange.disconnect_watch is not None:
                     exchange.disconnect_watch.heartbeat = None
 
@@ -5859,14 +5911,25 @@ class _GatewayHandler(BaseHTTPRequestHandler):
 
                 if not 200 <= response.status_code < 300:
                     final_body.invalidate()
-                elif exchange.disconnect_watch is not None:
-                    exchange.disconnect_watch.heartbeat = write_heartbeat
+                else:
+                    if exchange.disconnect_watch is not None:
+                        exchange.disconnect_watch.heartbeat = write_heartbeat
+                    if keepalive_interval > 0:
+                        last_client_write_at = time.monotonic()
+                        keepalive_worker = threading.Thread(
+                            target=run_wait_keepalive,
+                            name="st-stream-keepalive",
+                            daemon=True,
+                        )
+                        keepalive_worker.start()
 
                 semantic_completion: _StreamCompletionState | None = None
 
                 def upstream_chunks():
                     for chunk in response.iter_bytes():
-                        if exchange.disconnect_watch is not None and exchange.disconnect_watch.disconnected.is_set():
+                        if keepalive_failed.is_set() or (
+                            exchange.disconnect_watch is not None and exchange.disconnect_watch.disconnected.is_set()
+                        ):
                             raise ConnectionAbortedError("client_disconnected")
                         if time.monotonic() >= exchange.deadline:
                             raise GatewayError(502, "upstream_unavailable")
@@ -5907,7 +5970,9 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                     # classification even just before the monotonic deadline.
                     if deadline_expired.is_set() or time.monotonic() >= exchange.deadline:
                         raise GatewayError(502, "upstream_unavailable")
-                    if exchange.disconnect_watch is not None and exchange.disconnect_watch.disconnected.is_set():
+                    if keepalive_failed.is_set() or (
+                        exchange.disconnect_watch is not None and exchange.disconnect_watch.disconnected.is_set()
+                    ):
                         raise ConnectionAbortedError("client_disconnected")
                     if performance is not None:
                         performance.stream_end = "eof"
@@ -6011,6 +6076,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                     def send_buffered():
                         for event in client_events:
                             write_completion_event(event)
+                    stop_wait_keepalive()
                     self._commit_final_delivery(prepared, final_body, send_buffered, keep,
                                                 scanner.tool_call_ids, bindings)
                     delivered = True
@@ -6154,6 +6220,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                         write_completion_event(_parse_sse_event(raw_event))
                     if not headers_sent:
                         send_sse_headers()
+                stop_wait_keepalive()
                 self._commit_final_delivery(prepared, final_body, send_tail, keep,
                                             scanner.tool_call_ids, bindings)
                 delivered = True
@@ -6170,7 +6237,9 @@ class _GatewayHandler(BaseHTTPRequestHandler):
         except (httpx.RequestError, httpx.StreamError) as exc:
             transport_failed = True
             disable_heartbeat()
-            if exchange.disconnect_watch is not None and exchange.disconnect_watch.disconnected.is_set():
+            if keepalive_failed.is_set() or (
+                exchange.disconnect_watch is not None and exchange.disconnect_watch.disconnected.is_set()
+            ):
                 transport_failed = True
                 if performance is not None:
                     performance.stage = "client_write"
@@ -6200,6 +6269,8 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             )
         finally:
             disable_heartbeat()
+            if keepalive_worker is not None:
+                keepalive_worker.join(timeout=1.0)
             if not delivered and not (transport_failed and self.app.park_continuation_retry(prepared)):
                 self.app.finish_turn(prepared, keep_for_tools=False)
 

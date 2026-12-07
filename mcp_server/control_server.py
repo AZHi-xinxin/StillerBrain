@@ -34,6 +34,7 @@ from runtime import (
 from runtime.learning_memory import LearningMemoryStore
 from runtime.tool_guidance import ToolGuidanceStore
 from runtime.execution_binding import ExecutionBindingError, ExecutionStore
+from runtime.version import current_version as _stiller_version
 from runtime.atlas_device_grants import (
     AtlasDeviceGrants, AtlasGrantError, MAX_BODY as ATLAS_MAX_BODY,
     capabilities as atlas_capabilities, from_env as atlas_from_env,
@@ -352,6 +353,7 @@ class ControlApplication:
                 200,
                 {
                     "ok": True,
+                    "version": _stiller_version(),
                     "module": state["module"],
                     "flow_version": state["flow_version"],
                     "stage": state["state"]["stage"],

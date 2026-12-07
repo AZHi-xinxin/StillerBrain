@@ -1,6 +1,6 @@
 {
   "format": "stiller-public-release-state/1",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "scope": "extended-general-deployment-readiness-not-product-release-channel",
   "product_release_channel": "stable",
   "source_frozen": true,
@@ -11,5 +11,5 @@
   "privacy_review_complete": false,
   "user_acceptance_complete": false,
   "publication_authorized": true,
-  "notes": "1.0.2 defaults native_self_thought=auto to lossless explicit SYSTEM thought/definition projection, clarifies takes_effect_meaning, and adds two-stage adaptive stream read timeout (120s pre-header, default 420s post-header via STBRAIN_GATEWAY_STREAM_READ_TIMEOUT_SECONDS) under AGPL-3.0-only."
+  "notes": "1.0.3 adds one-click desktop and Termux phone updaters with automatic database/source backup and best-effort SHA-256 verification, and exposes version on gateway/control /health endpoints for Orbis new-version detection under AGPL-3.0-only."
 }

@@ -43,6 +43,7 @@ from .atlas import AtlasGateway, handle_atlas_request
 from .routes import GatewayRoute, MAX_EXTRA_ROUTES, routes_from_env, validate_route
 from .reasoning_control import apply_upstream_reasoning_control
 from .responses_adapter import ResponsesAdapter, ResponsesTurnState
+from runtime.version import current_version as _stiller_version
 from .google_stream import GoogleStreamResponse, is_google_chat_route, google_chat_payload
 from .context_wire_evidence import observe_stable_context
 from .native_self_thought import selected_native, valid_native, layout_contract
@@ -5379,7 +5380,8 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             return
         if route == "/health":
             self._json(200, {"ok": True, "service": "stillerbrain-gateway",
-                             "display_name": "StillerBrain 网关"})
+                             "display_name": "StillerBrain 网关",
+                             "version": _stiller_version()})
             return
         headers = _normalize_headers(dict(self.headers.items()))
         if not self.app.authorized(headers):

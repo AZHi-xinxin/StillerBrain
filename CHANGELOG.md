@@ -1,5 +1,14 @@
 # 更新记录
 
+## 1.0.3 · 2026-12-06 · 一键拉取更新与版本号健康接口
+
+- 新增桌面一键更新入口 `scripts/update_stiller.py`（配套 Windows 双击脚本 `一键更新ST.bat` 与 Linux/macOS 脚本 `update_stiller.sh`）：无需 Git，自动检查 GitHub 最新正式版并拉取源码压缩包；支持 `--check`、`--proxy`、`--mirror`；更新前自动备份数据库与旧代码，校验失败或自检未通过自动恢复原版本；依赖未变化时跳过 `pip`，依赖变化时在原 `venv` 增量安装；同步维护 `installer.json` 防止路径或锁文件变更卡住启动。
+- 手机本地部署脚本 `scripts/install_phone.py` 新增 `update` 动作：在 Termux 外层自动下载最新正式版源码到独立目录并直接衔接既有 `upgrade` 安全事务，无需手动 `git clone` 或填写 `--from-source`。
+- 网关与控制面 `GET /health` 补充公开只读 `"version"` 字段（读取自 `release-state.json`），供 Orbis 客户端检测已连接 ST 是否有新版本，不携带密钥或聊天数据。
+- 无数据库结构或核心依赖变更，沿用 AGPL-3.0-only。
+
+完整包与用法见 [1.0.3 更新说明](RELEASE-NOTES-1.0.3.md)。
+
 ## 1.0.2 · 2026-12-06 · 思考段稳定投递与分阶段流式读超时
 
 - 自我定义层 `self_thought`：默认 `native_self_thought="auto"` 与 `"off"` 统一走无损 SYSTEM 文本投影（避免 DeepSeek 等服务端跨 `user` 轮剥离前置 `assistant.reasoning_content`），`"on"` 保留为显式人工配置；SYSTEM 配对显式标注为 `[{"自我定义的思考": ...}, {"对应定义": ...}]`；`self_thought_guide` 保留 `takes_effect` 并补充 `takes_effect_meaning`。

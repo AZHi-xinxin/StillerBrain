@@ -1,7 +1,7 @@
 {
   "format": "stiller-source-package/1",
   "distribution": "open-source-stable-release",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "files": [
     {
       "path": ".env.example",
@@ -9,7 +9,7 @@
     },
     {
       "path": ".gitattributes",
-      "sha256": "4ce185ebffc5da1ceda44d5387af524b2e64fe598c2be763d2b226c65e89ab4f"
+      "sha256": "f14aab4a644061378939f86612782c91c7fafba5b8df78be22e901b024c7c861"
     },
     {
       "path": ".gitignore",
@@ -17,7 +17,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "cacd2472b28503c3fb406deb6a6092ad40c3ef24642a9ec97c2d1834a829cdad"
+      "sha256": "bc2decf9ef357f49ba2fb415cb1210b8f4aacf47f4109ba7e69c96e838e5dc1a"
     },
     {
       "path": "COMMERCIAL-LICENSE.md",
@@ -41,7 +41,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "fc1738092521f1aa87ede404378ee9578cb8c0ac2c21fab4f89e611fecfc629c"
+      "sha256": "3edb8c1cb58fc294a3774f3d432dfa5d7c0a4486c2d2d419c298a8b9ad4dd2e3"
     },
     {
       "path": "RELEASE-NOTES-0.2.0-preview.1.md",
@@ -140,6 +140,10 @@
       "sha256": "532f41fa080588dfd40d51419fa3691e336c0e5918f173a0676a79c438fdf2a4"
     },
     {
+      "path": "RELEASE-NOTES-1.0.3.md",
+      "sha256": "c8c6c5e22ebbd1bec7682f12adf5d7f2cbc07dd08be3973e4d491db75fb85057"
+    },
+    {
       "path": "RELEASE-NOTES-preview.3.md",
       "sha256": "e3a19379b7dccb2a479d856c5e11901284d029c30607a61e46254bdd3e220aef"
     },
@@ -217,7 +221,7 @@
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "07d7f37aaf65f65b8543fe94555683b6df50830752c7c1eff2e586f3e29e0287"
+      "sha256": "7cd9e28e2728955e87bfbc29d007602c1d6fe28daf54980d339cb0bd6e6ae031"
     },
     {
       "path": "docs/LICENSING-DECISION.md",
@@ -277,7 +281,7 @@
     },
     {
       "path": "docs/PHONE-UPGRADE.md",
-      "sha256": "a230c3f389281485a83961ba6935407097d45024da7f1715f502591cea034488"
+      "sha256": "a803e6e3c8d7b27911fcb91148ee57cfbc652b620d7967f3866d1fb052b9ce59"
     },
     {
       "path": "docs/RELEASE-CHECKLIST.md",
@@ -381,7 +385,7 @@
     },
     {
       "path": "mcp_server/control_server.py",
-      "sha256": "570979b87ed11da81f588bff7397dea7f178972dcbc5cffdc4b130dbcc675ade"
+      "sha256": "39ac7dd1ad782b4872f331344f3c9f7a721207856b76784c1f3837f84dccaceb"
     },
     {
       "path": "mcp_server/daily_argument_metadata.py",
@@ -1008,8 +1012,12 @@
       "sha256": "fa8a2a9bf8a7bae143475540b56a25096080a076275e2ab4de7ed50a6c79ab7e"
     },
     {
+      "path": "packaging_tests/test_update_stiller.py",
+      "sha256": "547063a60ca93c70d35d423dfd583996b0fa35938319f53a3aac9a6c2bdff37f"
+    },
+    {
       "path": "release-state.json",
-      "sha256": "c7a8dc06309c1fdd47cd7e4f603ed96750da333ce93374137cd35b8541b6bc54"
+      "sha256": "cbeba4efe606e2dd006857f9ba955f996e312517dd4ad9ce756ab83850bd9548"
     },
     {
       "path": "requirements-linux-arm64-py312.lock",
@@ -1105,7 +1113,7 @@
     },
     {
       "path": "rikkahub_gateway/server.py",
-      "sha256": "eb27d3a1e4c65d429b53798b120401bde289db0ededa85f844c0f3c30f5d394e"
+      "sha256": "064bf8e9c4d88ac9b39f51e8f635a34bb6d49f04d36b2188f5ae584043726750"
     },
     {
       "path": "rikkahub_gateway/short_term.py",
@@ -1688,6 +1696,10 @@
       "sha256": "96cd8385db17acf8dc90eed93eb9b0a7fa7e9100a18b60c9df74fec987186154"
     },
     {
+      "path": "runtime/version.py",
+      "sha256": "7b809e2c3ce20335ffdaae19611eea5a71313d723f93e7bc45c1a48510ae0496"
+    },
+    {
       "path": "runtime/work_memory.py",
       "sha256": "40d031198d7021ad25dd6eb9c488f1efbb27d59af5e837709b3ccae055a51610"
     },
@@ -1769,7 +1781,7 @@
     },
     {
       "path": "scripts/install_phone.py",
-      "sha256": "23029c612ffd59a51be8081c0ff18fd12dd27ee89913e7c30c4176ed986fa4f0"
+      "sha256": "8699be25794df2197ba0f10ff74fc8819fafbe013fa7620024654b0d2dc1a6c9"
     },
     {
       "path": "scripts/install_stiller.py",
@@ -1802,6 +1814,10 @@
     {
       "path": "scripts/stiller_ops.py",
       "sha256": "ba95fd666c18872d72a8b15cc243c839401bd07ee41d45ffbd7c8a3957250648"
+    },
+    {
+      "path": "scripts/update_stiller.py",
+      "sha256": "29bb8e79c5e237d1bc2515a3cea470c1426683bb1620aa6140965e6897e6deae"
     },
     {
       "path": "scripts/windows_process_job.py",
@@ -2306,6 +2322,14 @@
     {
       "path": "tests/test_work_memory_lifecycle.py",
       "sha256": "ad784d5f8c0904fe324d0287608a824df54cae75514eaee353d24de260963c73"
+    },
+    {
+      "path": "update_stiller.sh",
+      "sha256": "ee9e1f301c13f33ce5fb08aaa381b88dfedd2f925cf3e7b8e8da3d3a0522c103"
+    },
+    {
+      "path": "\u4e00\u952e\u66f4\u65b0ST.bat",
+      "sha256": "7d0384b767e4e9e7bd60abc2bd7ae1b24eb2aa97965573d116331a8c86e122ae"
     }
   ]
 }

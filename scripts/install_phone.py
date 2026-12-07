@@ -449,11 +449,91 @@ def operate(ctx, record, action):
         execute(ctx, guest_command(ctx, command))
 
 
+def _load_updater(source):
+    spec = importlib.util.spec_from_file_location("stiller_phone_updater", Path(source) / "scripts/update_stiller.py")
+    if spec is None or spec.loader is None:
+        raise PhoneError("未找到一键更新脚本 scripts/update_stiller.py，请检查源码完整性。")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def one_click_update(ctx, *, tag=None, mirror=None, api_url=None, force=False, runner=None):
+    """Download the latest GitHub release zip into a fresh sibling dir and hand off to upgrade."""
+    import shutil
+    import tempfile
+    from datetime import datetime
+
+    updater = _load_updater(ctx["source"])
+    current_ver = updater.read_local_version(ctx["source"])
+    proxy_env = download_proxy_environment()
+    proxy = proxy_env.get("https_proxy") or proxy_env.get("http_proxy")
+    print(f"当前手机 ST 版本：{current_ver}，正在检查 GitHub 最新正式版...", flush=True)
+    try:
+        release = updater.fetch_release(tag=tag, api_url=api_url, proxy=proxy, current_ver=current_ver)
+    except updater.UpdateError as exc:
+        raise PhoneError(str(exc)) from None
+
+    latest_tag = str(release.get("tag_name", "")).strip()
+    latest_ver = latest_tag.lstrip("v")
+    print(f"最新正式版：{latest_ver}", flush=True)
+    if not updater.version_is_newer(latest_ver, current_ver) and not force and not tag:
+        print("当前手机 ST 已是最新版本，无需更新。", flush=True)
+        return {"updated": False, "current_version": current_ver, "latest_version": latest_ver}
+
+    safe_ver = re.sub(r"[^A-Za-z0-9._-]", "_", latest_ver or "latest")
+    target_name = f"StillerBrain-{safe_ver}"
+    new_source = ctx["home"] / target_name
+    if new_source.exists():
+        ts = datetime.now().strftime("%Y%m%d-%H%M%S")
+        new_source = ctx["home"] / f"{target_name}-{ts}"
+        if new_source.exists():
+            new_source = ctx["home"] / f"{target_name}-{ts}-{secrets.token_hex(3)}"
+
+    with tempfile.TemporaryDirectory(prefix=".stiller-phone-upd-", dir=ctx["home"]) as tmp_dir:
+        try:
+            extracted_root, verify_mode, _ = updater.download_and_extract_release(
+                release, Path(tmp_dir), proxy=proxy, mirror=mirror,
+                current_ver=current_ver, source_root=ctx["source"],
+            )
+        except updater.UpdateError as exc:
+            raise PhoneError(str(exc)) from None
+        shutil.move(str(extracted_root), str(new_source))
+
+    print(f"新版本源码已就绪：{new_source}（校验方式：{verify_mode}）", flush=True)
+    print("正在衔接手机安全升级流程（自动备份数据库并保留旧版本）...", flush=True)
+    handoff_cmd = [
+        sys.executable, "-B", str(new_source / "scripts" / "install_phone.py"),
+        "upgrade", "--from-source", str(ctx["source"]),
+        "--directory", str(ctx["state"]), "--name", ctx["name"], "--execute",
+    ]
+    if runner is not None:
+        rc = runner(handoff_cmd, new_source, clean_environment(ctx, download=True))
+    else:
+        proc = subprocess.run(handoff_cmd, cwd=new_source, env=clean_environment(ctx, download=True), check=False)
+        rc = proc.returncode
+    if rc != 0:
+        raise PhoneError(
+            f"新版本源码已下载到 {new_source}，但平滑升级步骤未完成。"
+            "原版本和记忆完好保留，请查看上方提示，或进入新目录重试 upgrade / rollback。"
+        )
+    print("\n========================================", flush=True)
+    print(f"手机 ST 一键更新完成！当前版本：{latest_ver}", flush=True)
+    print(f"新源码目录：{new_source}", flush=True)
+    print(f"今后请在新目录启动：cd \"{new_source}\" && python -B scripts/install_phone.py start --execute", flush=True)
+    print("========================================", flush=True)
+    return {
+        "updated": True, "previous_version": current_ver,
+        "latest_version": latest_ver, "new_source": str(new_source),
+    }
+
+
 def explain(action):
     print("实验性手机本地路线：Termux ARM64 → 独立 Ubuntu 24.04 → glibc CPython 3.12 → ST。")
     print("不使用 Termux 原生 Python 安装 ST 依赖；不 root、不改 SELinux、不迁移已有发行版。")
     print("prepare 下载 Ubuntu 与系统 Python；install 下载锁定依赖并隐藏输入模型配置。")
     print("start 前台运行；check 短暂启动本实例的本机服务检查，结束后停止，不请求真实模型。")
+    print("update 自动拉取 GitHub 最新正式版源码包到独立新目录，并平滑衔接 upgrade，无需手动下载或填写 --from-source。")
     print("upgrade 从独立新源码显式升级：先停服务，使用 --from-source 指向保留的旧源码；自动核验数据库备份，保留原实例。")
     print("rollback 从本次新源码回退，保留升级后的副本；升级/回退都不会自动常驻启动。")
     print("请预留至少 3 GiB 可用存储（不是保证足够；后续记忆另占空间），联网下载会产生流量。")
@@ -462,16 +542,20 @@ def explain(action):
     if action:
         print("当前为预览，未执行 " + action + "。确认后在命令末尾加 --execute。")
     else:
-        print("用法：python -B scripts/install_phone.py {prepare,install,start,check,upgrade,rollback} [--directory 私有专用目录] [--name stiller-别名] [--from-source 旧源码] --execute")
+        print("用法：python -B scripts/install_phone.py {prepare,install,start,check,update,upgrade,rollback} [--directory 私有专用目录] [--name stiller-别名] [--from-source 旧源码] --execute")
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="实验性手机 ST 引导；默认仅说明，不安装任何内容。")
-    parser.add_argument("action", nargs="?", choices=("prepare", "install", "start", "check", "upgrade", "rollback"))
+    parser.add_argument("action", nargs="?", choices=("prepare", "install", "start", "check", "update", "upgrade", "rollback"))
     parser.add_argument("--from-source", type=Path, help="升级使用：保留的旧源码目录；当前脚本应来自独立新源码目录")
     parser.add_argument("--execute", action="store_true", help="明确执行当前步骤；不传时仅预览")
     parser.add_argument("--directory", type=Path, help="Termux 私有 home 下的专用目录；与源码分开")
     parser.add_argument("--name", default=DEFAULT_NAME, help="专用发行版别名，须以 stiller- 开头")
+    parser.add_argument("--tag", help="仅 update 使用：指定更新到某个正式版本标签（例如 v1.0.3）")
+    parser.add_argument("--mirror", help="仅 update 使用：GitHub 下载加速前缀（例如 https://gh-proxy.com/）")
+    parser.add_argument("--force", action="store_true", help="仅 update 使用：已是最新时仍强制重新拉取升级")
+    parser.add_argument("--api-url", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     explain(args.action if not args.execute else None)
     if not args.action or not args.execute:
@@ -480,6 +564,9 @@ def main(argv=None):
         ctx = host_layout(args)
         digest = source_digest(ctx)  # Before any download, apt, ownership creation or login.
         validate_proot(ctx)
+        if args.action == "update":
+            one_click_update(ctx, tag=args.tag, mirror=args.mirror, api_url=args.api_url, force=args.force)
+            return 0
         if args.action in ("upgrade", "rollback"):
             spec = importlib.util.spec_from_file_location("phone_upgrade", ROOT / "scripts/phone_upgrade.py")
             upgrade_module = importlib.util.module_from_spec(spec)

@@ -40,7 +40,7 @@ STBRAIN_GATEWAY_OPENCODE_GO_SESSION=1
 
 | 配置 | 用法 |
 | --- | --- |
-| `STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT` | `auto`（默认）和 `off` 使用完整 SYSTEM 显式配对文本（避免 DeepSeek 跨 `user` 轮及兼容上游丢弃前置历史 `reasoning_content`）；`on` 仅用于已确认跨轮保留 `reasoning_content` 的显式路由 |
+| `STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT` | `auto`（默认）在官方 `api.deepseek.com`（含 `/v1`）且带可用工具、思考开启的请求上自动启用原生 `assistant.reasoning_content` + `assistant.content` 配对，其余上游或无工具请求回落到无损 SYSTEM 显式配对文本（`自我定义的思考` / `对应定义`）；`on` 对明确配置的其他兼容路由强制启用原生配对；`off` 始终使用 SYSTEM 显式配对文本 |
 | `STBRAIN_GATEWAY_STREAM_READ_TIMEOUT_SECONDS` | `upstream_limits_only=1` 时分阶段流式读超时：等待上游响应头阶段沿用 `STBRAIN_GATEWAY_TIMEOUT_SECONDS`（默认 `120` 秒），收到 2xx 响应头后流内静默读超时自动切换为本值（默认 `420` 秒 / 7 分钟，范围 `0`–`3600`，`0` 为不设上限），兼容长思考与 Gemini 大参数工具调用整块缓冲；若走 Xray/代理出站须同步确认代理空闲超时 ≥ 本值 |
 | `STBRAIN_GATEWAY_OPENCODE_GO_SESSION` | `1` 为当前 Chat Completions 路由附带稳定的 `x-opencode-session`；默认 `0` |
 

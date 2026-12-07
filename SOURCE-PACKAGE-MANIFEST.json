@@ -1,7 +1,7 @@
 {
   "format": "stiller-source-package/1",
   "distribution": "open-source-stable-release",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "files": [
     {
       "path": ".env.example",
@@ -17,7 +17,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "bc2decf9ef357f49ba2fb415cb1210b8f4aacf47f4109ba7e69c96e838e5dc1a"
+      "sha256": "7f479ca95449005961c6c58fdae04bba03eda51f44d56fd4c7fcff77c8c0c35b"
     },
     {
       "path": "COMMERCIAL-LICENSE.md",
@@ -41,7 +41,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "3edb8c1cb58fc294a3774f3d432dfa5d7c0a4486c2d2d419c298a8b9ad4dd2e3"
+      "sha256": "9073582d4addfe4c17b8be93f94d79c5e756da8ca4003c5cc472a25c1c79e267"
     },
     {
       "path": "RELEASE-NOTES-0.2.0-preview.1.md",
@@ -144,6 +144,10 @@
       "sha256": "c8c6c5e22ebbd1bec7682f12adf5d7f2cbc07dd08be3973e4d491db75fb85057"
     },
     {
+      "path": "RELEASE-NOTES-1.0.4.md",
+      "sha256": "2afa6fade2e584918bf4ec9cc2ca9042fd30d281b1714e1363a29d6e12a9742c"
+    },
+    {
       "path": "RELEASE-NOTES-preview.3.md",
       "sha256": "e3a19379b7dccb2a479d856c5e11901284d029c30607a61e46254bdd3e220aef"
     },
@@ -221,7 +225,7 @@
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "7cd9e28e2728955e87bfbc29d007602c1d6fe28daf54980d339cb0bd6e6ae031"
+      "sha256": "f3af19c79b7fff2327b2b76658b16f6be74a0ef835f461150eb65a56f0351d41"
     },
     {
       "path": "docs/LICENSING-DECISION.md",
@@ -277,11 +281,11 @@
     },
     {
       "path": "docs/PHONE-LOCAL.md",
-      "sha256": "ba62c87262801611f02315d53c11fd8ee7b5fe3ee38a89ded38706c51684e484"
+      "sha256": "7ed6935a615a3d7fb9945ae692eb2b10f334f132255495fe4e780491723b69fc"
     },
     {
       "path": "docs/PHONE-UPGRADE.md",
-      "sha256": "a803e6e3c8d7b27911fcb91148ee57cfbc652b620d7967f3866d1fb052b9ce59"
+      "sha256": "4b552527e7ced68a8ae701428a366dd8fda3dd7fe4f4701276f56efac6f28065"
     },
     {
       "path": "docs/RELEASE-CHECKLIST.md",
@@ -293,7 +297,7 @@
     },
     {
       "path": "docs/SELF-DEFINITION.md",
-      "sha256": "b7e6e70643b262f72d87be8247279367cf7345c4a4054cd58fce47d4a2b99842"
+      "sha256": "3b64984c9d52c1e56dc6f7efb70ff76d0f892af1a3fb9386ee3c2684a61f24e1"
     },
     {
       "path": "docs/SHORT-TERM-MEMORY.md",
@@ -1017,7 +1021,7 @@
     },
     {
       "path": "release-state.json",
-      "sha256": "cbeba4efe606e2dd006857f9ba955f996e312517dd4ad9ce756ab83850bd9548"
+      "sha256": "73882ab4c6004092f6a324aab6925c51d04035e9e216d4084b067af5c05f6241"
     },
     {
       "path": "requirements-linux-arm64-py312.lock",
@@ -1041,7 +1045,7 @@
     },
     {
       "path": "rikkahub_gateway/README.md",
-      "sha256": "32005fe958dd9d9051c49a309e6764db8a8b4a021b73715a38ab2ed0a1a8641f"
+      "sha256": "48a98cdf4505cc415fe31dc1f56e6bdd49ac19673e230f3239a6ad3e8a6e476f"
     },
     {
       "path": "rikkahub_gateway/ROUTE_MANAGEMENT.md",
@@ -1089,7 +1093,7 @@
     },
     {
       "path": "rikkahub_gateway/native_self_thought.py",
-      "sha256": "e09d0d15ddfb22d658cbfa8c1fbde14999adefb46ca26f2950ebff94b18a33e7"
+      "sha256": "97412bf6f3185c610edf821571b367f20d3dbef153c74e9dae99f42dd6475b8e"
     },
     {
       "path": "rikkahub_gateway/protocol_diagnostics.py",
@@ -1393,11 +1397,11 @@
     },
     {
       "path": "rikkahub_gateway/tests/test_native_self_thought_contract.py",
-      "sha256": "021369b7b1a44602f1197ce232ae2f4ad4ea83cf8e82c4256e0d88fe7af1847f"
+      "sha256": "bd4bc57875a9234daad70a58685b73f049ea133c4321d70cec2179e270882b9c"
     },
     {
       "path": "rikkahub_gateway/tests/test_native_self_thought_independent_http.py",
-      "sha256": "f1f08c15a198e650146d7316e978e04e3f778156549aed187d4195c7a5c01d8e"
+      "sha256": "973639ef298dffd75c8aa8c271f1f7fbf50fb1e1cefb2e10903839272f2aae08"
     },
     {
       "path": "rikkahub_gateway/tests/test_opencode_routes.py",
@@ -2328,7 +2332,7 @@
       "sha256": "ee9e1f301c13f33ce5fb08aaa381b88dfedd2f925cf3e7b8e8da3d3a0522c103"
     },
     {
-      "path": "\u4e00\u952e\u66f4\u65b0ST.bat",
+      "path": "一键更新ST.bat",
       "sha256": "7d0384b767e4e9e7bd60abc2bd7ae1b24eb2aa97965573d116331a8c86e122ae"
     }
   ]

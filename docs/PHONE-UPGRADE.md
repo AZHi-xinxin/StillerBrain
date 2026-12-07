@@ -16,11 +16,11 @@
 
 在原来运行 ST 的 Termux 终端按一次 `Ctrl+C`，等待正常退出。若手动启动过其他写同一数据库的进程，也要先停止；脚本不会替你杀别的进程。以下命令在 **Termux 外层** 执行，不是在 Ubuntu 里面。
 
-不要在旧源码目录直接 `git pull` 或切换版本。安装标记绑定旧源码内容；保留原目录是校验与回退的依据。以下命令固定正式标签 `v1.0.2`，使用可复现的完整发行包，而非随时更新的 `main`。另取一个尚不存在的新目录：
+不要在旧源码目录直接 `git pull` 或切换版本。安装标记绑定旧源码内容；保留原目录是校验与回退的依据。以下命令固定正式标签 `v1.0.4`，使用可复现的完整发行包，而非随时更新的 `main`。另取一个尚不存在的新目录：
 
 ```sh
 cd "$HOME"
-git clone --depth 1 --branch v1.0.2 https://github.com/AZHi-xinxin/StillerBrain.git StillerBrain-phone-update
+git clone --depth 1 --branch v1.0.4 https://github.com/AZHi-xinxin/StillerBrain.git StillerBrain-phone-update
 cd "$HOME/StillerBrain-phone-update"
 python -B scripts/install_phone.py upgrade --from-source "$HOME/StillerBrain-phone-source" --directory "$HOME/StillerBrain-phone"
 ```
@@ -54,7 +54,7 @@ python -B scripts/install_phone.py check --directory "$HOME/StillerBrain-phone" 
 python -B scripts/install_phone.py start --directory "$HOME/StillerBrain-phone" --execute
 ```
 
-第二条是前台服务，保持终端，`Ctrl+C` 停止。原网关 Key、MCP 令牌、端口、模型配置、星图授权数据和三库记忆均沿用，因此没有主动要求 Orbis 重新连接或重新授权。升级检查不等于真实上游模型响应测试，请再在 Orbis 发一条测试消息。
+第二条是前台服务，保持终端，`Ctrl+C` 停止。**手机刚重新执行 `start` 时，请等待终端出现服务就绪提示，或确认本机网关 `/health` 返回 `"ok": true` 后再切回 Orbis 发消息**，避免服务尚未完成启动就发送请求导致短暂连接失败。原网关 Key、MCP 令牌、端口、模型配置、星图授权数据和三库记忆均沿用，因此没有主动要求 Orbis 重新连接或重新授权。升级检查不等于真实上游模型响应测试，请再在 Orbis 发一条测试消息。
 
 从 `preview.7` 这类同格式手机安装升级，不要求先单独安装 `0.2.0`；仍必须通过脚本实际的归属、数据库和服务检查，不能手动改标记宣称兼容。Orbis 是否同时更新按客户端发布说明决定；它不是数据库升级步骤。
 

@@ -26,15 +26,23 @@ class NativeContractTests(unittest.TestCase):
 
     def test_exact_route_and_effective_payload_gate_without_changing_inputs(self):
         before = deepcopy(self.payload)
-        # Default "auto" stays on lossless SYSTEM projection across all URLs (including
-        # official DeepSeek, which strips historical assistant.reasoning_content across user turns).
-        for auto_url in (
-            "https://api.deepseek.com/v1",
-            "https://api.deepseek.com",
-            "https://generativelanguage.googleapis.com/v1beta/openai",
-            "http://127.0.0.1:8040/v1",
+        # Default "auto" enables native samples on official DeepSeek + tools + thinking,
+        # matching "on" behavior on official URLs while staying off for non-official routes.
+        for official_url in ("https://api.deepseek.com/v1", "https://api.deepseek.com"):
+            auto_route = replace(self.route, upstream_base_url=official_url, native_self_thought="auto")
+            on_route = replace(self.route, upstream_base_url=official_url, native_self_thought="on")
+            self.assertTrue(supported(auto_route, self.payload), official_url)
+            self.assertEqual(supported(auto_route, self.payload), supported(on_route, self.payload))
+        for non_official in (
+            replace(self.route, upstream_base_url="https://api.deepseek.com.evil/v1"),
+            replace(self.route, upstream_base_url="http://api.deepseek.com/v1"),
+            replace(self.route, upstream_base_url="https://api.deepseek.com:444/v1"),
+            replace(self.route, upstream_base_url="https://api.deepseek.com/beta"),
+            replace(self.route, upstream_base_url="https://generativelanguage.googleapis.com/v1beta/openai"),
+            replace(self.route, upstream_base_url="http://127.0.0.1:8040/v1"),
+            replace(self.route, api_mode="responses"),
         ):
-            self.assertFalse(supported(replace(self.route, upstream_base_url=auto_url, native_self_thought="auto"), self.payload), auto_url)
+            self.assertFalse(supported(non_official, self.payload), non_official.upstream_base_url)
         explicit = replace(self.route, native_self_thought="on")
         self.assertTrue(supported(explicit, self.payload))
         self.assertFalse(supported(replace(explicit, api_mode="responses"), self.payload))
@@ -42,7 +50,9 @@ class NativeContractTests(unittest.TestCase):
             self.assertFalse(supported(replace(explicit, upstream_base_url=bad_url), self.payload), bad_url)
         for extra in ({"tools": []}, {"tools": None}, {"tool_choice": "none"}, {"thinking": {"type": "disabled"}},
                       {"thinking": "enabled"}, {"thinking": {"type": "unknown"}}, {"reasoning_effort": "none"}):
+            self.assertFalse(supported(self.route, {**self.payload, **extra}), extra)
             self.assertFalse(supported(explicit, {**self.payload, **extra}), extra)
+        self.assertTrue(supported(self.route, {**self.payload, "thinking": {"type": "enabled"}}))
         self.assertTrue(supported(explicit, {**self.payload, "thinking": {"type": "enabled"}}))
         self.assertEqual(before, self.payload)
 
@@ -139,7 +149,11 @@ class NativeContractTests(unittest.TestCase):
         self.assertEqual(tail, result[-1])
         self.assertEqual([legacy, *history, tail], GatewayApplication._apply_context(session, history, payload={**self.payload, "thinking": {"type": "disabled"}}))
         auto_session = SimpleNamespace(context_bundle=bundle, context_hash=_digest(bundle), message=legacy, route=self.route)
-        self.assertEqual([legacy, *history, tail], GatewayApplication._apply_context(auto_session, history, payload=self.payload))
+        # Official DeepSeek auto route produces the exact same wire output as explicit "on".
+        self.assertEqual(result, GatewayApplication._apply_context(auto_session, history, payload=self.payload))
+        off_session = SimpleNamespace(context_bundle=bundle, context_hash=_digest(bundle), message=legacy,
+                                      route=replace(self.route, native_self_thought="off"))
+        self.assertEqual([legacy, *history, tail], GatewayApplication._apply_context(off_session, history, payload=self.payload))
         self.assertEqual(before, history)
 
     def test_native_observer_checks_exact_prefix_not_echo_or_system_legacy(self):

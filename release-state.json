@@ -1,6 +1,6 @@
 {
   "format": "stiller-public-release-state/1",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "scope": "extended-general-deployment-readiness-not-product-release-channel",
   "product_release_channel": "stable",
   "source_frozen": true,
@@ -11,5 +11,5 @@
   "privacy_review_complete": false,
   "user_acceptance_complete": false,
   "publication_authorized": true,
-  "notes": "1.0.3 adds one-click desktop and Termux phone updaters with automatic database/source backup and best-effort SHA-256 verification, and exposes version on gateway/control /health endpoints for Orbis new-version detection under AGPL-3.0-only."
+  "notes": "1.0.4 restores default native_self_thought=auto for official api.deepseek.com chat-completions requests with tools and thinking enabled (preserving lossless SYSTEM pair projection for non-official routes, no-tools requests, and off mode), and clarifies Release zip download and restart readiness tips under AGPL-3.0-only."
 }

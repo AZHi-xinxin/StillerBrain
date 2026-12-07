@@ -1,5 +1,14 @@
 # 更新记录
 
+## 1.0.4 · 2026-12-07 · 恢复 DeepSeek 官方原生思考配对与安装说明补充
+
+- 自我定义层 `self_thought` 纠偏：实测确认 DeepSeek 官方接口在携带 `tools` 且开启思考时会保留并拼接前置历史 `assistant.reasoning_content`（仅无工具请求才会丢弃），因此恢复 `native_self_thought="auto"` 在官方 `https://api.deepseek.com`（含 `/v1`）+ 可用工具 + 开启思考请求上的原生 `assistant.reasoning_content` / `assistant.content` 配对输出，与显式 `on` 保持一致；非官方上游、无工具请求及 `off` 模式继续保留无损 SYSTEM 显式配对文本（`[{"自我定义的思考": ...}, {"对应定义": ...}]`）。
+- 保留 1.0.2 / 1.0.3 全部有效改进（`takes_effect_meaning`、分阶段 420 秒流式读超时、`/health` 只读版本号、桌面与手机一键更新及严格 CRLF `.bat`）。
+- 文档补充：在 `docs/INSTALL.md` 与 `docs/PHONE-LOCAL.md` 明确提示从 Release 页面下载 `StillerBrain-1.0.4-source.zip` 而非仓库主页绿色 `Code -> Download ZIP`；在 `docs/PHONE-UPGRADE.md` 提示重启后待服务就绪或 `/health` 返回 `"ok": true` 再切回 Orbis。
+- 无数据库结构或核心依赖变更，沿用 AGPL-3.0-only。
+
+完整包与用法见 [1.0.4 更新说明](RELEASE-NOTES-1.0.4.md)。
+
 ## 1.0.3 · 2026-12-06 · 一键拉取更新与版本号健康接口
 
 - 新增桌面一键更新入口 `scripts/update_stiller.py`（配套 Windows 双击脚本 `一键更新ST.bat` 与 Linux/macOS 脚本 `update_stiller.sh`）：无需 Git，自动检查 GitHub 最新正式版并拉取源码压缩包；支持 `--check`、`--proxy`、`--mirror`；更新前自动备份数据库与旧代码，校验失败或自检未通过自动恢复原版本；依赖未变化时跳过 `pip`，依赖变化时在原 `venv` 增量安装；同步维护 `installer.json` 防止路径或锁文件变更卡住启动。

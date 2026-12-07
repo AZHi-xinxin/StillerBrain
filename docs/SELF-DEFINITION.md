@@ -49,7 +49,7 @@ stbrain_manage(action="confirm_candidate", arguments={"candidate_id":"提交回�
 
 `self_thought` 关闭时使用配对中的定义正文；开启后按已有分面选择与预算使用思考和定义。稳定条目与本轮选中的自我分面都适用。
 
-Chat Completions 路由可用 `native_self_thought=auto/on/off` 选择呈现方式。由于 DeepSeek 官方接口会剥离跨 `user` 轮前置历史 `assistant.reasoning_content`、多数 OpenAI 兼容端点也会忽略该字段，`auto`（默认）与 `off` 统一使用完整 SYSTEM 配对文本（显式标注 `自我定义的思考` 与 `对应定义`），确保思考段完整到达模型；`on` 仅用于已确认跨轮保留 `reasoning_content` 的明确配置路由，且要求请求包含可用工具、思考未关闭。配置示例见 [网关路由配置](../rikkahub_gateway/README.md#opencode-go-与本地适配代理)。
+Chat Completions 路由可用 `native_self_thought=auto/on/off` 选择呈现方式。在官方 DeepSeek 接口（`https://api.deepseek.com` 及 `/v1`）携带可用 `tools` 且开启思考时，前置历史 `assistant.reasoning_content` 会进入上下文，因此 `auto`（默认）在官方 DeepSeek 有效工具与思考请求上自动使用原生 `assistant.reasoning_content` / `assistant.content` 配对；无工具请求、其他未明确配置的上游以及 `off` 模式继续使用完整 SYSTEM 配对文本（显式标注 `自我定义的思考` 与 `对应定义`），确保思考段完整到达模型；`on` 可用于已确认跨轮保留 `reasoning_content` 的其他显式配置路由（同样要求带可用工具且思考未关闭）。配置示例见 [网关路由配置](../rikkahub_gateway/README.md#opencode-go-与本地适配代理)。
 
 原生配对依次成为 `assistant.reasoning_content` 与 `assistant.content`，置于真实聊天历史之前；普通字段和原有历史保持顺序。按上述路由与请求条件选择原生字段或 SYSTEM 配对文本。工具读取结果仍可返回已保存的完整内容，前端按自身方式显示。
 

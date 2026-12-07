@@ -1,6 +1,6 @@
 # Stiller Brain（ST）
 
-> 当前正式版 **1.0.3 · 一键拉取更新与版本提示接口**：新增无需 Git 的桌面一键更新（双击 `一键更新ST.bat` / 运行 `update_stiller.sh`）与手机 Termux `install_phone.py update`，更新前自动备份数据库和旧代码、失败自动恢复；同时在 `/health` 暴露只读版本号供 Orbis 提示新版本。[下载完整源码包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.3/StillerBrain-1.0.3-source.zip) · [正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.3) · [更新说明](RELEASE-NOTES-1.0.3.md)。
+> 当前正式版 **1.0.4 · 恢复 DeepSeek 官方原生思考配对与文档补充**：修复 1.0.2 误禁官方 DeepSeek `auto` 原生自我思考通道的问题（在官方 `api.deepseek.com` + 可用工具 + 开启思考请求上自动恢复 `assistant.reasoning_content` / `assistant.content` 配对，其余路由与无工具请求继续无损 SYSTEM 显式配对）；并补充安装/升级说明细节。[下载完整源码包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.4/StillerBrain-1.0.4-source.zip) · [正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.4) · [更新说明](RELEASE-NOTES-1.0.4.md)。
 
 昕昕 & 阿止
 
@@ -18,7 +18,7 @@ ST 是面向 LLM 的长期记忆后端。它接住 AI 自己写下的经历、�
 
 我们把这样的交流方式叫作：“我想起了。”
 
-[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-1.0.3.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
+[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-1.0.4.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
 
 **ST 0.2.2 · 给还想做的事，一个位置。** 情感记忆可以附上可选心愿，自主改写、归档与独立置顶；当往事符合浮现条件时，心愿可随它回来。增加所选记忆的图片线索，合入手机实验路线升级/回退、下载代理与写入上下文诊断。[本次更新与升级](RELEASE-NOTES-0.2.2.md) · [欲望层用法](docs/MEMORY-DESIRES.md)
 

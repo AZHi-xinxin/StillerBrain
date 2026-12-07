@@ -44,7 +44,7 @@ class LoopbackOnlyTransport(httpx.BaseTransport):
 
 
 class NativeSelfThoughtIndependentHttpTests(unittest.TestCase):
-    def environment(self, layout="tail-context-v2", *, official=True, enabled=True, native_mode="on"):
+    def environment(self, layout="tail-context-v2", *, official=True, enabled=True, native_mode="auto"):
         original_content = original_fixtures.model_content
 
         def content(label="v1"):
@@ -349,13 +349,13 @@ class NativeSelfThoughtIndependentHttpTests(unittest.TestCase):
                 self.assertNotEqual(authorization_hash, session.context_hash)
 
     def test_unsupported_or_disabled_paths_keep_complete_old_system_projection(self):
-        cases = [(False, True, "on", {}, True), (True, False, "on", {}, False),
-                 (True, True, "auto", {}, True),
+        cases = [(False, True, "auto", {}, True), (True, False, "auto", {}, False),
                  (True, True, "off", {}, True),
-                 (True, True, "on", {"tools": []}, True),
-                 (True, True, "on", {"tool_choice": "none"}, True),
-                 (True, True, "on", {"thinking": {"type": "disabled"}}, True),
-                 (True, True, "on", {"reasoning_effort": "none"}, True)]
+                 (True, True, "auto", {"tools": []}, True),
+                 (True, True, "auto", {"tool_choice": "none"}, True),
+                 (True, True, "auto", {"thinking": {"type": "disabled"}}, True),
+                 (True, True, "auto", {"reasoning_effort": "none"}, True),
+                 (True, True, "on", {"tools": []}, True)]
         for official, enabled, native_mode, override, thought_visible in cases:
             with self.subTest(official=official, enabled=enabled, native_mode=native_mode, override=override):
                 env = self.environment(official=official, enabled=enabled, native_mode=native_mode)
@@ -372,6 +372,20 @@ class NativeSelfThoughtIndependentHttpTests(unittest.TestCase):
                 self.assertEqual(1, encoded.count("NATIVE_DEFINITION_BEFORE"))
                 self.assertEqual(1, encoded.count("NATIVE_EXTRA_KEEP"))
                 self.assertEqual(env.history[0], next(m for m in wire["messages"] if m["role"] == "user"))
+
+    def test_official_deepseek_auto_matches_explicit_on_wire_output(self):
+        env_auto = self.environment(official=True, enabled=True, native_mode="auto")
+        env_on = self.environment(official=True, enabled=True, native_mode="on")
+        env_auto.next_tool = None
+        env_on.next_tool = None
+        self.request(env_auto)
+        self.request(env_on)
+        prefix_auto = self.assert_native(env_auto.upstream_bodies[-1])
+        prefix_on = self.assert_native(env_on.upstream_bodies[-1])
+        self.assertEqual(
+            [(m["role"], m.get("reasoning_content"), m.get("content")) for m in prefix_auto if m["role"] == "assistant"],
+            [(m["role"], m.get("reasoning_content"), m.get("content")) for m in prefix_on if m["role"] == "assistant"],
+        )
 
     def test_unauthenticated_request_never_prepares_samples_or_reaches_upstream(self):
         env = self.environment()

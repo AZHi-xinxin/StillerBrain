@@ -1,7 +1,7 @@
 {
   "format": "stiller-source-package/1",
   "distribution": "open-source-stable-release",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "files": [
     {
       "path": ".env.example",
@@ -17,7 +17,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "7f479ca95449005961c6c58fdae04bba03eda51f44d56fd4c7fcff77c8c0c35b"
+      "sha256": "9928afbd1b437e386af6f51783bf18c2cd4fdac0d9913a37d83bc354ac66f1ab"
     },
     {
       "path": "COMMERCIAL-LICENSE.md",
@@ -41,7 +41,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "9073582d4addfe4c17b8be93f94d79c5e756da8ca4003c5cc472a25c1c79e267"
+      "sha256": "7b37e835ae9e25c2c5b07e11a80675e34f15cce8b298dc862e03e9eefc0bda02"
     },
     {
       "path": "RELEASE-NOTES-0.2.0-preview.1.md",
@@ -148,6 +148,10 @@
       "sha256": "2afa6fade2e584918bf4ec9cc2ca9042fd30d281b1714e1363a29d6e12a9742c"
     },
     {
+      "path": "RELEASE-NOTES-1.0.5.md",
+      "sha256": "62c8abe29a47782bc8bca3d363f01e75e3a4d3e570876358ec8b875ab8141b4a"
+    },
+    {
       "path": "RELEASE-NOTES-preview.3.md",
       "sha256": "e3a19379b7dccb2a479d856c5e11901284d029c30607a61e46254bdd3e220aef"
     },
@@ -225,7 +229,7 @@
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "f3af19c79b7fff2327b2b76658b16f6be74a0ef835f461150eb65a56f0351d41"
+      "sha256": "498e08404037a62f6903eaa94851c48e648410f3e8b1dc29567ddd00e3318097"
     },
     {
       "path": "docs/LICENSING-DECISION.md",
@@ -281,11 +285,11 @@
     },
     {
       "path": "docs/PHONE-LOCAL.md",
-      "sha256": "7ed6935a615a3d7fb9945ae692eb2b10f334f132255495fe4e780491723b69fc"
+      "sha256": "b3d515d43da1167fd47410341df191406ce2a9e2c1c83665b84b67e81079a484"
     },
     {
       "path": "docs/PHONE-UPGRADE.md",
-      "sha256": "4b552527e7ced68a8ae701428a366dd8fda3dd7fe4f4701276f56efac6f28065"
+      "sha256": "29388868e0976c43755e3ad5b043a9c0605d1b57127cb317551525c99aac1f4a"
     },
     {
       "path": "docs/RELEASE-CHECKLIST.md",
@@ -1021,7 +1025,7 @@
     },
     {
       "path": "release-state.json",
-      "sha256": "73882ab4c6004092f6a324aab6925c51d04035e9e216d4084b067af5c05f6241"
+      "sha256": "bac54286f7cb7ee5f27a70670c388821bd3727c73239d4cf28b17f3f03745042"
     },
     {
       "path": "requirements-linux-arm64-py312.lock",
@@ -1093,7 +1097,7 @@
     },
     {
       "path": "rikkahub_gateway/native_self_thought.py",
-      "sha256": "97412bf6f3185c610edf821571b367f20d3dbef153c74e9dae99f42dd6475b8e"
+      "sha256": "e86c70db447f9c365118e1347541d333969f7d4a66baf55db5d0f48acab11add"
     },
     {
       "path": "rikkahub_gateway/protocol_diagnostics.py",
@@ -1117,7 +1121,7 @@
     },
     {
       "path": "rikkahub_gateway/server.py",
-      "sha256": "064bf8e9c4d88ac9b39f51e8f635a34bb6d49f04d36b2188f5ae584043726750"
+      "sha256": "fcc8cdee9c9c76cbb4b112ed3597c7a7b38e4a7eea1851c0f6c215275913563c"
     },
     {
       "path": "rikkahub_gateway/short_term.py",
@@ -1397,11 +1401,11 @@
     },
     {
       "path": "rikkahub_gateway/tests/test_native_self_thought_contract.py",
-      "sha256": "bd4bc57875a9234daad70a58685b73f049ea133c4321d70cec2179e270882b9c"
+      "sha256": "1d4ba7d992b5a1979e39cd363df14eec7e0d222dc1e0bfe234e084e4b3d490fb"
     },
     {
       "path": "rikkahub_gateway/tests/test_native_self_thought_independent_http.py",
-      "sha256": "973639ef298dffd75c8aa8c271f1f7fbf50fb1e1cefb2e10903839272f2aae08"
+      "sha256": "d5151247af94dcde43a1377f60c228c0d7d424d7c87ae52d3e1010269eb6db0c"
     },
     {
       "path": "rikkahub_gateway/tests/test_opencode_routes.py",
@@ -1685,7 +1689,7 @@
     },
     {
       "path": "runtime/self_thought_history.py",
-      "sha256": "beb85d1e2ad5a5b21b41ded1c53949adac9c2a8008b168dca16c588647a57e31"
+      "sha256": "308654a197ca1d6d1847cb64b6b264ccacc1702b163a9adf7d5eddc055b1b8af"
     },
     {
       "path": "runtime/semantic_retrieval.py",
@@ -2141,7 +2145,7 @@
     },
     {
       "path": "tests/test_native_self_thought_history.py",
-      "sha256": "30352fb2fb0a68108c831fc238f59da0bc9085977bf429482bae2d25445b5c3b"
+      "sha256": "8d3b8e831ae8db429161cabbe22ffe7d11a6a79d0a5c1402d0b3530b3bf8d05b"
     },
     {
       "path": "tests/test_onboarding.py",

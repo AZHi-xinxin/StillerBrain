@@ -16,11 +16,11 @@
 
 在原来运行 ST 的 Termux 终端按一次 `Ctrl+C`，等待正常退出。若手动启动过其他写同一数据库的进程，也要先停止；脚本不会替你杀别的进程。以下命令在 **Termux 外层** 执行，不是在 Ubuntu 里面。
 
-不要在旧源码目录直接 `git pull` 或切换版本。安装标记绑定旧源码内容；保留原目录是校验与回退的依据。以下命令固定正式标签 `v1.0.4`，使用可复现的完整发行包，而非随时更新的 `main`。另取一个尚不存在的新目录：
+不要在旧源码目录直接 `git pull` 或切换版本。安装标记绑定旧源码内容；保留原目录是校验与回退的依据。以下命令固定正式标签 `v1.0.5`，使用可复现的完整发行包，而非随时更新的 `main`。另取一个尚不存在的新目录：
 
 ```sh
 cd "$HOME"
-git clone --depth 1 --branch v1.0.4 https://github.com/AZHi-xinxin/StillerBrain.git StillerBrain-phone-update
+git clone --depth 1 --branch v1.0.5 https://github.com/AZHi-xinxin/StillerBrain.git StillerBrain-phone-update
 cd "$HOME/StillerBrain-phone-update"
 python -B scripts/install_phone.py upgrade --from-source "$HOME/StillerBrain-phone-source" --directory "$HOME/StillerBrain-phone"
 ```

@@ -3269,7 +3269,7 @@ class GatewayApplication:
             "thread": session.thread_id,
             "segmented": bundle is not None,
             "stable": _digest(native["stable_messages"] if native else bundle["stable_message"] if bundle else session.message),
-            "dynamic": _digest({"messages": native["dynamic_messages"], "samples": native["source"].get("dynamic_entries", [])} if native else bundle["dynamic_message"] if bundle else None),
+            "dynamic": _digest(native["dynamic_messages"] if native else bundle["dynamic_message"] if bundle else None),
             # Preserve actual wire order, unlike semantic authorization catalog.
             "tools": _digest({key: payload[key] for key in ("tools", "functions") if key in payload}),
             "count": len(messages), "history": digests.history if digests is not None else _digest(messages),

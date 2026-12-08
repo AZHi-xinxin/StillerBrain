@@ -52,24 +52,34 @@ class NativeProjectionTests(unittest.TestCase):
         self.assertNotIn("HIDDEN", wire); self.assertNotIn("META", wire)
 
     def test_selected_dynamic_summary_never_substitutes_full_body(self):
+        from runtime.facet_recall import facet_body, facet_summary
+        from runtime.self_thought_history import has_samples
         active = {"revision_id": "r", "content_hash": "a"*64,
                   "content": {"active_identity_capsule": "ORDINARY", "facets": {
                       "full": pair("FULL T", "FULL D"),
                       "summary": {"text": "UNSELECTED FULL", "summary": pair("SUM T", "SUM D")},
                       "hidden": pair("HIDDEN T", "HIDDEN D")}}}
-        dynamic = {"self_facets": {"facets": {"full": "old full projection"},
-                                  "summaries": {"summary": "old summary projection"}, "summary_separator": "SEPARATOR"},
-                   "people_memory": {"untouched": pair("FOREIGN T", "FOREIGN D")}}
+        dynamic = {"self_facets": {
+            "facets": {"full": facet_body(active["content"]["facets"]["full"], thought_enabled=True)},
+            "summaries": {"summary": facet_summary(active["content"]["facets"]["summary"], thought_enabled=True)},
+            "summary_separator": "SEPARATOR",
+        }, "people_memory": {"untouched": pair("FOREIGN T", "FOREIGN D")}}
         source = prepare_history(active, [], dynamic)
         self.assertTrue(valid_history(source))
-        self.assertEqual([("facets", "full"), ("summaries", "summary")], [(e["section"], e["name"]) for e in source["dynamic_entries"]])
+        self.assertEqual([], source["dynamic_entries"])
+        self.assertFalse(has_samples(source))
         prefix, tail = native_messages(source, {"role": "system", "content": "ORDINARY"}, dynamic,
                                       compact=False, pinned_text="", details_text="")
-        wire = json.dumps(prefix + tail)
+        # Dynamic facets/summaries must stay in tail and never mutate stable prefix.
+        prefix_wire = json.dumps(prefix, ensure_ascii=False)
+        tail_wire = json.dumps(tail, ensure_ascii=False)
+        self.assertEqual([{"role": "system", "content": "ORDINARY"}], prefix)
+        self.assertFalse(any(m.get("role") == "assistant" for m in prefix))
         for marker in ("FULL T", "FULL D", "SUM T", "SUM D", "FOREIGN T", "FOREIGN D", "SEPARATOR"):
-            self.assertEqual(1, wire.count(marker), marker)
-        self.assertNotIn("UNSELECTED FULL", wire); self.assertNotIn("HIDDEN", wire)
-        self.assertFalse(any(m.get("reasoning_content") == "FOREIGN T" for m in prefix))
+            self.assertNotIn(marker, prefix_wire)
+            self.assertEqual(1, tail_wire.count(marker), marker)
+        self.assertNotIn("UNSELECTED FULL", prefix_wire + tail_wire)
+        self.assertNotIn("HIDDEN", prefix_wire + tail_wire)
 
 
 class NativeSnapshotTests(unittest.TestCase):

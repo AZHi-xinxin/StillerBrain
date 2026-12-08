@@ -82,34 +82,20 @@ def _facet_value(value):
 
 
 def prepare_history(active, explicit_names, dynamic):
-    """Read only bodies/summaries already selected by the existing recall pipeline."""
+    """Project only stable self-definition and explicit static facets into native prefix samples.
+
+    Per-turn dynamically recalled facets/summaries/separators stay in the tail
+    ``dynamic_messages`` (already projected losslessly by ``recall_facets`` with
+    ``thought_enabled=True``). Promoting them into ``stable_messages`` would mutate
+    the pre-conversation prefix whenever recall changes and break provider prefix
+    caching across turns.
+    """
     from .self_content import parts, facet_map
-    from .facet_recall import effective_policy as facet_policy
     content = parts(active["content"])
     facets = facet_map(content.get("facets"))
     selected = {name: _facet_value(facets[name]) for name in explicit_names if name in facets}
     result = stable_history(active["content"], selected, revision_id=active["revision_id"], content_hash=active["content_hash"])
-    entries = []
-    projected = dynamic.get("self_facets", {})
-    for section in ("facets", "summaries"):
-        for name in projected.get(section, {}):
-            if name not in facets:
-                continue
-            value = (_facet_value(facets[name]) if section == "facets" else
-                     facets[name].get("summary") if isinstance(facets[name], Mapping) else None)
-            if _has_pair(value):
-                entries.append({"section": section, "name": name,
-                                "segments": project_self_thought_segments(value, source_path=_path("/facets", name) + ("/summary" if section == "summaries" else ""))})
-    # The authored separator is selected only when summaries are actually shown.
-    if projected.get("summaries") and projected.get("summary_separator"):
-        separator = facet_policy(content.get("facet_recall"), thought_enabled=None)["summary_separator"]
-        # policy() stringifies values; inspect the selected raw policy value only.
-        raw_policy = content.get("facet_recall")
-        value = raw_policy.get("summary_separator", separator) if isinstance(raw_policy, Mapping) else separator
-        if _has_pair(value):
-            entries.append({"section": "summary_separator", "name": None,
-                            "segments": project_self_thought_segments(value, source_path="/facet_recall/summary_separator")})
-    result["dynamic_entries"] = entries
+    result["dynamic_entries"] = []
     return result
 
 
@@ -192,8 +178,7 @@ def valid_history(value):
 
 
 def has_samples(history):
-    return bool(history and (any(segment["kind"] == "sample" for segment in history["segments"])
-                             or history.get("dynamic_entries")))
+    return bool(history and any(segment["kind"] == "sample" for segment in history["segments"]))
 
 
 def native_messages(history, stable_message, dynamic, *, compact, pinned_text, details_text):
@@ -202,28 +187,11 @@ def native_messages(history, stable_message, dynamic, *, compact, pinned_text, d
     prefix = history_messages(history) if stable_samples else ([deepcopy(stable_message)] if stable_message else [])
     if stable_samples and pinned_text:
         prefix.append({"role": "system", "content": pinned_text})
-    residual = []
+    # Keep dynamically recalled facets/summaries in the tail so the pre-conversation
+    # stable prefix stays byte-identical across turns and preserves upstream KV cache.
     dynamic = deepcopy(dict(dynamic))
-    for entry in history.get("dynamic_entries", []):
-        selected = dynamic.get("self_facets", {})
-        if entry["section"] == "summary_separator":
-            selected.pop("summary_separator", None)
-        else:
-            selected.get(entry["section"], {}).pop(entry["name"], None)
-        for segment in entry["segments"]:
-            if segment["kind"] == "sample":
-                without_extra = {**segment, "extra": {}}
-                prefix.extend(history_messages({"segments": [without_extra]}))
-                if segment["extra"]:
-                    residual.extend(history_messages({"segments": [{"kind": "value", "source_path": segment["source_path"], "value": segment["extra"]}]}))
-            else:
-                residual.extend(history_messages({"segments": [segment]}))
     if compact:
-        selected = dynamic.get("self_facets", {})
-        if (history.get("dynamic_entries") and selected.get("summary_separator") and not selected.get("summaries")
-                and any(entry["section"] == "summaries" for entry in history["dynamic_entries"])):
-            residual.insert(0, {"role": "system", "content": _text(selected["summary_separator"])})
         dynamic = project_dynamic(dynamic, include_sources=compact == 1)
     tail = json.dumps(dynamic, ensure_ascii=False, sort_keys=True, separators=(",", ":")) if dynamic else ""
     tail = "\n".join(part for part in (tail, details_text) if part)
-    return prefix, ([{"role": "system", "content": tail}] if tail else []) + residual
+    return prefix, ([{"role": "system", "content": tail}] if tail else [])

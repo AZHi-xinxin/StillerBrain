@@ -1,5 +1,13 @@
 # 更新记录
 
+## 1.0.5 · 2026-12-08 · 修复动态自我思考破坏前缀缓存
+
+- 前缀缓存稳定性修复：在 `native_self_thought="auto"` / `"on"` 下，区分稳定基础 `self_thought` 与本轮动态召回 `self_thought`；仅将稳定基础 `self_thought` 置于最前方前缀，动态召回的 `self_thought` 改为尾部动态段投放，避免因每轮召回集合变化破坏上游 Prompt Prefix Cache。
+- 保留 1.0.3 / 1.0.4 全部功能（一键更新、`auto` 官方 DeepSeek 原生思考配对、`/health` 版本号及严格 CRLF `.bat`）。
+- 无数据库结构或核心依赖变更，沿用 AGPL-3.0-only。
+
+完整包与用法见 [1.0.5 更新说明](RELEASE-NOTES-1.0.5.md)。
+
 ## 1.0.4 · 2026-12-07 · 恢复 DeepSeek 官方原生思考配对与安装说明补充
 
 - 自我定义层 `self_thought` 纠偏：实测确认 DeepSeek 官方接口在携带 `tools` 且开启思考时会保留并拼接前置历史 `assistant.reasoning_content`（仅无工具请求才会丢弃），因此恢复 `native_self_thought="auto"` 在官方 `https://api.deepseek.com`（含 `/v1`）+ 可用工具 + 开启思考请求上的原生 `assistant.reasoning_content` / `assistant.content` 配对输出，与显式 `on` 保持一致；非官方上游、无工具请求及 `off` 模式继续保留无损 SYSTEM 显式配对文本（`[{"自我定义的思考": ...}, {"对应定义": ...}]`）。

@@ -63,8 +63,8 @@ def valid_native(value):
                     return False
             else:
                 return False
-    sources = [value["source"]["segments"], *[entry["segments"] for entry in value["source"].get("dynamic_entries", [])]]
-    expected = [message for segments in sources for message in history_messages({"segments": segments}) if message["role"] == "assistant"]
+    expected = [message for message in history_messages({"segments": value["source"]["segments"]})
+                if message["role"] == "assistant"]
     actual = [message for message in value["stable_messages"] if message["role"] == "assistant"]
     return actual == expected
 

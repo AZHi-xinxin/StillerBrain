@@ -65,6 +65,19 @@ class NativeContractTests(unittest.TestCase):
             self.assertFalse(valid_native(changed))
         changed = deepcopy(native); changed["stable_messages"].append({"role": "user", "content": "FAKE"})
         self.assertFalse(valid_native(changed))
+        # Dynamic facet samples must never be promoted into stable_messages.
+        with_dynamic = deepcopy(native)
+        with_dynamic["source"]["dynamic_entries"] = [{
+            "section": "facets",
+            "name": "dyn",
+            "segments": [{"kind": "sample", "source_path": "/facets/dyn",
+                          "thought": "DYN_T", "definition": "DYN_D", "extra": {}}],
+        }]
+        with_dynamic["stable_messages"].extend([
+            {"role": "system", "content": "/facets/dyn"},
+            {"role": "assistant", "reasoning_content": "DYN_T", "content": "DYN_D"},
+        ])
+        self.assertFalse(valid_native(with_dynamic))
 
     def test_operator_route_selection_retains_effective_tool_and_thinking_controls(self):
         for base in ("http://127.0.0.1:8040/v1", "http://[::1]:8040/v1",

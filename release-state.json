@@ -1,6 +1,6 @@
 {
   "format": "stiller-public-release-state/1",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "scope": "extended-general-deployment-readiness-not-product-release-channel",
   "product_release_channel": "stable",
   "source_frozen": true,
@@ -11,5 +11,5 @@
   "privacy_review_complete": false,
   "user_acceptance_complete": false,
   "publication_authorized": true,
-  "notes": "1.0.4 restores default native_self_thought=auto for official api.deepseek.com chat-completions requests with tools and thinking enabled (preserving lossless SYSTEM pair projection for non-official routes, no-tools requests, and off mode), and clarifies Release zip download and restart readiness tips under AGPL-3.0-only."
+  "notes": "1.0.5 keeps dynamically recalled self_thought facets in the dynamic tail instead of mutating the static leading prefix, preserving upstream prompt prefix cache across turns while retaining native_self_thought=auto behavior under AGPL-3.0-only."
 }

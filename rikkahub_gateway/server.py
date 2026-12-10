@@ -28,7 +28,7 @@ import time
 import uuid
 from collections import Counter
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import MappingProxyType
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -46,6 +46,7 @@ from .responses_adapter import ResponsesAdapter, ResponsesTurnState
 from runtime.version import current_version as _stiller_version
 from .google_stream import GoogleStreamResponse, is_google_chat_route, google_chat_payload
 from .tool_image_layout import chat_completions_tool_image_payload
+from .native_audio import NativeAudio, NativeAudioError, project_input_audio, supports_native_audio
 from .context_wire_evidence import observe_stable_context
 from .native_self_thought import selected_native, valid_native, layout_contract
 from runtime.self_thought_history import HISTORY_CONTRACT, BUNDLE_CONTRACT
@@ -1292,6 +1293,7 @@ class TurnSession:
     host_receipts: list[dict[str, Any]] = field(default_factory=list, repr=False)
     host_only_tool_names: set[str] = field(default_factory=set, repr=False)
     latest_user_digest: str | None = field(default=None, repr=False)
+    native_audio_digest: str | None = field(default=None, repr=False)
     settled_tool_call_order: list[str] = field(default_factory=list, repr=False)
     seen_tool_call_ids: set[str] = field(default_factory=set, repr=False)
     protected_values: set[str] = field(default_factory=set, repr=False)
@@ -1341,6 +1343,7 @@ class PreparedTurn:
     issued_tool_calls: dict[str, ToolExecutionBinding] = field(default_factory=dict)
     request_generation: int = 0
     cache_comparison: dict[str, bool | None] = field(default_factory=dict, repr=False)
+    native_audio: NativeAudio | None = field(default=None, repr=False)
 
     @property
     def route(self) -> GatewayRoute:
@@ -1363,6 +1366,17 @@ class ContinuationRetry:
     response: Any = field(default=None, repr=False)
     collector: Any = field(default=None, repr=False)
     timer: Any = field(default=None, repr=False)
+
+    def __post_init__(self):
+        self.bind(self.prepared)
+
+    def bind(self, prepared: PreparedTurn) -> None:
+        # The wire attachment belongs exclusively to the active HTTP request.
+        self.prepared = replace(prepared, native_audio=None) if prepared.native_audio else prepared
+
+    def matches(self, prepared: PreparedTurn) -> bool:
+        return (self.prepared.session is prepared.session
+                and self.prepared.request_generation == prepared.request_generation)
 
 
 class GatewayApplication:
@@ -1466,7 +1480,7 @@ class GatewayApplication:
     def park_continuation_retry(self, prepared):
         with self._lock:
             retry = self._continuation_retry
-            if (retry is None or retry.prepared is not prepared
+            if (retry is None or not retry.matches(prepared)
                     or time.monotonic() >= retry.expires
                     or prepared.issued_tool_calls
                     or prepared.session.expected_tool_call_ids
@@ -1487,14 +1501,14 @@ class GatewayApplication:
             return
         with self._lock:
             retry = self._continuation_retry
-            if retry is not None and retry.prepared is prepared and self._request_is_current(prepared):
+            if retry is not None and retry.matches(prepared) and self._request_is_current(prepared):
                 retry.response = response
                 retry.collector = collector
 
     def replayable_continuation(self, prepared):
         with self._lock:
             retry = self._continuation_retry
-            return retry if retry is not None and retry.prepared is prepared and retry.response is not None else None
+            return retry if retry is not None and retry.matches(prepared) and retry.response is not None else None
 
     def _atlas_protected_values(self):
         # RouteStore is authoritative even between a management commit and its
@@ -2473,6 +2487,7 @@ class GatewayApplication:
             raise GatewayError(400, "auxiliary_model_required")
         route = self.resolve_route(payload, auxiliary=True)
         messages = self._messages(payload)
+        self._project_input_audio(messages, route=route, human_chat=False)
         if (payload.get("tools") or payload.get("functions")
                 or payload.get("tool_choice") not in (None, "none")
                 or payload.get("function_call") not in (None, "none")
@@ -2578,6 +2593,13 @@ class GatewayApplication:
                 raise GatewayError(400, "reserved_context_marker")
             cleaned.append(copy.deepcopy(message))
         return cleaned
+
+    @staticmethod
+    def _project_input_audio(messages, *, route, human_chat):
+        try:
+            return project_input_audio(messages, route=route, human_chat=human_chat)
+        except NativeAudioError as exc:
+            raise GatewayError(exc.status, exc.code) from None
 
     @staticmethod
     def _is_tool_continuation(messages: list[dict[str, Any]]) -> bool:
@@ -3420,11 +3442,29 @@ class GatewayApplication:
             raise GatewayError(400, "auxiliary_requires_stateless_route")
         selected_route = self.resolve_route(payload)
         messages = self._messages(payload)
-        # Anchor the actual client history, before continuation normalization.
+        native_audio = self._project_input_audio(messages, route=selected_route,
+            human_chat=input_origin == "human_message" and profile == DEFAULT_PROFILE)
+        payload = {**payload, "messages": messages}
+        # Anchor the client history before continuation normalization. Audio is wire-only.
         # A later human turn must carry this exact prefix to abandon its wait.
         history_anchor_count = len(messages)
         advertised_tools = _advertised_tool_catalog(payload, upstream_limits_only=self.config.upstream_limits_only)
         continuation = self._is_tool_continuation(messages)
+        if continuation and native_audio is None:
+            # Clients may remove the clip but leave a one-element text array.
+            # Normalize only the exact human message bound to the active audio turn.
+            human = next((m for m in reversed(messages) if m["role"] == "user"), None)
+            content = human.get("content") if human else None
+            if (isinstance(content, list) and len(content) == 1 and isinstance(content[0], dict)
+                    and set(content[0]) == {"type", "text"} and content[0]["type"] == "text"
+                    and isinstance(content[0]["text"], str)):
+                candidate = {**human, "content": content[0]["text"]}
+                with self._lock:
+                    current = self._current_session
+                    if current is None and self._continuation_retry is not None:
+                        current = self._continuation_retry.prepared.session
+                    if (current and current.native_audio_digest and current.latest_user_digest == _digest(candidate)):
+                        human["content"] = candidate["content"]
         if continuation:
             # The stop/abandon anchor binds the raw history, not the normalized
             # tool-declaration projection. Do not reuse its digest below.
@@ -3466,6 +3506,8 @@ class GatewayApplication:
                 if session.route != selected_route and not (session.route.managed and selected_route.managed
                         and session.route.public_model == selected_route.public_model):
                     raise GatewayError(409, "tool_continuation_model_mismatch")
+                if native_audio is not None and native_audio.digest != session.native_audio_digest:
+                    raise GatewayError(409, "input_audio_continuation_mismatch")
                 if retry.timer is not None:
                     retry.timer.cancel()
                 session.request_generation += 1
@@ -3474,9 +3516,11 @@ class GatewayApplication:
                 retry.detached = False
                 if not retry.completed:
                     self._current_session = session
-                retry.prepared = PreparedTurn(previous.thread_id, previous.payload, session, True,
-                    request_generation=session.request_generation, cache_comparison=previous.cache_comparison)
-                return retry.prepared
+                resumed = PreparedTurn(previous.thread_id, previous.payload, session, True,
+                    request_generation=session.request_generation, cache_comparison=previous.cache_comparison,
+                    native_audio=native_audio)
+                retry.bind(resumed)
+                return resumed
             # A continuation is client-owned chat history, not a one-use server
             # receipt. Keep a usable memory context, otherwise prepare a new one.
             # Only results verified against issued bindings become host receipts.
@@ -3487,6 +3531,8 @@ class GatewayApplication:
                 self._current_session = current
                 retry.detached = False
             reuse_context = continuation and current is not None
+            if reuse_context and native_audio is not None and current.native_audio_digest != native_audio.digest:
+                raise GatewayError(409, "input_audio_continuation_mismatch")
             if reuse_context:
                 if (current.latest_user_digest is not None and latest_user_digest is not None
                         and current.latest_user_digest != latest_user_digest):
@@ -3781,6 +3827,11 @@ class GatewayApplication:
                         self._short_term_frames.clear()
                         self._short_term_note("discard_missing_identity")
 
+            if not continuation and native_audio is not None:
+                session.native_audio_digest = native_audio.digest
+            if continuation and not reuse_context:
+                # A reconstructed tool history has no attested recording from the original human turn.
+                native_audio = None
             session.host_only_tool_names = host_only_tool_names
             session.request_generation += 1
             session.client_request_id = client_request_id
@@ -3817,6 +3868,7 @@ class GatewayApplication:
                 continuation=continuation,
                 request_generation=session.request_generation,
                 cache_comparison=self._compare_cache_segments(session, messages, forwarded, digests),
+                native_audio=native_audio,
             )
             self._clear_continuation_retry()
             if (continuation and
@@ -4007,7 +4059,7 @@ class GatewayApplication:
             if not self._request_is_current(prepared):
                 return
             retry = self._continuation_retry
-            if retry is not None and retry.prepared is prepared and retry.response is None:
+            if retry is not None and retry.matches(prepared) and retry.response is None:
                 self._clear_continuation_retry()
             call_ids = {
                 value.strip()
@@ -4242,7 +4294,12 @@ class GatewayApplication:
         return projected
 
     def encode_upstream_payload(self, payload: Mapping[str, Any], profile=DEFAULT_PROFILE, route=None,
-                                *, session: TurnSession | None = None) -> bytes:
+                                *, session: TurnSession | None = None,
+                                native_audio: NativeAudio | None = None) -> bytes:
+        if native_audio is not None:
+            if not supports_native_audio(route or self.default_route):
+                raise GatewayError(400, "input_audio_unsupported_route")
+            payload = native_audio.attach(payload)
         try:
             projected = self.image_files.project(self._upstream_execution_projection(payload, profile, session), route or self.default_route)
         except ImageFilesError as exc:
@@ -4890,7 +4947,8 @@ def _stream_protocol_error(reason: str, event_index: int | None = None) -> Gatew
 class _StreamCompletionState:
     """Validate transport termination, not whether the assistant chose to speak."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, audio_input: bool = False) -> None:
+        self.audio_input = audio_input
         self.done = False
         self.finished = False
         self.error = False
@@ -4905,6 +4963,8 @@ class _StreamCompletionState:
         payload = event.payload
         if payload is None:
             return
+        if self.audio_input and "error" in payload:
+            raise GatewayError(502, "upstream_error")
         self.error = self.error or "error" in payload
         choices = payload.get("choices")
         if not isinstance(choices, list):
@@ -5670,6 +5730,15 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                 observe_stable_context(content, expected, prepared.route.api_mode))
         return observe
 
+    @staticmethod
+    def _response_protected_values(prepared: PreparedTurn) -> tuple[str, ...]:
+        protected = tuple(prepared.session.protected_values)
+        if prepared.native_audio is None:
+            return protected
+        # The start of a verbatim echo is enough to stop it. Bound the marker
+        # so the streaming scanner never keeps or compares a recording per delta.
+        return (*protected, prepared.native_audio.data[:64])
+
     def _proxy_json(self, prepared: PreparedTurn) -> None:
         if self._replay_continuation_response(prepared):
             return
@@ -5677,7 +5746,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
         if performance is not None:
             performance.stage = "upstream_encode"
         encoded_payload = self.app.encode_upstream_payload(prepared.payload, prepared.session.execution_profile, prepared.route,
-                                                         session=prepared.session)
+                                                         session=prepared.session, native_audio=prepared.native_audio)
         if performance is not None:
             performance.upstream_request_bytes = len(encoded_payload)
             performance.start_upstream()
@@ -5688,6 +5757,8 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                                           session=prepared.session) as response:
                 if performance is not None:
                     performance.note_upstream_headers(response.status_code)
+                if prepared.native_audio and response.status_code >= 400:
+                    raise GatewayError(response.status_code, "upstream_error")
                 raw_buffer = bytearray()
                 for chunk in response.iter_bytes():
                     if performance is not None:
@@ -5715,12 +5786,11 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                     "code": "upstream_invalid_response",
                 }
             }
+        if prepared.native_audio and isinstance(body, dict) and "error" in body:
+            raise GatewayError(502, "upstream_error")
         if performance is not None:
             performance.note_usage(body)
-        if _contains_protected_value(
-            body,
-            tuple(prepared.session.protected_values),
-        ):
+        if _contains_protected_value(body, self._response_protected_values(prepared)):
             raise GatewayError(502, "upstream_protected_value")
         keep = response_status < 400 and self.app.response_requires_tool_continuation(body)
         bindings: dict[str, ToolExecutionBinding] = {}
@@ -5769,7 +5839,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             return
         exchange = _StreamExchange(
             encoded=self.app.encode_upstream_payload(prepared.payload, prepared.session.execution_profile, prepared.route,
-                                                     session=prepared.session),
+                                                     session=prepared.session, native_audio=prepared.native_audio),
             deadline=float("inf") if self.app.config.upstream_limits_only else time.monotonic() + self.app.config.timeout_seconds,
             route=prepared.route,
             responses_state=prepared.session.responses_state,
@@ -5794,7 +5864,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
         final_body = FinalBodyCollector()
         replay_prefix = bytearray()
         replay_overflow = (self.app._continuation_retry is None or
-                           self.app._continuation_retry.prepared is not prepared)
+                           not self.app._continuation_retry.matches(prepared))
         transport_failed = False
 
         def send_sse_headers() -> None:
@@ -6034,6 +6104,8 @@ class _GatewayHandler(BaseHTTPRequestHandler):
 
                 raw_buffer = bytearray()
                 if response.status_code >= 400:
+                    if prepared.native_audio:
+                        raise GatewayError(response.status_code, "upstream_error")
                     for chunk in upstream_chunks():
                         if not self.app.config.upstream_limits_only and len(raw_buffer) + len(chunk) > self.app.config.max_body_bytes:
                             raise GatewayError(502, "upstream_response_too_large")
@@ -6061,14 +6133,14 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                         performance.stage = "complete"
                     return
 
-                protected = tuple(prepared.session.protected_values)
+                protected = self._response_protected_values(prepared)
                 if _model_visible_protected_values(prepared):
                     if performance is not None:
                         performance.full_buffer = True
                     # A challenge/capability present in model-visible history can
                     # be repeated at any later point.  Preserve the strict
                     # all-or-nothing response boundary for those rare turns.
-                    semantic_completion = _StreamCompletionState()
+                    semantic_completion = _StreamCompletionState(audio_input=prepared.native_audio is not None)
                     framing = _SSEEventBuffer(None if self.app.config.upstream_limits_only else self.app.config.max_body_bytes)
                     for chunk in upstream_chunks():
                         if not self.app.config.upstream_limits_only and len(raw_buffer) + len(chunk) > self.app.config.max_body_bytes:
@@ -6099,7 +6171,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                         exchange.note_usage(event.payload)
                     if not any(event.payload is not None or event.done for event in client_events):
                         raise _stream_protocol_error("missing_data")
-                    completion = _StreamCompletionState()
+                    completion = _StreamCompletionState(audio_input=prepared.native_audio is not None)
                     for event in client_events:
                         completion.feed(event)
                     if time.monotonic() >= exchange.deadline:
@@ -6150,7 +6222,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                 if exchange.inspector is None:
                     exchange.inspector = _IncrementalSSEInspector(protected)
                 inspector = exchange.inspector
-                completion = _StreamCompletionState()
+                completion = _StreamCompletionState(audio_input=prepared.native_audio is not None)
                 semantic_completion = completion
                 deferred_tail: list[bytes] = []
                 deferred_bytes = 0

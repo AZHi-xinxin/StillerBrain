@@ -1,6 +1,6 @@
 {
   "format": "stiller-public-release-state/1",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "scope": "extended-general-deployment-readiness-not-product-release-channel",
   "product_release_channel": "stable",
   "source_frozen": true,
@@ -11,5 +11,5 @@
   "privacy_review_complete": false,
   "user_acceptance_complete": false,
   "publication_authorized": true,
-  "notes": "1.0.6 adds wire-only tool image carrier projection for non-Google OpenAI Chat Completions routes (supporting both image_url and official DeepSeek /v1/image-files projected file_id blocks while collapsing plain-text tool results back to strings), keeping ST source binding, tool-continuation checks, system messages, prefix cache, Google routes, and Responses routes untouched under AGPL-3.0-only."
+  "notes": "Current-turn user audio on the official Google OpenAI-compatible route. MP3 and WAV accompany the user text; text represents prior turns and supplies ST memory input."
 }

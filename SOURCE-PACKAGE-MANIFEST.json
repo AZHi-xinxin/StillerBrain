@@ -1,7 +1,7 @@
 {
   "format": "stiller-source-package/1",
   "distribution": "open-source-stable-release",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "files": [
     {
       "path": ".env.example",
@@ -17,7 +17,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "6318baa67674e0e3323459166763f9af555ae57664642ca5c387e3f6cf4b1360"
+      "sha256": "a1498ce890344c2185f4bf625eaa1216365822837629d6f6a995c87ed67fc231"
     },
     {
       "path": "COMMERCIAL-LICENSE.md",
@@ -37,11 +37,11 @@
     },
     {
       "path": "PRIVACY.md",
-      "sha256": "255f2879a62fa73788b1db4c36b831489a8cd0934a60d1b55d2d88d1f22bf7a8"
+      "sha256": "66fc797b27f23ff6e9f89e66815fd5998d5e49c25f838b04d5c75eaf1378bfa9"
     },
     {
       "path": "README.md",
-      "sha256": "c0d0963b71f7fc059ed4073ba8594f8a5d6edb660f7ded495990c37f94db2f42"
+      "sha256": "7b4c0126e04109758d9fcb243cf700cc33f0732474926b972286627257e4ab10"
     },
     {
       "path": "RELEASE-NOTES-0.2.0-preview.1.md",
@@ -156,6 +156,10 @@
       "sha256": "90655263f5c734a75e26ed1c7a3acabf57e5fe73b9554b838372a832a3f96b64"
     },
     {
+      "path": "RELEASE-NOTES-1.0.7.md",
+      "sha256": "740f2161180702a0b4953b36044d2f98420b31ee55e5e21ea8175de2a0c38abc"
+    },
+    {
       "path": "RELEASE-NOTES-preview.3.md",
       "sha256": "e3a19379b7dccb2a479d856c5e11901284d029c30607a61e46254bdd3e220aef"
     },
@@ -233,7 +237,7 @@
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "81bfc70eb9b1f9c61db11591c2be0aa77b96a98e0c10a1f7280724d37d567a2b"
+      "sha256": "163e04db468eee7c3dc8826d52f8436ad0192625afe63e3039ccce261dbb6f9f"
     },
     {
       "path": "docs/LICENSING-DECISION.md",
@@ -289,11 +293,11 @@
     },
     {
       "path": "docs/PHONE-LOCAL.md",
-      "sha256": "8c19d9bb8368d6422fc52c5b445f93c500946beb5414caa0eaad3bdcd0c5932d"
+      "sha256": "8287abe49e7da9c69756a0ddfdb7c24cc69ec4be694aebac2d962d08e6cfd210"
     },
     {
       "path": "docs/PHONE-UPGRADE.md",
-      "sha256": "4d76452db0041728c8cfda5523be6b7847c2ace06f28220fdfbf62ea0143d03c"
+      "sha256": "ae70e8ca3d6f33e2951541f94d0a253ed2f9cca8b776f1c694b305da96256ca8"
     },
     {
       "path": "docs/RELEASE-CHECKLIST.md",
@@ -1029,7 +1033,7 @@
     },
     {
       "path": "release-state.json",
-      "sha256": "18e0ab8763a2062b40d89ab2ddd63182d2e7522e9996570f9652e1254baeb7cb"
+      "sha256": "ca2adb3035cdd27901d0ff23b7e28f4e6f67c9991fe0c74e4903b5313729160a"
     },
     {
       "path": "requirements-linux-arm64-py312.lock",
@@ -1100,6 +1104,10 @@
       "sha256": "daaca0885b8fd72edb13469ae9fde697da966f2d9aae8ede94858c5ee43ad788"
     },
     {
+      "path": "rikkahub_gateway/native_audio.py",
+      "sha256": "d14ac682f7fc180ae8f010067c755708be6b84bb8954adcc4326ae113cded034"
+    },
+    {
       "path": "rikkahub_gateway/native_self_thought.py",
       "sha256": "e86c70db447f9c365118e1347541d333969f7d4a66baf55db5d0f48acab11add"
     },
@@ -1125,7 +1133,7 @@
     },
     {
       "path": "rikkahub_gateway/server.py",
-      "sha256": "8d0771f86459443daa2aac59012addd28f2b5196489851138f3f4ebf46ab8fff"
+      "sha256": "cc29e01356d2c48f037d7f35212b9998dcb3012587fe4b2aba807b58e9267e52"
     },
     {
       "path": "rikkahub_gateway/short_term.py",
@@ -1398,6 +1406,14 @@
     {
       "path": "rikkahub_gateway/tests/test_manual_routes.py",
       "sha256": "9aa9bee80cda066fa87a78e4b28614f253d440aa45ab3d976e4a1784e68d4ab3"
+    },
+    {
+      "path": "rikkahub_gateway/tests/test_native_audio.py",
+      "sha256": "ff3b3052d3ccb794ea6ebd764792aca055440362d4091822f92a74869a404e6d"
+    },
+    {
+      "path": "rikkahub_gateway/tests/test_native_audio_privacy.py",
+      "sha256": "2e18c95c8c3a006ca460ffa5ae3e50cf60a231f8009a95c12c5a762174f796dd"
     },
     {
       "path": "rikkahub_gateway/tests/test_native_relay_wire.py",
@@ -1936,12 +1952,16 @@
       "sha256": "e302866f93ac2d7f10715449477dd729cf4852ff2e5bcf7f1d260a4d6076157b"
     },
     {
+      "path": "source-release-state-1.0.2.json",
+      "sha256": "56058813d18c0be9ac722649751e17ec5ee452b287890db3831309cc3a8b1093"
+    },
+    {
       "path": "source-release-state-preview.5.json",
       "sha256": "5f21cbf24d9d098a1ee1522268d5763e179958a48fa638eb2a162e9cb5848ab7"
     },
     {
       "path": "source-release-state.json",
-      "sha256": "56058813d18c0be9ac722649751e17ec5ee452b287890db3831309cc3a8b1093"
+      "sha256": "32677b1ce8b9add6071ef5639339bb721fed8e13d4a481e8d583cae1ba6c96cc"
     },
     {
       "path": "stillerbrain_gateway/README.md",

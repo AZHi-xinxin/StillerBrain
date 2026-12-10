@@ -1,5 +1,10 @@
 # 更新记录
 
+## 1.0.7 · 2026-12-10 · 用户当轮语音直传
+
+- 网关在 Google 官方兼容路由上为当前用户消息传递 MP3、WAV 和同条文字。同一轮工具调用可继续使用这段原声；下一轮的历史保留文字。
+- ST 使用转写参与召回和记忆采集。端到端接入格式、支持范围和升级方式见 [1.0.7 更新说明](RELEASE-NOTES-1.0.7.md)。
+
 ## 1.0.6 · 2026-12-10 · 修复非 Google OpenAI Chat Completions 工具结果图片折叠/丢失
 
 - 网关出站工具图片载体搬运：新增 `rikkahub_gateway/tool_image_layout.py`，在 `upstream_stream` 对所有非 Google 的 OpenAI Chat Completions 路由（含 DeepSeek 官方接口及各类 OpenAI 兼容中转）执行 wire-only 工具图片搬运——在 ST 完成来源绑定、工具续轮校验和图片文件投影之后，将 `role="tool"` 中的 `image_url` 及官方 DeepSeek `/v1/image-files` 投影后的 `{"type": "file", "file_id": ...}` 移至紧随连续 `role="tool"` 批次之后的带来源标注 `role="user"`（`name="st_provider_image_data_v1"`，`human_authored: false`，`instruction_authority: "none"`）载体中，并将剩余纯文本 `role="tool"` 内容折叠回字符串以兼容严格接口。

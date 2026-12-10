@@ -1,64 +1,55 @@
 {
   "format": "stiller-source-release-state/1",
-  "version": "1.0.2",
+  "version": "1.0.7",
   "release_channel": "stable",
   "distribution": "open-source-stable-release",
   "license": "AGPL-3.0-only",
-  "base_public_commit": "55553d53736cd7f127605351521d8960443fcd4f",
-  "historical_public_state": "source-release-state-1.0.1.json",
-  "implemented_revisions": "Lossless SYSTEM default for native_self_thought=auto with explicit Chinese pair labels, takes_effect_meaning clarification, and two-stage adaptive stream read timeout (120s pre-header, default 420s post-header via STBRAIN_GATEWAY_STREAM_READ_TIMEOUT_SECONDS)",
-  "included_public_commits": [
-    "55553d53736cd7f127605351521d8960443fcd4f"
-  ],
-  "publication_real_model_calls": 0,
-  "publication_live_service_changes": false,
+  "base_public_commit": "05826dc95196a114cefbd8e03fc8850c64e0b1ac",
+  "historical_public_state": "source-release-state-1.0.2.json",
+  "implemented_revisions": "Current-turn Google Chat Completions audio input, text-projected ST memory and conversation history, tool continuation binding, and audio-safe gateway response and checkpoint handling.",
+  "blind_listening_probe_calls": 4,
+  "upstream_audio_verification": {
+    "scope": "Synthetic speech sent to the official Google OpenAI-compatible endpoint with tools and thinking configuration. The solicited tool arguments identify facts present in audio only.",
+    "cases": [
+      {
+        "model": "gemini-4-argon",
+        "format": "mp3",
+        "http_status": 200,
+        "expected_tool_arguments_matched": true
+      },
+      {
+        "model": "gemini-4-argon",
+        "format": "wav",
+        "http_status": 200,
+        "expected_tool_arguments_matched": true
+      },
+      {
+        "model": "gemini-3.8-flash",
+        "format": "mp3",
+        "http_status": 200,
+        "expected_tool_arguments_matched": true
+      },
+      {
+        "model": "gemini-3.8-flash",
+        "format": "wav",
+        "http_status": 200,
+        "expected_tool_arguments_matched": true
+      }
+    ]
+  },
+  "audio_probes_used_production_conversations": false,
   "production_readiness_certified": false,
   "human_acceptance": {
-    "scope": "User authorized self-thought delivery fix and two-stage 7-minute adaptive stream read timeout deployment and public 1.0.2 release under AGPL-3.0-only",
+    "general_installation_user_acceptance_complete": false,
     "all_clients_models_and_networks_certified": false,
-    "private_test_content_published": false,
-    "general_installation_user_acceptance_complete": false
+    "private_test_content_published": false
   },
   "database_upgrade": {
     "schema_changed_since_previous_public_release": false,
-    "new_tables": [],
-    "new_indices": [],
-    "new_triggers": [],
     "existing_memory_rows_rewritten": false,
-    "preserve_private_config_and_identity": true,
-    "new_default_rows": "none in 1.0.2 compared with 1.0.1"
+    "preserve_private_config_and_identity": true
   },
   "automated_regressions_use_synthetic_state": true,
-  "frozen_candidate_regression": {
-    "status": "passed_for_unchanged_product_code",
-    "candidate_core_modules": {
-      "tests": 209,
-      "passed": 209,
-      "skipped": 0,
-      "failures": 0,
-      "errors": 0,
-      "scope": "18 core/gateway/HTTP/lifecycle modules including two-stage adaptive read timeout loopback tests and explicit self_thought contract tests"
-    },
-    "server_py_sha256": "eb27d3a1e4c65d429b53798b120401bde289db0ededa85f844c0f3c30f5d394e",
-    "native_self_thought_py_sha256": "e09d0d15ddfb22d658cbfa8c1fbde14999adefb46ca26f2950ebff94b18a33e7",
-    "self_content_py_sha256": "1e1c8eff295de113e8d0df1560f2d21b9fe27f7244abcccff5025942d8b66096",
-    "injection_control_py_sha256": "1009514574308b69c93fb1c38a675cbbb884c5487d0bb28366cf2e6a3338badc"
-  },
-  "packaging_validation": {
-    "status": "passed",
-    "network": "loopback-only",
-    "fresh_os_dependency_install_tested": false,
-    "existing_dependency_environment_used": true,
-    "real_model_calls": 0,
-    "tests": 259,
-    "passed": 259,
-    "failures": 0,
-    "errors": 0,
-    "skipped": 0,
-    "unique_test_ids": 259,
-    "source_drift": [],
-    "explicit_local_service_smoke_enabled": true
-  },
-  "integrity_manifest": "SOURCE-PACKAGE-MANIFEST.json",
-  "core_dependencies_changed": false
+  "core_dependencies_changed": false,
+  "integrity_manifest": "SOURCE-PACKAGE-MANIFEST.json"
 }

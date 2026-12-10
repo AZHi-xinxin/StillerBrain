@@ -45,6 +45,7 @@ from .reasoning_control import apply_upstream_reasoning_control
 from .responses_adapter import ResponsesAdapter, ResponsesTurnState
 from runtime.version import current_version as _stiller_version
 from .google_stream import GoogleStreamResponse, is_google_chat_route, google_chat_payload
+from .tool_image_layout import chat_completions_tool_image_payload
 from .context_wire_evidence import observe_stable_context
 from .native_self_thought import selected_native, valid_native, layout_contract
 from runtime.self_thought_history import HISTORY_CONTRACT, BUNDLE_CONTRACT
@@ -4064,6 +4065,11 @@ class GatewayApplication:
             payload = json.loads(content)
             google_stream = payload.get("stream") is True
             adapted = google_chat_payload(payload)
+            if adapted is not payload:
+                content = json.dumps(adapted, ensure_ascii=False, separators=(",", ":")).encode()
+        elif route.api_mode == "chat_completions":
+            payload = json.loads(content)
+            adapted = chat_completions_tool_image_payload(payload)
             if adapted is not payload:
                 content = json.dumps(adapted, ensure_ascii=False, separators=(",", ":")).encode()
         def wrap(response):

@@ -1,5 +1,15 @@
 # 更新记录
 
+## 1.0.6 · 2026-12-10 · 修复非 Google OpenAI Chat Completions 工具结果图片折叠/丢失
+
+- 网关出站工具图片载体搬运：新增 `rikkahub_gateway/tool_image_layout.py`，在 `upstream_stream` 对所有非 Google 的 OpenAI Chat Completions 路由（含 DeepSeek 官方接口及各类 OpenAI 兼容中转）执行 wire-only 工具图片搬运——在 ST 完成来源绑定、工具续轮校验和图片文件投影之后，将 `role="tool"` 中的 `image_url` 及官方 DeepSeek `/v1/image-files` 投影后的 `{"type": "file", "file_id": ...}` 移至紧随连续 `role="tool"` 批次之后的带来源标注 `role="user"`（`name="st_provider_image_data_v1"`，`human_authored: false`，`instruction_authority: "none"`）载体中，并将剩余纯文本 `role="tool"` 内容折叠回字符串以兼容严格接口。
+- 严格边界保持：仅作用于含工具图片的非 Google `chat_completions` 出站拷贝，不合并 `system` 消息，不改动 `assistant`/`user`/`system`、ST 来源绑定与历史记录，跨轮前缀缓存逐字节稳定；Google 兼容路由与 `responses` 路由保持既有行为不变。
+- 模块一局部补丁提示清晰化：为 `self_model_patch` 及模块一常见门禁拒绝码补充具体中文 `why_locked` 说明与出错 JSON 路径（如提示思考附注对象的 `/definition` 或 `/thought` 子路径、或核对外层 `/active_identity_capsule` 前缀），便于 AI 准确修正局部补丁。
+- 文档补充：在 `docs/INSTALL.md` 与 `docs/PHONE-LOCAL.md` 补充提醒，从 Releases 下载解压完整源码包后先运行 `scripts/check_source_package.py` 校验完整性再安装或手动升级。
+- 无数据库结构或核心依赖变更，沿用 AGPL-3.0-only。
+
+完整包与用法见 [1.0.6 更新说明](RELEASE-NOTES-1.0.6.md)。
+
 ## 1.0.5 · 2026-12-08 · 修复动态自我思考破坏前缀缓存
 
 - 前缀缓存稳定性修复：在 `native_self_thought="auto"` / `"on"` 下，区分稳定基础 `self_thought` 与本轮动态召回 `self_thought`；仅将稳定基础 `self_thought` 置于最前方前缀，动态召回的 `self_thought` 改为尾部动态段投放，避免因每轮召回集合变化破坏上游 Prompt Prefix Cache。

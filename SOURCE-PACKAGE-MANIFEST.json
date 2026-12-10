@@ -1,7 +1,7 @@
 {
   "format": "stiller-source-package/1",
   "distribution": "open-source-stable-release",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "files": [
     {
       "path": ".env.example",
@@ -17,7 +17,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "9928afbd1b437e386af6f51783bf18c2cd4fdac0d9913a37d83bc354ac66f1ab"
+      "sha256": "6318baa67674e0e3323459166763f9af555ae57664642ca5c387e3f6cf4b1360"
     },
     {
       "path": "COMMERCIAL-LICENSE.md",
@@ -41,7 +41,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "7b37e835ae9e25c2c5b07e11a80675e34f15cce8b298dc862e03e9eefc0bda02"
+      "sha256": "c0d0963b71f7fc059ed4073ba8594f8a5d6edb660f7ded495990c37f94db2f42"
     },
     {
       "path": "RELEASE-NOTES-0.2.0-preview.1.md",
@@ -152,6 +152,10 @@
       "sha256": "62c8abe29a47782bc8bca3d363f01e75e3a4d3e570876358ec8b875ab8141b4a"
     },
     {
+      "path": "RELEASE-NOTES-1.0.6.md",
+      "sha256": "90655263f5c734a75e26ed1c7a3acabf57e5fe73b9554b838372a832a3f96b64"
+    },
+    {
       "path": "RELEASE-NOTES-preview.3.md",
       "sha256": "e3a19379b7dccb2a479d856c5e11901284d029c30607a61e46254bdd3e220aef"
     },
@@ -229,7 +233,7 @@
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "498e08404037a62f6903eaa94851c48e648410f3e8b1dc29567ddd00e3318097"
+      "sha256": "81bfc70eb9b1f9c61db11591c2be0aa77b96a98e0c10a1f7280724d37d567a2b"
     },
     {
       "path": "docs/LICENSING-DECISION.md",
@@ -285,11 +289,11 @@
     },
     {
       "path": "docs/PHONE-LOCAL.md",
-      "sha256": "b3d515d43da1167fd47410341df191406ce2a9e2c1c83665b84b67e81079a484"
+      "sha256": "8c19d9bb8368d6422fc52c5b445f93c500946beb5414caa0eaad3bdcd0c5932d"
     },
     {
       "path": "docs/PHONE-UPGRADE.md",
-      "sha256": "29388868e0976c43755e3ad5b043a9c0605d1b57127cb317551525c99aac1f4a"
+      "sha256": "4d76452db0041728c8cfda5523be6b7847c2ace06f28220fdfbf62ea0143d03c"
     },
     {
       "path": "docs/RELEASE-CHECKLIST.md",
@@ -1025,7 +1029,7 @@
     },
     {
       "path": "release-state.json",
-      "sha256": "bac54286f7cb7ee5f27a70670c388821bd3727c73239d4cf28b17f3f03745042"
+      "sha256": "18e0ab8763a2062b40d89ab2ddd63182d2e7522e9996570f9652e1254baeb7cb"
     },
     {
       "path": "requirements-linux-arm64-py312.lock",
@@ -1121,7 +1125,7 @@
     },
     {
       "path": "rikkahub_gateway/server.py",
-      "sha256": "fcc8cdee9c9c76cbb4b112ed3597c7a7b38e4a7eea1851c0f6c215275913563c"
+      "sha256": "8d0771f86459443daa2aac59012addd28f2b5196489851138f3f4ebf46ab8fff"
     },
     {
       "path": "rikkahub_gateway/short_term.py",
@@ -1512,12 +1516,20 @@
       "sha256": "9cfa4e2b8035429165bd8ab3d92eaaf700f941c1ab9007cc33d9d98f61f0cebc"
     },
     {
+      "path": "rikkahub_gateway/tests/test_tool_image_layout.py",
+      "sha256": "048447e732d09b7faf495a341d921a9454b4a90f5710ee1d3112f6d718fb8863"
+    },
+    {
       "path": "rikkahub_gateway/tests/test_tool_result_wait_timeout.py",
       "sha256": "b1a4a360efa500e49997e0ae7a8c0b73aced4a754bb89dbdd7a9d6a4a2e6a3fc"
     },
     {
       "path": "rikkahub_gateway/tool_execution.py",
       "sha256": "d3efafcf745aa04bcf2a90987818e33ba40c416015fbac9a505bd3f3529f7b53"
+    },
+    {
+      "path": "rikkahub_gateway/tool_image_layout.py",
+      "sha256": "dce619338265b53c4799d787425d71399a541de0aa1d14a0719349c27b87dca4"
     },
     {
       "path": "runtime/__init__.py",
@@ -1641,7 +1653,7 @@
     },
     {
       "path": "runtime/onboarding.py",
-      "sha256": "6025b2d2d25c28a925f6647b8481dccb7799cf5283877e331f8e747910cf0952"
+      "sha256": "de8ee132186059d63db0feb472084eb39ebd69ed345e83b35363700f9477ddb2"
     },
     {
       "path": "runtime/ordinary_access.py",
@@ -2242,6 +2254,10 @@
     {
       "path": "tests/test_self_model_patch.py",
       "sha256": "459ad970d2c50d808df9eb95ac82627a2a2784794cee14695f5ced062f65fffe"
+    },
+    {
+      "path": "tests/test_self_model_patch_deny_clarity.py",
+      "sha256": "f3e5bfd00350848d02160778999d12964a0b8632d7fa7d634eb02885192ddfb0"
     },
     {
       "path": "tests/test_self_model_projection_refresh.py",

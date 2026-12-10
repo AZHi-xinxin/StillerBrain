@@ -4507,13 +4507,63 @@ class ModuleOneOnboardingStore:
                 "pointer_changed": False,
             }
 
+    _DENY_WHY_TEXT: dict[str, str] = {
+        "text_replace_requires_string": (
+            "局部补丁失败：text_replace 只能修改纯字符串字段；"
+            "若目标是带思考附注的对象，请改指其 /definition 或 /thought 子路径，或改用 replace。"
+        ),
+        "patch_path_not_found": (
+            "局部补丁失败：找不到指定的 JSON 路径，请核对是否漏写外层前缀"
+            "（如 /active_identity_capsule/...）或键名拼写。"
+        ),
+        "invalid_patch_path": "局部补丁失败：JSON 路径格式无效（需以 / 开头或为空根路径）。",
+        "invalid_patch_path_escape": "局部补丁失败：JSON 路径中的转义序列无效（仅支持 ~0 与 ~1）。",
+        "invalid_array_index": "局部补丁失败：数组下标必须是合法非负整数。",
+        "array_index_out_of_range": "局部补丁失败：数组下标超出当前列表长度范围。",
+        "patch_parent_not_container": "局部补丁失败：路径的父节点不是对象或数组，无法继续定位子节点。",
+        "patch_operations_required": "局部补丁失败：缺少非空的 operations 操作列表。",
+        "invalid_patch_operation": "局部补丁失败：operations 中的条目必须是合法对象。",
+        "unknown_patch_operation": (
+            "局部补丁失败：不支持的补丁操作名"
+            "（支持 add / insert / replace / remove / text_replace / set_thought / remove_thought）。"
+        ),
+        "invalid_patch_operation_fields": "局部补丁失败：该补丁操作的参数字段不完整或包含多余字段。",
+        "patch_value_not_json": "局部补丁失败：提供的补丁值不是合法可序列化 JSON。",
+        "patch_content_not_json": "局部补丁失败：基线内容不是合法可序列化 JSON。",
+        "patch_root_already_exists": "局部补丁失败：不能对根路径执行 add，请使用 replace 或指定子路径。",
+        "add_requires_object_parent": "局部补丁失败：add 只能向对象添加新键；数组新增请改用 insert。",
+        "patch_target_already_exists": "局部补丁失败：add 目标路径已存在；修改已有字段请改用 replace 或 text_replace。",
+        "insert_requires_array": "局部补丁失败：insert 只能作用于数组字段。",
+        "insert_index_out_of_range": "局部补丁失败：insert 的插入位置超出数组范围。",
+        "cannot_remove_json_root": "局部补丁失败：不能删除模块一根对象。",
+        "invalid_text_replace_arguments": "局部补丁失败：text_replace 的 old 必须为非空字符串且 new 必须为字符串。",
+        "text_replace_not_found": "局部补丁失败：目标字符串中未找到要替换的 old 原文片段，请核对当前内容。",
+        "text_replace_ambiguous": "局部补丁失败：目标字符串中出现多处相同的 old 片段，请提供更长上下文以唯一匹配。",
+        "thought_entry_required": "局部补丁失败：remove_thought 只能用于带思考附注的条目。",
+        "patch_basis_required": "局部补丁失败：需明确提供 basis_revision_id 或 basis_candidate_id 之一作为修改基线。",
+        "patch_basis_not_current": "局部补丁失败：指定的补丁基线已不是当前生效版本或待审候选，请先重新查询最新基线。",
+        "patch_basis_integrity_failure": "局部补丁失败：基线内容完整性校验未通过。",
+        "no_content_change": "提交未生效：本次修改后内容与当前版本完全一致，没有实际改动。",
+        "state_version_conflict": "模块一状态版本号已变化，请重新读取当前状态后再提交。",
+        "active_revision_conflict": "当前生效版本已更新，请基于最新 active_revision_id 重新核对后提交。",
+        "candidate_not_current": "指定的 candidate_id 不是当前待审候选，请确认最新候选编号。",
+        "candidate_content_conflict": "候选内容哈希不匹配，请以最新提交返回的 content_hash 为准。",
+        "candidate_not_pending": "该候选已不在待确认状态（可能已激活或已撤回）。",
+        "confirmation_boolean_required": "确认参数 ai_confirmation 必须是 JSON 布尔值 true 或 false（不能是字符串）。",
+        "credential_or_secret_detected": "提交内容包含受保护凭据或密钥，已拦截未保存。",
+        "brain_open_required": "当前轮次尚未打开模块一上下文，请先调用 stbrain_open。",
+        "same_wake_activation_forbidden": "同一轮内禁止直接激活，需在更晚的真实外部唤醒中独立确认。",
+    }
+
     @staticmethod
     def _deny(state: sqlite3.Row, reason: str) -> dict[str, Any]:
         result = {
             "decision": reason,
             "reason_codes": [reason],
             "current_stage": state["stage"],
-            "why_locked": "请求没有通过模块一的服务端门禁。",
+            "why_locked": ModuleOneOnboardingStore._DENY_WHY_TEXT.get(
+                reason, "请求没有通过模块一的服务端门禁。"
+            ),
             "allowed_actions": list(ACTION_ALLOWLIST[state["stage"]]),
             "next_action": NEXT_ACTION_TEXT[state["stage"]],
             "wake_boundary_required": state["stage"] == "draft_only_recovery",
@@ -5366,6 +5416,9 @@ class ModuleOneOnboardingStore:
         except SelfModelPatchError as error:
             result = self._deny(state, error.code)
             result["patch_error"] = {"code": error.code, "operation_index": error.operation_index, "path": error.path}
+            if isinstance(error.path, str) and error.path:
+                safe_path = error.path[:160]
+                result["why_locked"] = f"{result['why_locked']}（路径：{safe_path}）"
             return result
         if _sha256(content) == row["content_hash"]:
             return self._deny(state, "no_content_change")

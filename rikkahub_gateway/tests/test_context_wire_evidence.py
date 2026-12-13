@@ -53,6 +53,16 @@ class ContextWireEvidenceTests(unittest.TestCase):
         for content in cases:
             self.assertTrue(self.observe([{"role": "system", "content": content}])["outbound_stable_preserved"])
 
+    def test_anthropic_observes_top_level_system_only_in_native_mode(self):
+        top = [{"type": "text", "text": PIN}]
+        user = [{"role": "user", "content": PIN}]
+        observed = observe_stable_context(json.dumps({"system": top, "messages": user}).encode(),
+                                          {"content": PIN}, "anthropic_messages")
+        self.assertTrue(observed["outbound_stable_preserved"])
+        self.assertEqual(1, observed["outbound_system_message_count"])
+        self.assertNotIn(PIN, str(observed))
+        self.assertFalse(self.observe(user, system=top)["outbound_stable_preserved"])
+
     def test_no_expected_is_unknown_not_success(self):
         result = self.observe([{"role": "system", "content": "anything"}], expected=None)
         self.assertTrue(result["outbound_context_checked"])

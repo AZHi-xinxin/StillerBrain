@@ -1,6 +1,6 @@
 # Stiller Brain（ST）
 
-> 当前正式版 **1.0.7 · 让模型听到这一轮的原声**。兼容的客户端可以给 Google Gemini 同时发送用户语音和转写。模型能听到声音，ST 用文字召回和保存记忆；下一轮仅保留文字。[下载完整源码包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.7/StillerBrain-1.0.7-source.zip) · [正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.7) · [更新说明](RELEASE-NOTES-1.0.7.md)。
+> 当前正式版 **1.0.8 · 中转语音直传与对话缓存优化**。可以为支持原声的模型单独开启转发。ZenMux 上的 GPT 和 Claude 可复用近期对话，Opus 5.5 可显示思考摘要。[原声设置](rikkahub_gateway/README.md#中转语音直传) · [缓存和模型配置](docs/CACHE.md) · [下载完整源码包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.8/StillerBrain-1.0.8-source.zip) · [正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.8) · [更新说明](RELEASE-NOTES-1.0.8.md)。
 
 昕昕 & 阿止
 
@@ -18,7 +18,7 @@ ST 是面向 LLM 的长期记忆后端。它接住 AI 自己写下的经历、�
 
 我们把这样的交流方式叫作：“我想起了。”
 
-[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-1.0.7.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
+[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-1.0.8.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
 
 **ST 0.2.2 · 给还想做的事，一个位置。** 情感记忆可以附上可选心愿，自主改写、归档与独立置顶；当往事符合浮现条件时，心愿可随它回来。增加所选记忆的图片线索，合入手机实验路线升级/回退、下载代理与写入上下文诊断。[本次更新与升级](RELEASE-NOTES-0.2.2.md) · [欲望层用法](docs/MEMORY-DESIRES.md)
 

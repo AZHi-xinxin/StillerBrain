@@ -40,13 +40,17 @@ import httpx
 from .balance import BalanceError, read_balance
 from .image_files import ImageFiles, ImageFilesError, MAX_REQUEST_BYTES as IMAGE_FILES_MAX_REQUEST_BYTES
 from .atlas import AtlasGateway, handle_atlas_request
-from .routes import GatewayRoute, MAX_EXTRA_ROUTES, routes_from_env, validate_route
+from .routes import (AudioRoutes, GatewayRoute, MAX_EXTRA_ROUTES, audio_routes_from_env,
+                     routes_from_env, validate_audio_routes, validate_route)
 from .reasoning_control import apply_upstream_reasoning_control
 from .responses_adapter import ResponsesAdapter, ResponsesTurnState
+from .opus_bridge import MESSAGES_URL, OpusTurnState, project_opus
 from runtime.version import current_version as _stiller_version
 from .google_stream import GoogleStreamResponse, is_google_chat_route, google_chat_payload
 from .tool_image_layout import chat_completions_tool_image_payload
-from .native_audio import NativeAudio, NativeAudioError, project_input_audio, supports_native_audio
+from .zenmux_cache import (has_client_cache_policy, is_zenmux_opus,
+                           mark_opus_history, mark_zenmux_history, reconcile_opus_usage)
+from .native_audio import NativeAudio, NativeAudioError, is_zenmux_astra, project_input_audio, supports_native_audio
 from .context_wire_evidence import observe_stable_context
 from .native_self_thought import selected_native, valid_native, layout_contract
 from runtime.self_thought_history import HISTORY_CONTRACT, BUNDLE_CONTRACT
@@ -1003,8 +1007,10 @@ class GatewayConfig:
     management_forbidden_tokens: tuple[str, ...] = field(default=(), repr=False)
     max_tool_tail_bytes: int = DEFAULT_MAX_TOOL_TAIL_BYTES
     stream_keepalive_seconds: float = DEFAULT_STREAM_KEEPALIVE_SECONDS
+    audio_routes: AudioRoutes = field(default=(), repr=False)
 
     def __post_init__(self) -> None:
+        validate_audio_routes(self.audio_routes)
         if (not isinstance(self.claude_cache_routes, tuple)
                 or len(self.claude_cache_routes) > MAX_EXTRA_ROUTES + 1
                 or any(not isinstance(name, str) or not 1 <= len(name) <= 128
@@ -1168,6 +1174,7 @@ class GatewayConfig:
             stream_keepalive_seconds=float(os.environ.get("STBRAIN_GATEWAY_STREAM_KEEPALIVE_SECONDS", str(DEFAULT_STREAM_KEEPALIVE_SECONDS))),
             context_layout=os.environ.get("STBRAIN_GATEWAY_CONTEXT_LAYOUT", "legacy"),
             claude_cache_routes=_claude_cache_routes_from_env(),
+            audio_routes=audio_routes_from_env(os.environ),
             native_self_thought=os.environ.get("STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT", "auto"),
             opencode_go_session=_opencode_go_session_from_env(),
             short_term_enabled=os.environ.get("STBRAIN_GATEWAY_SHORT_TERM", "1") == "1",
@@ -1332,6 +1339,7 @@ class TurnSession:
     client_disconnect_watch: Any = field(default=None, repr=False)
 
     responses_state: ResponsesTurnState = field(default_factory=ResponsesTurnState, repr=False)
+    opus_state: OpusTurnState = field(default_factory=OpusTurnState, repr=False)
 
 
 @dataclass
@@ -1350,6 +1358,13 @@ class PreparedTurn:
         if self.session.route is None:
             raise GatewayError(409, "tool_continuation_route_missing")
         return self.session.route
+
+    @property
+    def wire_route(self) -> GatewayRoute:
+        # Keep the configured route for lineage, cache marking and the next text turn.
+        if self.native_audio is not None and is_zenmux_astra(self.route):
+            return replace(self.route, api_mode="responses")
+        return self.route
 
 
 @dataclass
@@ -2594,10 +2609,10 @@ class GatewayApplication:
             cleaned.append(copy.deepcopy(message))
         return cleaned
 
-    @staticmethod
-    def _project_input_audio(messages, *, route, human_chat):
+    def _project_input_audio(self, messages, *, route, human_chat):
         try:
-            return project_input_audio(messages, route=route, human_chat=human_chat)
+            return project_input_audio(messages, route=route, human_chat=human_chat,
+                                       audio_routes=self.config.audio_routes)
         except NativeAudioError as exc:
             raise GatewayError(exc.status, exc.code) from None
 
@@ -3693,12 +3708,15 @@ class GatewayApplication:
                         except GatewayError:
                             pass
                     raise
+                claude_cache_compat = self.config.uses_claude_user_data_layout(selected_route) or (
+                    profile == DEFAULT_PROFILE and input_origin == "human_message"
+                    and is_zenmux_opus(selected_route) and not has_client_cache_policy(payload))
                 context_layout = (self._context_layout(messages, digests)
                                   if self.config.context_layout == "anchored-v1" else None)
                 if self.config.context_layout == "tail-context-v2":
                     context_layout = {"contract": TAIL_CONTEXT_LAYOUT_CONTRACT,
                                       "insertion_rule": "after-client-messages"}
-                    if ((selected_route.upstream_model == "deepseek-v4-pro" or self.config.uses_claude_user_data_layout(selected_route)
+                    if ((selected_route.upstream_model == "deepseek-v4-pro" or claude_cache_compat
                              or is_google_chat_route(selected_route))
                             and input_origin == "human_message"
                             and any(m.get("role") == "user" for m in messages)
@@ -3774,7 +3792,7 @@ class GatewayApplication:
                     created_at=time.time(),
                     expires_at=expires_at,
                     route=selected_route,
-                    claude_cache_compat=self.config.uses_claude_user_data_layout(selected_route),
+                    claude_cache_compat=claude_cache_compat,
                     execution_profile=profile,
                     input_origin=input_origin,
                     input_event_id=str(source_event_id),
@@ -4112,6 +4130,7 @@ class GatewayApplication:
     def upstream_stream(self, route: GatewayRoute, *, content, timeout=None, responses_state=None,
                         context_observer=None, session: TurnSession | None = None):
         adapter = None
+        native_opus = False
         google_stream = False
         if is_google_chat_route(route):
             payload = json.loads(content)
@@ -4122,7 +4141,15 @@ class GatewayApplication:
         elif route.api_mode == "chat_completions":
             payload = json.loads(content)
             adapted = chat_completions_tool_image_payload(payload)
-            if adapted is not payload:
+            projection = None
+            if (route.public_model == "zenmux-claude-opus-5-5" and session is not None
+                    and session.input_origin == "human_message" and session.execution_profile == DEFAULT_PROFILE):
+                limit = None if self.config.upstream_limits_only else self.config.max_request_body_bytes
+                projection = project_opus(route, adapted, session.opus_state, limit)
+            if projection is not None:
+                native_opus = True
+                adapter, content = projection
+            elif adapted is not payload:
                 content = json.dumps(adapted, ensure_ascii=False, separators=(",", ":")).encode()
         def wrap(response):
             if adapter is not None:
@@ -4132,27 +4159,35 @@ class GatewayApplication:
                                             _parse_sse_event)
             return response
         if route.api_mode == "responses":
-            adapter = ResponsesAdapter(json.loads(content), responses_state, upstream_limits_only=self.config.upstream_limits_only)
+            adapter = ResponsesAdapter(json.loads(content), responses_state,
+                                       upstream_limits_only=self.config.upstream_limits_only,
+                                       zenmux_audio=is_zenmux_astra(route))
             content = json.dumps(adapter.request(), ensure_ascii=False, separators=(",", ":")).encode()
         if context_observer is not None:
             try:
                 context_observer(content)
             except Exception:
                 pass  # Observability cannot interrupt or change model requests.
+        if native_opus:
+            url = MESSAGES_URL
+            headers = {"x-api-key": route.api_key, "anthropic-version": "2023-06-01",
+                       "Content-Type": "application/json", "Accept": "text/event-stream" if adapter.streaming else "application/json",
+                       "User-Agent": "StillerBrain-Gateway"}
+        else:
+            url = self.upstream_url(route)
+            headers = self.upstream_headers(route, session=session)
         if route.proxy_url:
             with httpx.Client(proxy=route.proxy_url,
                               timeout=timeout if timeout is not None else self.config.timeout_seconds,
                               trust_env=False, follow_redirects=False) as proxy_client:
-                with proxy_client.stream("POST", route.completion_url,
-                        headers=self.upstream_headers(route, session=session),
-                        content=content) as response:
+                with proxy_client.stream("POST", url, headers=headers, content=content) as response:
                     yield wrap(response)
             return
         if route.managed:
             try:
                 with managed_stream(route, content=content,
                                     timeout=timeout if timeout is not None else self.config.timeout_seconds,
-                                    request_headers=self.upstream_headers(route, session=session)) as response:
+                                    request_headers=headers) as response:
                     yield wrap(response)
             except ManagementError:
                 raise GatewayError(502, "upstream_unavailable") from None
@@ -4160,8 +4195,7 @@ class GatewayApplication:
             arguments = {"content": content}
             if timeout is not None:
                 arguments["timeout"] = timeout
-            with self.upstream.stream("POST", self.upstream_url(route), headers=self.upstream_headers(route, session=session),
-                                      **arguments) as response:
+            with self.upstream.stream("POST", url, headers=headers, **arguments) as response:
                 yield wrap(response)
 
     def upstream_headers(self, route: GatewayRoute | None = None, *, session: TurnSession | None = None) -> dict[str, str]:
@@ -4297,19 +4331,28 @@ class GatewayApplication:
                                 *, session: TurnSession | None = None,
                                 native_audio: NativeAudio | None = None) -> bytes:
         if native_audio is not None:
-            if not supports_native_audio(route or self.default_route):
+            if not supports_native_audio(route or self.default_route, self.config.audio_routes):
                 raise GatewayError(400, "input_audio_unsupported_route")
             payload = native_audio.attach(payload)
         try:
             projected = self.image_files.project(self._upstream_execution_projection(payload, profile, session), route or self.default_route)
         except ImageFilesError as exc:
             raise GatewayError(exc.status, exc.code) from None
-        encoded = json.dumps(
-            projected,
-            ensure_ascii=False,
-            separators=(",", ":"),
-        ).encode("utf-8")
+        outgoing = projected
+        if (session is not None and session.input_origin == "human_message"
+                and session.execution_profile == DEFAULT_PROFILE):
+            target = route or self.default_route
+            if (session.claude_cache_compat and is_zenmux_opus(target)
+                    and layout_contract(session.context_bundle) == USER_DATA_CONTEXT_LAYOUT_CONTRACT):
+                outgoing = mark_opus_history(projected)
+            else:
+                outgoing = mark_zenmux_history(projected, target)
+        encoded = json.dumps(outgoing, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         if not self.config.upstream_limits_only and len(encoded) > self.config.max_request_body_bytes:
+            if outgoing is not projected:
+                original = json.dumps(projected, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                if len(original) <= self.config.max_request_body_bytes:
+                    return original
             raise GatewayError(413, "request_too_large")
         return encoded
 
@@ -5726,8 +5769,8 @@ class _GatewayHandler(BaseHTTPRequestHandler):
         expected = (native["stable_messages"] if native else
                     bundle["stable_message"] if bundle is not None and bundle["layout"] is not None else prepared.session.message)
         def observe(content):
-            performance.note_outbound_context(
-                observe_stable_context(content, expected, prepared.route.api_mode))
+            mode = "anthropic_messages" if prepared.session.opus_state.using_messages else prepared.wire_route.api_mode
+            performance.note_outbound_context(observe_stable_context(content, expected, mode))
         return observe
 
     @staticmethod
@@ -5751,7 +5794,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             performance.upstream_request_bytes = len(encoded_payload)
             performance.start_upstream()
         try:
-            with self.app.upstream_stream(prepared.route, content=encoded_payload,
+            with self.app.upstream_stream(prepared.wire_route, content=encoded_payload,
                                           responses_state=prepared.session.responses_state,
                                           context_observer=self._context_wire_observer(prepared),
                                           session=prepared.session) as response:
@@ -5807,6 +5850,8 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             bindings = self.app.bind_response_tool_calls(prepared, decorated)
         if isinstance(body, dict) and response_status < 400:
             body["model"] = prepared.route.public_model
+            if "error" not in body:
+                reconcile_opus_usage(body, prepared.route)
         delivered = False
         final_body = FinalBodyCollector()
         if 200 <= response_status < 300 and not keep:
@@ -5841,7 +5886,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             encoded=self.app.encode_upstream_payload(prepared.payload, prepared.session.execution_profile, prepared.route,
                                                      session=prepared.session, native_audio=prepared.native_audio),
             deadline=float("inf") if self.app.config.upstream_limits_only else time.monotonic() + self.app.config.timeout_seconds,
-            route=prepared.route,
+            route=prepared.wire_route,
             responses_state=prepared.session.responses_state,
             disconnect_watch=getattr(self, "_client_disconnect_watch", None),
             context_observer=self._context_wire_observer(prepared),
@@ -5945,13 +5990,12 @@ class _GatewayHandler(BaseHTTPRequestHandler):
 
         def write_completion_event(event: _ParsedSSEEvent) -> None:
             nonlocal replay_overflow
-            # Reconcile only the public model identifier after the original
-            # event passed protected-value checks and any tool commit barrier.
-            # Nested data/arguments, usage and provider error events are kept.
+            # Apply client-facing metadata after protected-value checks and tool commit.
             final_body.feed(event.payload)
             if event.payload is not None and "error" not in event.payload:
                 payload = dict(event.payload)
                 payload["model"] = prepared.route.public_model
+                reconcile_opus_usage(payload, prepared.route)
                 canonical = _canonical_client_sse_event(
                     _ParsedSSEEvent(raw=b"", payload=payload)
                 )

@@ -31,7 +31,7 @@ def tool_name(name):
     return "stf_" + hashlib.sha256(name.encode()).hexdigest()[:48]
 
 
-def content_parts(content, *, assistant=False):
+def content_parts(content, *, assistant=False, zenmux_audio=False):
     if isinstance(content, str):
         return content
     result = []
@@ -41,7 +41,14 @@ def content_parts(content, *, assistant=False):
             item = {"type": "output_text" if assistant else "input_text", "text": part["text"]}
             if assistant:
                 item["annotations"] = []
+            if zenmux_audio and "prompt_cache_breakpoint" in part:
+                item["prompt_cache_breakpoint"] = part["prompt_cache_breakpoint"]
             result.append(item)
+        elif kind == "input_audio" and zenmux_audio and not assistant:
+            # The gateway has validated the latest user clip and detached it from memory.
+            clip = part["input_audio"]
+            mime = {"wav": "audio/wav", "mp3": "audio/mpeg"}[clip["format"]]
+            result.append({"type": "input_audio", "audio_url": f"data:{mime};base64,{clip['data']}"})
         elif kind == "image_url":
             image = part["image_url"]
             image = {"url": image} if isinstance(image, str) else image
@@ -132,8 +139,9 @@ class ResponsesTurnState:
 
 
 class ResponsesAdapter:
-    def __init__(self, payload, state=None, *, upstream_limits_only=True):
+    def __init__(self, payload, state=None, *, upstream_limits_only=True, zenmux_audio=False):
         self.payload = payload
+        self.zenmux_audio = zenmux_audio
         self.upstream_limits_only = upstream_limits_only
         self.state = state if state is not None else ResponsesTurnState()
         self.names = {}
@@ -179,7 +187,8 @@ class ResponsesAdapter:
                 result["input"].append({"type": "function_call_output", "call_id": message["tool_call_id"],
                                         "output": output})
                 continue
-            content = content_parts(message.get("content"), assistant=role == "assistant")
+            content = content_parts(message.get("content"), assistant=role == "assistant",
+                                    zenmux_audio=self.zenmux_audio and role == "user")
             if index in cache_boundaries:
                 content = mark_cache_boundary(content)
             if content:

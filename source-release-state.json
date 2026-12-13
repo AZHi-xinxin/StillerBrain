@@ -1,41 +1,15 @@
 {
   "format": "stiller-source-release-state/1",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "release_channel": "stable",
   "distribution": "open-source-stable-release",
   "license": "AGPL-3.0-only",
-  "base_public_commit": "05826dc95196a114cefbd8e03fc8850c64e0b1ac",
+  "base_public_commit": "0945adc898a2132cd4541558ca3d8e266a437abe",
   "historical_public_state": "source-release-state-1.0.2.json",
-  "implemented_revisions": "Current-turn Google Chat Completions audio input, text-projected ST memory and conversation history, tool continuation binding, and audio-safe gateway response and checkpoint handling.",
-  "blind_listening_probe_calls": 4,
+  "implemented_revisions": "Opt-in Chat Completions relay audio, ZenMux Astra speech, GPT and Claude history caching, Opus usage reconciliation and Opus 5.5 summaries with tool continuations.",
+  "blind_listening_probe_calls": 0,
   "upstream_audio_verification": {
-    "scope": "Synthetic speech sent to the official Google OpenAI-compatible endpoint with tools and thinking configuration. The solicited tool arguments identify facts present in audio only.",
-    "cases": [
-      {
-        "model": "gemini-4-argon",
-        "format": "mp3",
-        "http_status": 200,
-        "expected_tool_arguments_matched": true
-      },
-      {
-        "model": "gemini-4-argon",
-        "format": "wav",
-        "http_status": 200,
-        "expected_tool_arguments_matched": true
-      },
-      {
-        "model": "gemini-3.8-flash",
-        "format": "mp3",
-        "http_status": 200,
-        "expected_tool_arguments_matched": true
-      },
-      {
-        "model": "gemini-3.8-flash",
-        "format": "wav",
-        "http_status": 200,
-        "expected_tool_arguments_matched": true
-      }
-    ]
+    "scope": "Local HTTP gateway with synthetic recordings and a simulated provider. Relay compatibility depends on the configured upstream."
   },
   "audio_probes_used_production_conversations": false,
   "production_readiness_certified": false,

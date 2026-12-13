@@ -109,6 +109,44 @@ def _unique_pairs(pairs):
     return result
 
 
+AudioRoutes = tuple[tuple[str, str, str], ...]
+
+
+def validate_audio_routes(routes: AudioRoutes) -> None:
+    """Pin each opt-in to an alias, provider URL and model, including managed routes."""
+    if not isinstance(routes, tuple) or len(routes) > 128:
+        raise ValueError("invalid_audio_routes")
+    seen = set()
+    for row in routes:
+        if not isinstance(row, tuple) or len(row) != 3:
+            raise ValueError("invalid_audio_routes")
+        alias, base, model = row
+        if (not valid_model_label(alias, MAX_PUBLIC_MODEL_CHARS) or alias.endswith(AUXILIARY_SUFFIX)
+                or not valid_route_base(base)
+                or not valid_model_label(model, MAX_UPSTREAM_MODEL_CHARS)
+                or alias in seen):
+            raise ValueError("invalid_audio_routes")
+        seen.add(alias)
+
+
+def audio_routes_from_env(env: Mapping[str, str]) -> AudioRoutes:
+    raw = env.get("STBRAIN_GATEWAY_AUDIO_ROUTES_JSON", "[]")
+    try:
+        if not isinstance(raw, str) or len(raw.encode("utf-8")) > MAX_ROUTES_BYTES:
+            raise ValueError()
+        records = json.loads(raw, object_pairs_hook=_unique_pairs)
+        if not isinstance(records, list) or any(
+                not isinstance(row, dict) or set(row) != {"public_model", "upstream_base_url", "upstream_model"}
+                for row in records):
+            raise ValueError()
+        routes = tuple((row["public_model"], row["upstream_base_url"], row["upstream_model"])
+                       for row in records)
+        validate_audio_routes(routes)
+        return routes
+    except (ValueError, TypeError, UnicodeError, RecursionError):
+        raise ValueError("invalid_audio_routes") from None
+
+
 def routes_from_env(env: Mapping[str, str]) -> tuple[GatewayRoute, ...]:
     """Optional additional routes. Only named dedicated secret variables may resolve keys."""
     raw = env.get("STBRAIN_GATEWAY_ROUTES_JSON")

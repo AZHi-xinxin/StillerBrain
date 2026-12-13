@@ -1,4 +1,4 @@
-"""Request-local Google input audio. ST memory and tool lineage use the text projection."""
+"""Request-local Chat Completions input audio. ST memory and tool lineage use the text projection."""
 from __future__ import annotations
 
 import base64
@@ -7,6 +7,7 @@ import hashlib
 from dataclasses import dataclass, field
 
 from .google_stream import is_google_chat_route
+from .routes import AudioRoutes
 
 MAX_AUDIO_BYTES = 6 * 1024 * 1024 // 5
 MAX_BASE64_BYTES = 4 * ((MAX_AUDIO_BYTES + 2) // 3)
@@ -20,8 +21,20 @@ class NativeAudioError(ValueError):
         self.status = status
 
 
-def supports_native_audio(route):
-    return is_google_chat_route(route) and route.upstream_model in AUDIO_MODELS
+def is_zenmux_astra(route):
+    return (not route.managed and route.public_model == "zenmux-astra"
+            and route.upstream_model == "openai/gpt-6.3-astra"
+            and route.upstream_base_url.rstrip("/") == "https://zenmux.ai/api/v1")
+
+
+def supports_native_audio(route, audio_routes: AudioRoutes = ()):
+    if route.api_mode != "chat_completions":
+        return False
+    if is_zenmux_astra(route) or (is_google_chat_route(route) and route.upstream_model in AUDIO_MODELS):
+        return True
+    return any(alias == route.public_model and model == route.upstream_model
+               and base.rstrip("/") == route.upstream_base_url.rstrip("/")
+               for alias, base, model in audio_routes)
 
 
 @dataclass(frozen=True)
@@ -70,7 +83,7 @@ class NativeAudio:
         return {**payload, "messages": messages}
 
 
-def project_input_audio(messages, *, route, human_chat):
+def project_input_audio(messages, *, route, human_chat, audio_routes: AudioRoutes = ()):
     """Detach the latest human clip; strip audio from history and other roles."""
     latest = next((i for i in range(len(messages) - 1, -1, -1)
                    if messages[i]["role"] == "user"), None)
@@ -99,7 +112,7 @@ def project_input_audio(messages, *, route, human_chat):
                 kept.append(part)
                 continue
             if index == latest and last_role in ("user", "tool", "function"):
-                if not human_chat or not supports_native_audio(route):
+                if not human_chat or not supports_native_audio(route, audio_routes):
                     raise NativeAudioError("input_audio_unsupported_route")
                 if audio is not None:
                     raise NativeAudioError("multiple_input_audio_parts")

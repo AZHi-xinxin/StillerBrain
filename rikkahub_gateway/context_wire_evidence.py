@@ -36,7 +36,7 @@ def observe_stable_context(content: bytes, expected_stable: Mapping | list | Non
         payload = json.loads(content)
         if not isinstance(payload, dict):
             return result
-        if api_mode == "chat_completions":
+        if api_mode in ("chat_completions", "anthropic_messages"):
             messages = payload.get("messages")
         elif api_mode == "responses":
             messages = payload.get("input")
@@ -45,6 +45,12 @@ def observe_stable_context(content: bytes, expected_stable: Mapping | list | Non
         if not isinstance(messages, list):
             return result
         texts = []
+        if api_mode == "anthropic_messages" and payload.get("system") is not None:
+            system = payload["system"]
+            if isinstance(system, list):
+                texts.extend(_text([block]) for block in system)
+            else:
+                texts.append(_text(system))
         for message in messages:
             if not isinstance(message, dict):
                 return result

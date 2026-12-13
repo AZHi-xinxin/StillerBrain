@@ -194,3 +194,21 @@ STBRAIN_GATEWAY_MAX_REQUEST_BODY_BYTES=50331648
 当前会话与未完成工具链在单实例内维护。更新前结束或明确终止未完成链，完成备份和维护切换后，用新用户轮验收；多实例部署需要另行实现共享会话与工具调用状态。
 
 协议实现与合成测试在本目录；当前发布验证见 [UPDATE-VALIDATION](../docs/UPDATE-VALIDATION.md)。
+
+## 中转语音直传
+
+1.0.8 起，管理员可为已支持 Chat Completions `input_audio` 的中转逐条启用当轮原声。先确认服务商和模型支持相同格式，并核对语音接收方。选择已有的主聊天路由，在私有目录的 `config.env` 另起一行写入以下配置。三个示例值都要替换。
+
+```dotenv
+STBRAIN_GATEWAY_AUDIO_ROUTES_JSON=[{"public_model":"my-gemini","upstream_base_url":"https://relay.example/v1","upstream_model":"gemini-example"}]
+```
+
+- `public_model` 对应客户端选择的 ST 模型 ID。默认路由取 `STBRAIN_GATEWAY_MODEL`。
+- `upstream_base_url` 取该路由的上游基础地址，包含版本路径，如 `/v1`。地址末尾的斜线可省略。
+- `upstream_model` 取服务商的完整模型 ID，保留渠道前缀、大小写和空格。
+
+保留原有路由和密钥配置。多条记录写在同一个 JSON 数组里，每个 ST 模型名写一次，最多 128 条。改完重启 ST，在客户端给助手打开主模型原声直传，并为该模型开启音频输入。可用一条带转写的短录音验证，让模型复述仅录音里出现的数字。收到 `input_audio_unsupported_route` 时，核对以上三项、Chat Completions 接口和普通用户聊天模式。更换中转或上游模型时同步更新对应记录。
+
+额外路由默认为 `[]`。删掉指定记录并重启即可取消该项授权。Google 官方兼容接口上的 `gemini-4-argon`、`gemini-3.8-flash` 和[指定的 ZenMux Astra 路由](../docs/CACHE.md#astra-的原声消息)沿用内置支持。
+
+每次随用户文字发送一段 MP3 或 WAV，编码前最多 1,258,291 字节。工具续轮可带同一段原声，下一轮的历史与 ST 记忆使用随附文字。详见[客户端消息格式](../RELEASE-NOTES-1.0.7.md#客户端如何发送)和[语音接收方](../PRIVACY.md)。

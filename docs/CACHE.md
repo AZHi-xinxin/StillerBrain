@@ -28,6 +28,35 @@ STBRAIN_GATEWAY_CONTEXT_LAYOUT=tail-context-v2
 
 调整配置前先结束当前工具链；重启后从一条新的用户消息验证。新配置与既有工具续轮的切换分别处理。
 
+## ZenMux 模型配置
+
+以下适配使用服务端配置的默认路由或 `STBRAIN_GATEWAY_ROUTES_JSON` 额外路由，接口选择 `chat_completions`，基础地址填写 `https://zenmux.ai/api/v1`。表中第一列为 `public_model`，第二列为 `upstream_model`。Opus 的历史复用还需在配置中启用 `STBRAIN_GATEWAY_CONTEXT_LAYOUT=tail-context-v2` 并与控制服务协商到 v3。
+
+| ST 模型名 | 上游模型 ID | 对应功能 |
+| --- | --- | --- |
+| `zenmux-astra` | `openai/gpt-6.3-astra` | 历史缓存、当轮原声 |
+| `zenmux-gpt-5-6-sol` | `openai/gpt-5.6-sol` | 历史缓存 |
+| `zenmux-claude-opus-4-6` | `anthropic/claude-opus-4.6` | 一小时缓存 |
+| `zenmux-claude-opus-5-5` | `anthropic/claude-opus-5.5` | 一小时缓存、可读思考摘要 |
+
+Astra 的文字缓存按上游地址和模型 ID 匹配。其余适配还会核对表中的 ST 模型名。工具定义、历史内容或模型变化后，首轮可能需要重新写入缓存。一小时指上游收到的有效期请求，写入费用和实际命中可在服务商用量记录里查看。
+
+## ZenMux 上的 Astra 与 Sol 历史复用
+
+使用 ZenMux 的 `https://zenmux.ai/api/v1` 连接 `openai/gpt-6.3-astra`，或通过 `zenmux-gpt-5-6-sol` 连接 `openai/gpt-5.6-sol` 时，ST 在发往 Chat Completions 的请求里，为本轮之前最近三次用户发言的末尾文本添加缓存标记。这样，即使本轮状态更新，下一轮仍可以复用较早的对话。标记随对话向前移动，原始聊天和记忆保持原样。客户端自带的缓存选项或标记优先。
+
+## ZenMux 上的 Claude Opus 4.6 和 5.5
+
+在 `https://zenmux.ai/api/v1` 上将 `zenmux-claude-opus-4-6` 路由到 `anthropic/claude-opus-4.6`，将 `zenmux-claude-opus-5-5` 路由到 `anthropic/claude-opus-5.5`。普通聊天协商到 v3 后，ST 将发送时间和动态资料标明来源，随对应用户消息发送。系统指令和工具保持原位。ST 在最近三次历史用户发言的末尾文本块添加 `cache_control` 标记（`type=ephemeral`、`ttl=1h`），客户端已有的缓存策略优先。压缩或修改历史后，可继续复用相同前缀。
+
+当 ZenMux 将 Claude 缓存读写单列，且读或写的数量已超过返回的输入数时，ST 将两项补入客户端的输入和总量，保留原始读写明细。实际扣费以平台账单为准。
+
+### Opus 5.5 思考摘要
+
+普通聊天选择 `zenmux-claude-opus-5-5` 时，ST 通过 ZenMux 的 Anthropic Messages 接口请求思考摘要，客户端继续使用 Chat Completions。模型按任务决定是否思考，有摘要时，ST 通过 `reasoning_content` 返回文字。客户端可通过 `thinking` 传入 `{"type":"adaptive","display":"omitted"}` 关闭摘要显示。
+
+同一轮工具回复保留原生块的顺序和签名。缓存沿用历史用户消息上的一小时标记，输入总量包含普通输入、缓存读取和新写入三部分。切换接口后的首次请求可能需要重新建立缓存。带有强制指定工具、特定供应商参数等专用设置的请求以及无记忆快速任务，继续使用原来的兼容接口。
+
 ## v2 做了什么
 
 网关与控制面使用 `stbrain-context-layout/2` 协商带绑定和哈希的上下文包。稳定帧位于前面；本轮动态帧位于客户端本次提交的消息之后，包括该次请求已有的工具结果之后。
@@ -58,3 +87,7 @@ L25 的存入前提醒是工具目录描述快照。偏好不变时，投影不�
 布局选择本身不是删除记忆或恢复旧库的操作。升级来自不同旧版本时，应按实际数据库 Schema 做兼容检查、备份与恢复验证；不能将历史版本曾有的迁移项当成本次每台机器都需要重新执行的迁移。
 
 配置、源码、三库备份与回滚步骤见 [OPERATIONS](OPERATIONS.md)。当前发布的实际验证范围见 [UPDATE-VALIDATION](UPDATE-VALIDATION.md)。
+
+## Astra 的原声消息
+
+在 `https://zenmux.ai/api/v1` 上，用 `zenmux-astra` 作为 `openai/gpt-6.3-astra` 的 ST 模型名。普通聊天沿用 Chat Completions。启用原声直传后，带当轮 MP3 或 WAV 的请求及其工具续轮改走同一 ZenMux 连接的 Responses 接口，保留历史文本的缓存标记。下一条文字消息回到原接口，历史语音以文字参与。实际命中取决于两次请求的公共前缀与上游缓存策略。

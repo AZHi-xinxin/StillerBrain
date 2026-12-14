@@ -51,13 +51,15 @@ from .tool_image_layout import chat_completions_tool_image_payload
 from .zenmux_cache import (has_client_cache_policy, is_zenmux_opus,
                            mark_opus_history, mark_zenmux_history, reconcile_opus_usage)
 from .native_audio import NativeAudio, NativeAudioError, is_zenmux_astra, project_input_audio, supports_native_audio
+from .native_video import (NativeVideo, NativeVideoError, project_input_video, reject_video_envelope,
+                           video_capability, video_transport)
 from .context_wire_evidence import observe_stable_context
 from .native_self_thought import selected_native, valid_native, layout_contract
 from runtime.self_thought_history import HISTORY_CONTRACT, BUNDLE_CONTRACT
 from .protocol_diagnostics import normalize_protocol_diagnostic, protocol_error_detail
 from .cache_layout import (USER_DATA_CONTEXT_LAYOUT_CONTRACT, USER_DATA_RULE,
                            apply_user_data_layout, append_host_data,
-                           project_historical_host_data)
+                           attachment_hosts, project_attachments, project_historical_host_data)
 from .management import RouteStore, ManagementError, handle_management_request, managed_stream
 from .short_term import Scope, ShortTermMemory
 from .short_term_wire import client_source, handover_message, FinalBodyCollector
@@ -71,6 +73,7 @@ from .tool_execution import (
     ToolExecutionBinding,
     ToolExecutionBoundaryError,
     ToolExecutionPolicyAdapter,
+    TurnSchemaChecks,
     advertised_schemas,
     without_host_only_image_transport,
     is_host_only_image_transport,
@@ -118,7 +121,31 @@ MAX_RETIRED_TOOL_CALL_IDS = 4096
 _TOOL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 _FAILURE_LOGGER = logging.getLogger("stiller.rikkahub.gateway")
 _PERFORMANCE_LOGGER = logging.getLogger("stiller.rikkahub.performance")
+_VIDEO_MESSAGES = {
+    "invalid_input_video": "请选一段完整的 MP4 视频，最长 60 秒，画面最多 1920 × 1080 像素或等量像素。",
+    "input_video_too_large": "请选用不超过 14 MiB 的视频。",
+    "input_video_unsupported_route": "请刷新模型列表，选择支持视频的 ST 线路，或改用抽帧。",
+    "input_video_not_current": "请只在最新一条消息中附上视频。",
+    "input_video_audio_conflict": "请分开发送视频和独立语音。",
+    "input_video_text_required": "请附上视频说明。",
+    "multiple_input_video_parts": "每条消息可发送一段视频。",
+    "input_video_continuation_mismatch": "请在新消息中发送这段视频。",
+    "video_frames_not_read": "这条线路未读到视频画面。可改用抽帧发送。",
+    "video_protocol_invalid": "上游返回的视频读取格式有误。可改用抽帧发送。",
+    "video_mixed_tool_calls": "请先单独询问视频内容，再使用其他工具。",
+    "video_read_limit": "本轮读取次数已达上限。请缩短视频或指定要看的时段。",
+    "video_upstream_error": "视频请求未完成。请检查所选线路的额度和视频支持。",
+    "video_payload_too_large": "视频读取结果过大。请缩短视频或指定要看的时段。",
+    "video_decode_failed": "视频解码失败。请尝试普通 MP4 文件。",
+    "google_video_no_output": "Google 未返回可用内容。请尝试更短的片段。",
+    "google_video_signature_missing": "Google 返回的工具调用缺少签名。请在新消息里重试。",
+    "google_video_not_read": "Google 未计入视频内容。请检查模型与线路。",
+    "google_video_request_invalid": "请检查本轮图片、工具或自定义请求设置。",
+    "google_video_request_too_large": "本轮视频与上下文合计过大。请缩短视频或精简上下文。",
+    "video_media_echo": "上游返回了媒体数据。请改用抽帧发送。",
+}
 _STREAM_FAILURE_MESSAGES = {
+    **_VIDEO_MESSAGES,
     "upstream_incomplete_stream": "上游连接在回复完成前结束，本轮未完成。请重试。",
     "upstream_stream_limit_reached": "本轮流式传输已达到部署者设置的传输上限。请调整 ST 部署配置后重试。",
     "upstream_buffer_limit_reached": "本轮某个待检查片段超过了缓冲上限。请缩小本轮内容后重试。",
@@ -129,6 +156,7 @@ _STREAM_FAILURE_MESSAGES = {
 # never logged.  Unknown future codes remain a generic, safe failure.
 _OBSERVABLE_FAILURE_CODES = frozenset(
     {
+        *_VIDEO_MESSAGES,
         "advertised_tool_catalog_incomplete",
         "advertised_tool_schema_invalid",
         "advertised_tool_schema_recursion_unsupported",
@@ -913,6 +941,8 @@ class GatewayError(RuntimeError):
             detail = ("[ST 网关 · tool_continuation_context_lost] 工具续轮上下文已结束。"
                       "发一条新消息即可继续聊天，不必重装或清数据。"
                       "请保留已收到的工具结果，不要重复执行已有成功回执的工具。")
+        if not detail and code in _VIDEO_MESSAGES:
+            detail = f"[ST 网关 · {code}] {_VIDEO_MESSAGES[code]}"
         super().__init__(detail or code)
         self.status = status
         self.code = code
@@ -1299,8 +1329,10 @@ class TurnSession:
     expected_tool_calls: dict[str, ToolExecutionBinding] = field(default_factory=dict)
     host_receipts: list[dict[str, Any]] = field(default_factory=list, repr=False)
     host_only_tool_names: set[str] = field(default_factory=set, repr=False)
+    schema_checks: TurnSchemaChecks = field(default_factory=TurnSchemaChecks, repr=False)
     latest_user_digest: str | None = field(default=None, repr=False)
     native_audio_digest: str | None = field(default=None, repr=False)
+    native_video_digest: str | None = field(default=None, repr=False)
     settled_tool_call_order: list[str] = field(default_factory=list, repr=False)
     seen_tool_call_ids: set[str] = field(default_factory=set, repr=False)
     protected_values: set[str] = field(default_factory=set, repr=False)
@@ -1342,6 +1374,12 @@ class TurnSession:
     opus_state: OpusTurnState = field(default_factory=OpusTurnState, repr=False)
 
 
+@dataclass(frozen=True, repr=False)
+class _RequestVideo:
+    clip: NativeVideo
+    reader: Any
+
+
 @dataclass
 class PreparedTurn:
     thread_id: str
@@ -1352,6 +1390,7 @@ class PreparedTurn:
     request_generation: int = 0
     cache_comparison: dict[str, bool | None] = field(default_factory=dict, repr=False)
     native_audio: NativeAudio | None = field(default=None, repr=False)
+    native_video: _RequestVideo | None = field(default=None, repr=False)
 
     @property
     def route(self) -> GatewayRoute:
@@ -1362,7 +1401,8 @@ class PreparedTurn:
     @property
     def wire_route(self) -> GatewayRoute:
         # Keep the configured route for lineage, cache marking and the next text turn.
-        if self.native_audio is not None and is_zenmux_astra(self.route):
+        if ((self.session.native_video_digest and not is_google_chat_route(self.route))
+                or (self.native_audio is not None and is_zenmux_astra(self.route))):
             return replace(self.route, api_mode="responses")
         return self.route
 
@@ -1387,7 +1427,8 @@ class ContinuationRetry:
 
     def bind(self, prepared: PreparedTurn) -> None:
         # The wire attachment belongs exclusively to the active HTTP request.
-        self.prepared = replace(prepared, native_audio=None) if prepared.native_audio else prepared
+        self.prepared = (replace(prepared, native_audio=None, native_video=None)
+                         if prepared.native_audio or prepared.native_video else prepared)
 
     def matches(self, prepared: PreparedTurn) -> bool:
         return (self.prepared.session is prepared.session
@@ -1644,7 +1685,7 @@ class GatewayApplication:
                 if not self._request_is_current(prepared):
                     raise GatewayError(409, "tool_continuation_context_lost")
             return list(calls)
-        schemas = advertised_schemas(prepared.payload)
+        schemas = advertised_schemas(prepared.payload, checks=prepared.session.schema_checks)
         managed = []
         for call in calls:
             schema = schemas.get(call.tool_name)
@@ -2430,8 +2471,12 @@ class GatewayApplication:
         }
 
     def models(self) -> dict[str, Any]:
-        models = [{"id": route.public_model, "object": "model", "created": 0,
-                   "owned_by": "stiller-gateway"} for route in self.routes.values()]
+        models = []
+        for route in self.routes.values():
+            model = {"id": route.public_model, "object": "model", "created": 0, "owned_by": "stiller-gateway"}
+            if capability := video_capability(route):
+                model["st_video"] = capability
+            models.append(model)
         if self.config.short_term_enabled or self.config.extra_routes or self.route_store is not None:
             models.extend({"id": route.auxiliary_model, "object": "model", "created": 0,
                            "owned_by": "stiller-auxiliary-no-memory"} for route in self.routes.values())
@@ -2502,6 +2547,7 @@ class GatewayApplication:
             raise GatewayError(400, "auxiliary_model_required")
         route = self.resolve_route(payload, auxiliary=True)
         messages = self._messages(payload)
+        self._project_input_video(payload, messages, route=route, human_chat=False)
         self._project_input_audio(messages, route=route, human_chat=False)
         if (payload.get("tools") or payload.get("functions")
                 or payload.get("tool_choice") not in (None, "none")
@@ -2515,7 +2561,7 @@ class GatewayApplication:
         forwarded = copy.deepcopy(dict(payload))
         forwarded["model"] = route.upstream_model
         apply_upstream_reasoning_control(forwarded, route)
-        forwarded["messages"] = messages
+        forwarded["messages"] = project_attachments(messages, self._attachment_hosts(messages))
         encoded = self.encode_upstream_payload(forwarded, route=route)
         self._short_term_note("auxiliary_started")
         try:
@@ -2608,6 +2654,21 @@ class GatewayApplication:
                 raise GatewayError(400, "reserved_context_marker")
             cleaned.append(copy.deepcopy(message))
         return cleaned
+
+    @staticmethod
+    def _attachment_hosts(messages: Sequence[Mapping]) -> frozenset[int]:
+        try:
+            return attachment_hosts(messages)
+        except ValueError as exc:
+            raise GatewayError(400, "invalid_attachment_data") from exc
+
+    @staticmethod
+    def _project_input_video(payload, messages, *, route, human_chat):
+        try:
+            reject_video_envelope(payload)
+            return project_input_video(messages, route=route, human_chat=human_chat)
+        except NativeVideoError as exc:
+            raise GatewayError(exc.status, exc.code) from None
 
     def _project_input_audio(self, messages, *, route, human_chat):
         try:
@@ -3061,19 +3122,20 @@ class GatewayApplication:
                 break
         captures: list[dict[str, str]] = []
         latest_user_index = -1
-        previous_user_index = -1
+        capture_start = after_last_user = 0
         for message in messages:
             role = message.get("role")
             if role not in {"user", "assistant"}:
                 continue
             text = GatewayApplication._text_content(message.get("content")).strip()
-            if not text:
-                continue
-            bounded = text[:1200]
             if role == "user":
-                previous_user_index = latest_user_index
+                # Even an image-only or captionless turn closes the preceding
+                # user interval. Do not recapture that user's text as new.
+                capture_start = after_last_user
                 latest_user_index = len(captures)
-            captures.append({"role": str(role), "content": bounded})
+                after_last_user = latest_user_index + int(bool(text))
+            if text:
+                captures.append({"role": str(role), "content": text[:1200]})
         prior_assistant_present = any(
             item["role"] == "assistant"
             for item in captures[:latest_user_index]
@@ -3093,8 +3155,7 @@ class GatewayApplication:
         # message (typically the last assistant reply plus the current user
         # input).  Re-capturing older history under a new event id would renew
         # its expiry and violate the fixed, non-sliding 30-minute TTL.
-        if previous_user_index >= 0:
-            captures = captures[previous_user_index + 1 :]
+        captures = captures[capture_start:]
         return {
             "query_text": query_text,
             **({"keyword_query_text": keyword_query_text} if len(keyword_query_text) > 4000 else {}),
@@ -3270,10 +3331,14 @@ class GatewayApplication:
     @classmethod
     def _apply_context(cls, session: TurnSession, messages: Sequence[Mapping[str, Any]],
                        digests: _RequestMessageDigests | None = None,
-                       *, payload: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
+                       *, payload: Mapping[str, Any] | None = None,
+                       hosts: frozenset[int] = frozenset()) -> list[dict[str, Any]]:
+        # Verify the original history first. The upstream copy can be shorter
+        # when paired Orbis attachment frames are folded into their own users.
+        cls._validate_context_history(session, messages, digests)
+        messages = project_attachments(messages, hosts)
         if session.context_bundle is None:
             return [copy.deepcopy(session.message), *copy.deepcopy(messages)]
-        cls._validate_context_history(session, messages, digests)
         bundle = session.context_bundle
         native = selected_native(session, payload or {})
         contract = layout_contract(bundle)
@@ -3294,6 +3359,8 @@ class GatewayApplication:
                 projected = project_historical_host_data(projected)
             return [*prefix, *projected] if native else projected
         boundary = len(messages) if contract == TAIL_CONTEXT_LAYOUT_CONTRACT else bundle["layout"]["human_message_index"]
+        if contract == CONTEXT_LAYOUT_CONTRACT:
+            boundary -= sum(i < boundary for i in hosts)
         # Samples replace the stable prefix only. The original client tool tail
         # is validated above and remains a contiguous ordered unit.
         return [*prefix, *copy.deepcopy(messages[:boundary]), *tail, *copy.deepcopy(messages[boundary:])]
@@ -3457,17 +3524,26 @@ class GatewayApplication:
             raise GatewayError(400, "auxiliary_requires_stateless_route")
         selected_route = self.resolve_route(payload)
         messages = self._messages(payload)
-        native_audio = self._project_input_audio(messages, route=selected_route,
-            human_chat=input_origin == "human_message" and profile == DEFAULT_PROFILE)
+        human_chat = input_origin == "human_message" and profile == DEFAULT_PROFILE
+        clip = self._project_input_video(payload, messages, route=selected_route, human_chat=human_chat)
+        native_audio = self._project_input_audio(messages, route=selected_route, human_chat=human_chat)
         payload = {**payload, "messages": messages}
-        # Anchor the client history before continuation normalization. Audio is wire-only.
+        # Anchor the client history before continuation normalization. Media is wire-only.
         # A later human turn must carry this exact prefix to abandon its wait.
         history_anchor_count = len(messages)
         advertised_tools = _advertised_tool_catalog(payload, upstream_limits_only=self.config.upstream_limits_only)
         continuation = self._is_tool_continuation(messages)
-        if continuation and native_audio is None:
+        native_video = None
+        if clip is not None and not continuation:
+            # Reject malformed media before opening a wake. No decoder dependency on text turns.
+            from .video_reader import VideoReader, VideoReadError
+            try:
+                native_video = _RequestVideo(clip, VideoReader(clip.data))
+            except VideoReadError:
+                raise GatewayError(400, "invalid_input_video") from None
+        if continuation and native_audio is None and clip is None:
             # Clients may remove the clip but leave a one-element text array.
-            # Normalize only the exact human message bound to the active audio turn.
+            # Normalize only the exact human message bound to the active media turn.
             human = next((m for m in reversed(messages) if m["role"] == "user"), None)
             content = human.get("content") if human else None
             if (isinstance(content, list) and len(content) == 1 and isinstance(content[0], dict)
@@ -3478,13 +3554,15 @@ class GatewayApplication:
                     current = self._current_session
                     if current is None and self._continuation_retry is not None:
                         current = self._continuation_retry.prepared.session
-                    if (current and current.native_audio_digest and current.latest_user_digest == _digest(candidate)):
+                    if (current and (current.native_audio_digest or current.native_video_digest)
+                            and current.latest_user_digest == _digest(candidate)):
                         human["content"] = candidate["content"]
         if continuation:
             # The stop/abandon anchor binds the raw history, not the normalized
             # tool-declaration projection. Do not reuse its digest below.
             history_anchor_digest = _digest(messages)
             messages = self._normalize_split_tool_declarations(messages)
+        hosts = self._attachment_hosts(messages)
         digests = _RequestMessageDigests.build(messages, advertised_tools)
         if not continuation:
             history_anchor_digest = digests.history
@@ -3521,6 +3599,8 @@ class GatewayApplication:
                 if session.route != selected_route and not (session.route.managed and selected_route.managed
                         and session.route.public_model == selected_route.public_model):
                     raise GatewayError(409, "tool_continuation_model_mismatch")
+                if clip is not None and clip.digest != session.native_video_digest:
+                    raise GatewayError(409, "input_video_continuation_mismatch")
                 if native_audio is not None and native_audio.digest != session.native_audio_digest:
                     raise GatewayError(409, "input_audio_continuation_mismatch")
                 if retry.timer is not None:
@@ -3546,6 +3626,8 @@ class GatewayApplication:
                 self._current_session = current
                 retry.detached = False
             reuse_context = continuation and current is not None
+            if continuation and clip is not None and (current is None or current.native_video_digest != clip.digest):
+                raise GatewayError(409, "input_video_continuation_mismatch")
             if reuse_context and native_audio is not None and current.native_audio_digest != native_audio.digest:
                 raise GatewayError(409, "input_audio_continuation_mismatch")
             if reuse_context:
@@ -3729,8 +3811,16 @@ class GatewayApplication:
                                       if self.config.context_layout == "tail-context-v2"
                                       else "context_layout")
                 with self._fresh_context_wake(wake):
+                    # Orbis sends this neutral carrier when there is no caption
+                    # or image. Leave the original intact for history binding.
+                    source_messages = messages
+                    if hosts:
+                        source_messages = list(messages)
+                        for i in hosts:
+                            if messages[i + 1].get("content") == "[附件]":
+                                source_messages[i + 1] = {**messages[i + 1], "content": ""}
                     source_frame = self._source_frame(
-                        messages, thread_id=thread_id, lineage_stable=lineage_stable,
+                        source_messages, thread_id=thread_id, lineage_stable=lineage_stable,
                         source_event_id=str(source_event_id))
                     source = client_source(normalized_headers)
                     if source is not None and profile == DEFAULT_PROFILE and input_origin == "human_message":
@@ -3845,6 +3935,8 @@ class GatewayApplication:
                         self._short_term_frames.clear()
                         self._short_term_note("discard_missing_identity")
 
+            if native_video is not None:
+                session.native_video_digest = native_video.clip.digest
             if not continuation and native_audio is not None:
                 session.native_audio_digest = native_audio.digest
             if continuation and not reuse_context:
@@ -3858,7 +3950,7 @@ class GatewayApplication:
             forwarded = copy.deepcopy(dict(payload))
             forwarded["model"] = session.route.upstream_model
             apply_upstream_reasoning_control(forwarded, session.route)
-            forwarded["messages"] = self._apply_context(session, messages, digests, payload=forwarded)
+            forwarded["messages"] = self._apply_context(session, messages, digests, payload=forwarded, hosts=hosts)
             if session.input_origin != "human_message":
                 forwarded["messages"].append(_input_origin_message(session.input_origin))
             if self.config.short_term_enabled and session.short_term_allowed:
@@ -3887,6 +3979,7 @@ class GatewayApplication:
                 request_generation=session.request_generation,
                 cache_comparison=self._compare_cache_segments(session, messages, forwarded, digests),
                 native_audio=native_audio,
+                native_video=native_video,
             )
             self._clear_continuation_retry()
             if (continuation and
@@ -3998,7 +4091,7 @@ class GatewayApplication:
                 raise GatewayError(502, "tool_call_id_reused")
         schemas: dict[str, Mapping[str, Any]] = {}
         try:
-            schemas = advertised_schemas(prepared.payload)
+            schemas = advertised_schemas(prepared.payload, checks=prepared.session.schema_checks)
             bindings: dict[str, ToolExecutionBinding] = {}
             for call in calls:
                 if call.tool_call_id in bindings:
@@ -4126,13 +4219,68 @@ class GatewayApplication:
     def upstream_url(self, route: GatewayRoute | None = None) -> str:
         return (route or self.default_route).completion_url
 
+    def _run_video(self, client, url, headers, adapter, video, session, timeout):
+        # All reads belong to this one authenticated request, provider and deadline.
+        from .astra_video import VideoProtocolError, run_video_turn
+        from .google_video import GoogleVideoError, run_google_video_turn
+
+        budget = self.config.timeout_seconds
+        if isinstance(timeout, (int, float)):
+            budget = min(budget, timeout)
+        deadline = time.monotonic() + budget
+        generation = session.request_generation
+
+        def send(body):
+            with self._lock:
+                if self._current_session is not session or generation != session.request_generation:
+                    raise GatewayError(409, "tool_continuation_context_lost")
+                watch = session.client_disconnect_watch
+                if session.client_stop_binding or (watch and watch.disconnected.is_set()):
+                    raise GatewayError(409, "client_disconnected")
+            if not self.config.upstream_limits_only and len(body) > self.config.max_request_body_bytes:
+                raise GatewayError(413, "video_payload_too_large")
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise GatewayError(504, "video_upstream_error")
+            with client.stream("POST", url, headers={**headers, "Accept": "application/json"},
+                               content=body, timeout=remaining, follow_redirects=False) as response:
+                if not response.is_success:
+                    return httpx.Response(response.status_code)
+                raw = bytearray()
+                limit = 16 * 1024 * 1024
+                if not self.config.upstream_limits_only:
+                    limit = min(limit, self.config.max_body_bytes)
+                for chunk in response.iter_bytes():
+                    if time.monotonic() >= deadline or len(raw) + len(chunk) > limit:
+                        raise GatewayError(502, "video_upstream_error")
+                    raw.extend(chunk)
+                return httpx.Response(response.status_code, content=bytes(raw))
+
+        try:
+            if is_google_chat_route(session.route):
+                return run_google_video_turn(adapter, video.clip, send)
+            request = send
+            if video_transport(session.route) == "zenmux_tools":
+                from .zenmux_video import ZenMuxVideoBridge
+                request = ZenMuxVideoBridge(send, video.reader.metadata())
+            return run_video_turn(adapter, video.clip, request, reader=video.reader)
+        except (VideoProtocolError, GoogleVideoError) as exc:
+            raise GatewayError(exc.status, exc.code) from None
+        except (httpx.RequestError, httpx.StreamError):
+            raise GatewayError(502, "video_upstream_error") from None
+
     @contextmanager
     def upstream_stream(self, route: GatewayRoute, *, content, timeout=None, responses_state=None,
-                        context_observer=None, session: TurnSession | None = None):
+                        context_observer=None, session: TurnSession | None = None,
+                        native_video: _RequestVideo | None = None):
         adapter = None
         native_opus = False
         google_stream = False
-        if is_google_chat_route(route):
+        google_video = native_video is not None and is_google_chat_route(route)
+        if google_video:
+            # Keep the original roles until the native request is assembled.
+            adapter = json.loads(content)
+        elif is_google_chat_route(route):
             payload = json.loads(content)
             google_stream = payload.get("stream") is True
             adapted = google_chat_payload(payload)
@@ -4176,6 +4324,22 @@ class GatewayApplication:
         else:
             url = self.upstream_url(route)
             headers = self.upstream_headers(route, session=session)
+        if native_video is not None:
+            if (session is None or session.route is None or session.native_video_digest != native_video.clip.digest
+                    or video_capability(route) is None or video_capability(session.route) is None
+                    or route != (session.route if google_video else replace(session.route, api_mode="responses"))):
+                raise GatewayError(400, "input_video_unsupported_route")
+            if google_video:
+                url = ("https://generativelanguage.googleapis.com/v1beta/models/"
+                       + route.upstream_model + ":generateContent")
+                headers = {"x-goog-api-key": route.api_key, "Content-Type": "application/json",
+                           "User-Agent": "StillerBrain-Gateway"}
+            if route.proxy_url:
+                with httpx.Client(proxy=route.proxy_url, trust_env=False, follow_redirects=False) as client:
+                    yield self._run_video(client, url, headers, adapter, native_video, session, timeout)
+            else:
+                yield self._run_video(self.upstream, url, headers, adapter, native_video, session, timeout)
+            return
         if route.proxy_url:
             with httpx.Client(proxy=route.proxy_url,
                               timeout=timeout if timeout is not None else self.config.timeout_seconds,
@@ -4287,7 +4451,8 @@ class GatewayApplication:
         payload = without_host_only_image_transport(payload)
         if not self.config.require_execution_binding:
             return payload
-        managed = {name for name, schema in advertised_schemas(payload).items()
+        checks = session.schema_checks if session is not None else None
+        managed = {name for name, schema in advertised_schemas(payload, checks=checks).items()
                    if self._execution_tool(schema) is not None}
         issued = session.execution_history if session is not None else {}
         if not managed and not issued:
@@ -5055,6 +5220,7 @@ class _StreamExchange:
     responses_state: ResponsesTurnState | None = field(default=None, repr=False)
     context_observer: Any = field(default=None, repr=False)
     session: TurnSession | None = field(default=None, repr=False)
+    native_video: _RequestVideo | None = field(default=None, repr=False)
 
     def note_usage(self, payload: Any) -> None:
         if not isinstance(payload, Mapping):
@@ -5112,7 +5278,7 @@ def _deadline_stream(app: GatewayApplication, exchange: _StreamExchange):
         with app.upstream_stream(exchange.route, content=exchange.encoded,
                 timeout=header_timeout,
                 responses_state=exchange.responses_state, context_observer=exchange.context_observer,
-                session=exchange.session) as response:
+                session=exchange.session, native_video=exchange.native_video) as response:
             if 200 <= getattr(response, "status_code", 200) < 300:
                 _set_stream_body_read_timeout(response, body_read_timeout)
             if exchange.disconnect_watch is not None:
@@ -5130,7 +5296,7 @@ def _deadline_stream(app: GatewayApplication, exchange: _StreamExchange):
         raise GatewayError(409, "tool_continuation_route_missing")
     with app.upstream_stream(exchange.route, content=exchange.encoded, timeout=remaining,
                              responses_state=exchange.responses_state, context_observer=exchange.context_observer,
-                             session=exchange.session) as response:
+                             session=exchange.session, native_video=exchange.native_video) as response:
         remaining = exchange.deadline - time.monotonic()
         if remaining <= 0:
             raise GatewayError(502, "upstream_unavailable")
@@ -5378,7 +5544,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             self.send_header("X-ST-Request-ID", session.client_request_id)
 
     def _json(self, status: int, payload: Mapping[str, Any], *,
-              prepared: PreparedTurn | None = None) -> None:
+              prepared: PreparedTurn | None = None, thread_status: bool = False) -> None:
         encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         performance = getattr(self, "_request_performance", None)
         if performance is not None:
@@ -5388,6 +5554,11 @@ class _GatewayHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(encoded)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
+        # A client may send chat immediately after a short-lived status probe.
+        if getattr(self, "close_connection", False):
+            self.send_header("Connection", "close")
+        if thread_status and status == 200:
+            self.send_header("X-ST-Attachment-Data-Projection", "non-system-v1")
         if prepared is not None and 200 <= status < 300:
             self._send_turn_control_headers(prepared)
         self.end_headers()
@@ -5556,7 +5727,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             try:
                 payload = self._read_json(max_body_bytes=2048, reject_duplicate_keys=True)
                 if route == "/v1/turns/thread-status":
-                    self._json(200, self.app.thread_turn_status(payload, headers))
+                    self._json(200, self.app.thread_turn_status(payload, headers), thread_status=True)
                 else:
                     self._json(200, self.app.control_turn(payload, headers,
                         stop=route.endswith("/stop"), finish=route.endswith("/finish")))
@@ -5797,7 +5968,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             with self.app.upstream_stream(prepared.wire_route, content=encoded_payload,
                                           responses_state=prepared.session.responses_state,
                                           context_observer=self._context_wire_observer(prepared),
-                                          session=prepared.session) as response:
+                                          session=prepared.session, native_video=prepared.native_video) as response:
                 if performance is not None:
                     performance.note_upstream_headers(response.status_code)
                 if prepared.native_audio and response.status_code >= 400:
@@ -5887,6 +6058,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                                                      session=prepared.session, native_audio=prepared.native_audio),
             deadline=float("inf") if self.app.config.upstream_limits_only else time.monotonic() + self.app.config.timeout_seconds,
             route=prepared.wire_route,
+            native_video=prepared.native_video,
             responses_state=prepared.session.responses_state,
             disconnect_watch=getattr(self, "_client_disconnect_watch", None),
             context_observer=self._context_wire_observer(prepared),
@@ -5950,9 +6122,8 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                     write_sse(_STREAM_KEEPALIVE_COMMENT)
 
         def run_wait_keepalive() -> None:
-            # Emit a fixed safe local SSE comment while waiting after upstream
-            # 200 headers so clients do not time out waiting for first business
-            # data during upstream keepalive comments or protected/tool buffering.
+            # Keep long reads alive with a local SSE comment. Media requests can
+            # need several complete Responses round trips before the first text.
             while not keepalive_stop.is_set():
                 with self.app._lock:
                     elapsed = time.monotonic() - last_client_write_at
@@ -5972,6 +6143,14 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                 except GatewayError:
                     keepalive_stop.set()
                     return
+
+        def start_wait_keepalive() -> None:
+            nonlocal last_client_write_at, keepalive_worker
+            if keepalive_interval > 0 and keepalive_worker is None:
+                last_client_write_at = time.monotonic()
+                keepalive_worker = threading.Thread(
+                    target=run_wait_keepalive, name="st-stream-keepalive", daemon=True)
+                keepalive_worker.start()
 
         def stop_wait_keepalive() -> None:
             # Stop only the periodic wait keepalive before final commit; keep
@@ -6074,6 +6253,8 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             remaining = exchange.deadline - time.monotonic()
             if remaining <= 0:
                 raise GatewayError(502, "upstream_unavailable")
+            if exchange.native_video is not None:
+                start_wait_keepalive()
             with _deadline_stream(self.app, exchange) as (response, deadline_expired):
                 if performance is not None:
                     performance.note_upstream_headers(response.status_code)
@@ -6083,14 +6264,7 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                 else:
                     if exchange.disconnect_watch is not None:
                         exchange.disconnect_watch.heartbeat = write_heartbeat
-                    if keepalive_interval > 0:
-                        last_client_write_at = time.monotonic()
-                        keepalive_worker = threading.Thread(
-                            target=run_wait_keepalive,
-                            name="st-stream-keepalive",
-                            daemon=True,
-                        )
-                        keepalive_worker.start()
+                    start_wait_keepalive()
 
                 semantic_completion: _StreamCompletionState | None = None
 

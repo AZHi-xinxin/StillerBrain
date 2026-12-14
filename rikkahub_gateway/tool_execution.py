@@ -416,7 +416,15 @@ def without_host_only_image_transport(payload: Mapping[str, Any]) -> Mapping[str
     return result
 
 
-def advertised_schemas(payload: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
+@dataclass
+class TurnSchemaChecks:
+    """Remember only successfully checked schema digests for this turn's latest catalog."""
+
+    valid: frozenset[str] = frozenset()
+
+
+def advertised_schemas(payload: Mapping[str, Any], *,
+                       checks: TurnSchemaChecks | None = None) -> dict[str, Mapping[str, Any]]:
     """Return exact schemas from the native request, failing on ambiguity.
 
     Descriptions and other function metadata are deliberately ignored.  The
@@ -455,6 +463,8 @@ def advertised_schemas(payload: Mapping[str, Any]) -> dict[str, Mapping[str, Any
             return any(has_external_reference(item) for item in value)
         return False
 
+    previous = checks.valid if checks is not None else frozenset()
+    validated: set[str] = set()
     for definition in definitions:
         if not isinstance(definition, Mapping):
             raise ToolExecutionBoundaryError("advertised_tool_catalog_incomplete")
@@ -473,11 +483,19 @@ def advertised_schemas(payload: Mapping[str, Any]) -> dict[str, Mapping[str, Any
             # Schema validation is an execution boundary and must not perform
             # network retrieval or depend on a mutable remote document.
             raise ToolExecutionBoundaryError("advertised_tool_schema_remote_ref_forbidden")
-        try:
-            Draft202012Validator.check_schema(dict(schema))
-        except SchemaError as exc:
-            raise ToolExecutionBoundaryError("advertised_tool_schema_invalid") from exc
+        # Only meta-schema validation is reusable. Names, references, actual
+        # arguments, per-call authorization and receipts are checked separately.
+        digest = canonical_hash(schema) if checks is not None else None
+        if digest not in previous and digest not in validated:
+            try:
+                Draft202012Validator.check_schema(dict(schema))
+            except SchemaError as exc:
+                raise ToolExecutionBoundaryError("advertised_tool_schema_invalid") from exc
+        if digest is not None:
+            validated.add(digest)
         result[name] = schema
+    if checks is not None:
+        checks.valid = frozenset(validated)
     return result
 
 

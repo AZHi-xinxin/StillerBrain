@@ -1,6 +1,45 @@
 # Gemini 官方接口接入
 
-0.2.8 同步了维护者现用网关的 Gemini 接口、图片和思考摘要兼容处理。下面标注 2026-11-29 的缓存布局是后续未发布更新，不包含在原 v0.2.8 源码包中。
+本页介绍 Gemini 的短视频、图片、工具调用、缓存和思考摘要设置。
+
+## 短视频经 ST 发送
+
+在 Orbis 预览中选「原片直传 · 经 ST 到 Google」，当轮完整 MP4 和其中的音轨会经 ST 交给 Google。选取片段或选择抽帧时使用本地预览中的画面。建议首次用一段没有私人内容、后半段有明显变化的短片试用。
+
+### 网关配置
+
+在运行网关的 Linux Python 3.12 环境中，按[视频依赖说明](ASTRA-VIDEO.md)安装可选解码器。在私有 `config.env` 中配置的静态 Google 聊天线路使用 `chat_completions` 和 `https://generativelanguage.googleapis.com/v1beta/openai`，支持标准 443 端口与末尾斜线。在实例配置中为需要的线路添加视频映射，左侧填已有公开别名，右侧填这条线路实际的上游模型名。可只保留正在使用的条目。
+
+```dotenv
+STBRAIN_GEMINI_VIDEO_ROUTES_JSON={"gemini-3.8-flash":"gemini-3.8-flash","gemini-4-argon":"gemini-4-argon","gemini-4-carbon":"gemini-4-carbon"}
+```
+
+重启 ST 后刷新模型列表。鉴权访问 `GET /v1/models`，配置匹配且解码器可用时，普通对话入口增加以下字段。Astra 的视频配置独立生效。
+
+```json
+{"st_video":{"contract":"st-video/1","mode":"google_inline_video","mime_types":["video/mp4"],"max_bytes":14680064,"max_duration_ms":60000,"max_pixels":2073600,"max_per_turn":1,"audio":true}}
+```
+
+ST 按线路提交上游模型名，实际处理模型和费用以服务商返回的用量及账单为准。
+
+### 当轮请求
+
+客户端在 `POST /v1/chat/completions` 最新一条用户消息中使用一个 `st_video` 内容块和配文。空配文填「[视频]」。历史和工具续轮保留同样文字。示例中的 BASE64_MP4 代表标准 Base64 原片数据。
+
+```json
+{"model":"gemini-3.8-flash","stream":true,"messages":[{"role":"user","content":[{"type":"text","text":"画面和声音分别有什么变化？"},{"type":"st_video","st_video":{"mime_type":"video/mp4","data":"BASE64_MP4"}}]}]}
+```
+
+- 每轮一段，最长 60 秒、最大 14 MiB、最多 2,073,600 像素。支持 H.264、HEVC 和 MPEG-4 Video，可带一条单声道或双声道 AAC 音轨。
+- ST 单独校验视频，用文字和常规上下文准备记忆。首轮按原路由的网络配置调用 Google 原生 [generateContent](https://aistudio.google.com/api-reference/generate-content)，以 inlineData 传入视频。采用 STATIC 模式，Google 按固定频率采样画面并处理音轨。
+- 依据 [Google 内联视频指南](https://aistudio.google.com/docs/video-understanding?generate-content=true#inline-video)，本适配将编码后的视频、历史、工具和系统上下文合计控制在 20,000,000 字节以内。遇到 `google_video_request_too_large`，可缩短视频或精简上下文。
+- ST 收齐 Google 回包并校验后，以普通 JSON 或 Chat 流式事件交给客户端。原生用量细分可用时，`prompt_tokens_details` 包含视频、音频和缓存计数。工具续轮走同一模型的 Chat 兼容接口，保留调用 ID、名称、结果和 [Google 签名](https://aistudio.google.com/docs/thought-signatures?generate-content=true#function-calling)。需要再次观看时，在新的消息中重新选择原片。
+
+### 离线验证
+
+```sh
+python -B -m unittest rikkahub_gateway.tests.test_native_video rikkahub_gateway.tests.test_video_reader rikkahub_gateway.tests.test_google_video_request rikkahub_gateway.tests.test_google_video_response rikkahub_gateway.tests.test_google_video_http
+```
 
 ## 路由范围
 
@@ -17,7 +56,7 @@
 - 原始聊天、ST 人类输入绑定和记忆采集先按原消息完成，随后才做上游副本适配。图片资料消息不回写聊天或作为新人类输入采集。
 - Google 流式事件若提供完整函数名、调用 ID 和 JSON 对象参数却省略调用索引，适配器会补齐索引。缺失内容、混用两种索引形式或重复调用 ID 仍报错；已有索引的正常增量保持原样。
 
-## 缓存布局（未发布 · 2026-11-29）
+## 缓存布局
 
 ST 在发往 Google 兼容接口前会合并多段 SYSTEM 消息。若每轮变化的宿主资料也留在 SYSTEM 中，合并后可能提前改变请求的公共前缀。本次为上述官方 Google 路由接入既有的 v3 资料布局，不修改 Google 的缓存策略或真实系统指令。
 

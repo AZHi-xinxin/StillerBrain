@@ -1,7 +1,7 @@
 {
   "format": "stiller-source-package/1",
   "distribution": "open-source-stable-release",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "files": [
     {
       "path": ".env.example",
@@ -17,7 +17,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "28678b001b6331861c3236e9629ba1c450a7d216de25132db4b26bd5c5b2fa0a"
+      "sha256": "5f781f1d25012a4fe7ee14142af0143a4fefaf1b91119581a162252dc95993a4"
     },
     {
       "path": "COMMERCIAL-LICENSE.md",
@@ -37,11 +37,11 @@
     },
     {
       "path": "PRIVACY.md",
-      "sha256": "8c0f238e1aac6bf94055cb9fe0590c11a63a24f532ca90b97cf406ef58f664fb"
+      "sha256": "a7577a65b9f5dca98938598847d49877fc672c9b8d4f4e378ca8350c54ceab3b"
     },
     {
       "path": "README.md",
-      "sha256": "a3e154517b567c6d5417a327f7d6aec9547fe810d0e1a8422e2401dbc0d92cf1"
+      "sha256": "eb500df01ca06a4f5a522035c95e49c84554055eb412fe23e619f75a2f6877e7"
     },
     {
       "path": "RELEASE-NOTES-0.2.0-preview.1.md",
@@ -164,6 +164,10 @@
       "sha256": "f3ba41001c42b79edc66a4a0d95c9c13569057d78f51bc6778b17dbd9ab6c49a"
     },
     {
+      "path": "RELEASE-NOTES-1.0.9.md",
+      "sha256": "b7987057a33dbaf6e5f065255bb79aa9a3db2cd29d090bbe15c3fb9c6e2deb85"
+    },
+    {
       "path": "RELEASE-NOTES-preview.3.md",
       "sha256": "e3a19379b7dccb2a479d856c5e11901284d029c30607a61e46254bdd3e220aef"
     },
@@ -185,11 +189,15 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "sha256": "9d7742aed7c70c962ab2d56eb766556dc2e1e479032cd1e24d0bace438179e18"
+      "sha256": "e432a2539e0e61499136aa2aa7b672ff0b1646efef073ed4827b9f24dbd3836b"
     },
     {
       "path": "docs/ARCHITECTURE.md",
       "sha256": "5622df42c87b66f0d29b8509b6383525a98e19529b2efbc33bcc2f4cd5c0eeaf"
+    },
+    {
+      "path": "docs/ASTRA-VIDEO.md",
+      "sha256": "4dd4ef2a129b36cf7817ac79a1bb7bc3e48c0b709667f145736feac6721c50b0"
     },
     {
       "path": "docs/ATLAS.md",
@@ -233,7 +241,7 @@
     },
     {
       "path": "docs/GEMINI-COMPATIBILITY.md",
-      "sha256": "5b0907b870a9a8a5f60ef94b4e66953106d5a81b8e0126bf247942624110f275"
+      "sha256": "5cd1fe6bbd99b7422ccf225f78f3bc038d6ef5ff7efd0afd109bc53b979ce88a"
     },
     {
       "path": "docs/GUIDE.md",
@@ -241,7 +249,7 @@
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "5d7d1b1ffd9e2bc264b13409526daee4b6929e96a74dca0e055d4a4c54625d95"
+      "sha256": "d0cd42e0a19cd26c7c9ee2781cb79f254cf54df2a82308bdcd1a9034b84609a4"
     },
     {
       "path": "docs/LICENSING-DECISION.md",
@@ -285,7 +293,7 @@
     },
     {
       "path": "docs/OPENAI-RESPONSES.md",
-      "sha256": "a35ad941a9f175da0474a8a57625cb293c60ca3857b302ac453d6062c03c4c25"
+      "sha256": "8751a3f6e95edae8cfa73117f420dd2506bb8f4a3b8cfd45d5fd7a759da8fd65"
     },
     {
       "path": "docs/OPERATIONS.md",
@@ -297,11 +305,11 @@
     },
     {
       "path": "docs/PHONE-LOCAL.md",
-      "sha256": "9fcb984812a4e194d2de88cfb8ffa1285a5925cdd2e46e16dd0087242449d642"
+      "sha256": "b0c0448bc5bec2fe7a475df6100c0c1196dcbbb1fa118b2d2e473b165390d662"
     },
     {
       "path": "docs/PHONE-UPGRADE.md",
-      "sha256": "de2f93d25aeb0836409b074d881228ad53ea83c5d8ffafe8d6eb93d0b55bbedc"
+      "sha256": "53a3b3a731060eeb2afb65574a1e900dc8aeee8c96bb35a483b2e960ad2f6874"
     },
     {
       "path": "docs/RELEASE-CHECKLIST.md",
@@ -1037,7 +1045,11 @@
     },
     {
       "path": "release-state.json",
-      "sha256": "0b2c29aafa5b5252ba032c2890a840691484d09843f544518d233861b2533d06"
+      "sha256": "c27e8ab0b8f1407363bd57570f0d33429fd5fb757aeedbc6e8eb7206b88ce3f5"
+    },
+    {
+      "path": "requirements-astra-video-linux.lock",
+      "sha256": "6a971ab31bd499a451440acacc85cbb0915788fa58418ccaed228767b5abba51"
     },
     {
       "path": "requirements-linux-arm64-py312.lock",
@@ -1061,7 +1073,7 @@
     },
     {
       "path": "rikkahub_gateway/README.md",
-      "sha256": "30ab30cfe7a47ff5c5cafb6d21966db1c49cb6eb63d8a03bd195f380b8d7c3a9"
+      "sha256": "786282fcd1f810c753d0315c989c0d73e56f4bced7fd62341630b320770ea4d1"
     },
     {
       "path": "rikkahub_gateway/ROUTE_MANAGEMENT.md",
@@ -1070,6 +1082,10 @@
     {
       "path": "rikkahub_gateway/__init__.py",
       "sha256": "603d5ff312e99e4ede54139f3a68f9ff69de40a352321b40a55097a876a1d1c9"
+    },
+    {
+      "path": "rikkahub_gateway/astra_video.py",
+      "sha256": "89f00e776911f0aac46f2d59a106323e4d18a33b09e217f9fb5b22267cf3e1c1"
     },
     {
       "path": "rikkahub_gateway/atlas.py",
@@ -1081,7 +1097,7 @@
     },
     {
       "path": "rikkahub_gateway/cache_layout.py",
-      "sha256": "f0d49cb340c79fada3d41d499f701c2a25260f162476689f0c6eb7faca232764"
+      "sha256": "358e5de550e743d4411dfcbd43a407ea46f467138835a4d204768bb357a57214"
     },
     {
       "path": "rikkahub_gateway/catalog_diagnostics.py",
@@ -1100,6 +1116,14 @@
       "sha256": "33a22a814ddf1c40b58848518d5793f768d7928fd89be5ead975cc1b5595dd20"
     },
     {
+      "path": "rikkahub_gateway/google_video.py",
+      "sha256": "014bc9b361caf213e376972bd5f947cc5159349688aeb2616ede6344675dcad3"
+    },
+    {
+      "path": "rikkahub_gateway/google_video_response.py",
+      "sha256": "0bc531a0bd564a0968aff481b3efd423a2fad34f34e1425735f2c7e5c82db08e"
+    },
+    {
       "path": "rikkahub_gateway/image_files.py",
       "sha256": "04ae0f191fdf1165654fe0fdad7e06c9a5c8e01fe868e31927b2bfbb0b996ab9"
     },
@@ -1114,6 +1138,10 @@
     {
       "path": "rikkahub_gateway/native_self_thought.py",
       "sha256": "e86c70db447f9c365118e1347541d333969f7d4a66baf55db5d0f48acab11add"
+    },
+    {
+      "path": "rikkahub_gateway/native_video.py",
+      "sha256": "1840e6006e7b36787311a0fa16e92ff18520bb6d7ba1667a72232ffd074ec323"
     },
     {
       "path": "rikkahub_gateway/opus_bridge.py",
@@ -1137,7 +1165,7 @@
     },
     {
       "path": "rikkahub_gateway/responses_adapter.py",
-      "sha256": "dd0a00b57010a091abddc413cf29a829d8ade06a09b349bd4f49aad9fa842443"
+      "sha256": "f796773e3579c14f1711594a44ac43b2cd07448c6b0995ca9f7eddb06df411dc"
     },
     {
       "path": "rikkahub_gateway/routes.py",
@@ -1149,7 +1177,7 @@
     },
     {
       "path": "rikkahub_gateway/server.py",
-      "sha256": "93c9f75d07b5c37f0e2e1ba2ce6f19ea1aec690b1b19d6319ce5a0a688211866"
+      "sha256": "64035a4256edc6e5d70d9d44f53e23693f097d0050554fb1d66ae2d94a8390fe"
     },
     {
       "path": "rikkahub_gateway/short_term.py",
@@ -1204,8 +1232,20 @@
       "sha256": "e21105ddcb91993d85bcb92ff18419b1c3a13f9d700a01e0cc8f9e97f448bb0c"
     },
     {
+      "path": "rikkahub_gateway/tests/test_astra_video.py",
+      "sha256": "3cd7ffbc107af4f6af1bc1e6d7efee8abfc424ae8da8c83f7ecf5881f727c99c"
+    },
+    {
       "path": "rikkahub_gateway/tests/test_atlas_end_to_end.py",
       "sha256": "475f1c4cf683489559532d76e3cc42104090259e3727a8b9f205d35b9f1153f1"
+    },
+    {
+      "path": "rikkahub_gateway/tests/test_attachment_projection.py",
+      "sha256": "f00c78d620c76fe0cbe2c5de1d11779297fa4d6f211eb2df532a87ae67d7f287"
+    },
+    {
+      "path": "rikkahub_gateway/tests/test_attachment_provider_wire.py",
+      "sha256": "9752005c8ae793fbb906e1b94b802eec3e7d0150e4221bf85e921b292eefb121"
     },
     {
       "path": "rikkahub_gateway/tests/test_audio_route_http.py",
@@ -1381,7 +1421,7 @@
     },
     {
       "path": "rikkahub_gateway/tests/test_gateway_thread_recovery.py",
-      "sha256": "d4c7f91839777790aca647fec2d6e13975508e2a1db36be9866493b2fce45713"
+      "sha256": "3107f8d1c93abc5ef78282a44fee18e7b854c66d92666051624050eee250e9e7"
     },
     {
       "path": "rikkahub_gateway/tests/test_gateway_tool_tail_limits.py",
@@ -1420,6 +1460,18 @@
       "sha256": "ab28acb9436457485719c8a6f1a422f5a1c935448c4775797562fa68d81c4769"
     },
     {
+      "path": "rikkahub_gateway/tests/test_google_video_http.py",
+      "sha256": "e996e63418769f150a6514ebbf01d31f694cb6cbb5dc0650b4d687ea15e477f6"
+    },
+    {
+      "path": "rikkahub_gateway/tests/test_google_video_request.py",
+      "sha256": "1f940d5bec6640c7a671005fff2c3da46b3810aae3c5aede5eec6444a3a1d9ed"
+    },
+    {
+      "path": "rikkahub_gateway/tests/test_google_video_response.py",
+      "sha256": "65806b7c88e3ba44355839f928d89319c009a203e213bb85f80f81449d09462e"
+    },
+    {
       "path": "rikkahub_gateway/tests/test_image_files.py",
       "sha256": "707c67890ad4e2dee11ff6f28ead5e7c19de643839837dc32045ec32c39fd4c5"
     },
@@ -1450,6 +1502,10 @@
     {
       "path": "rikkahub_gateway/tests/test_native_self_thought_independent_http.py",
       "sha256": "d5151247af94dcde43a1377f60c228c0d7d424d7c87ae52d3e1010269eb6db0c"
+    },
+    {
+      "path": "rikkahub_gateway/tests/test_native_video.py",
+      "sha256": "807d165cc0773edc2b51108e2e4e218bd758bb7ca768055d0867ab70c1f3def5"
     },
     {
       "path": "rikkahub_gateway/tests/test_opencode_routes.py",
@@ -1528,6 +1584,10 @@
       "sha256": "ba0b071e7870255bcb754196546ff3848c93fcc1637b716e5f4f772dfa993767"
     },
     {
+      "path": "rikkahub_gateway/tests/test_responses_parallel_batches.py",
+      "sha256": "9a177c4ce8af69ff4a57c5597ac540512ba26f584bf61be9249ba27424c98239"
+    },
+    {
       "path": "rikkahub_gateway/tests/test_responses_upstream_limits.py",
       "sha256": "3f13195e7e1efe847978ee87bfed48325de17d8ad28049ad0ebd602708130041"
     },
@@ -1576,6 +1636,18 @@
       "sha256": "b1a4a360efa500e49997e0ae7a8c0b73aced4a754bb89dbdd7a9d6a4a2e6a3fc"
     },
     {
+      "path": "rikkahub_gateway/tests/test_turn_schema_checks.py",
+      "sha256": "208b9e5f653a2da37dba244003cfed561e92afd8b8d8fbaef6f7fad94b7dd416"
+    },
+    {
+      "path": "rikkahub_gateway/tests/test_video_http.py",
+      "sha256": "11ec30bfdf9082508227d3fc1b8ce3f842eaa6d9b79283e261fc631e83797d18"
+    },
+    {
+      "path": "rikkahub_gateway/tests/test_video_reader.py",
+      "sha256": "7422b8206c2452d080cdf8dc9dc0017b14d20fc6886ff4ce3ce2bcd2e5b6ef86"
+    },
+    {
       "path": "rikkahub_gateway/tests/test_zenmux_audio.py",
       "sha256": "173e4f3a7aa35ca90041e9162518569abde1dc6e05e48de6a2b8869a7ed99e07"
     },
@@ -1584,16 +1656,28 @@
       "sha256": "bad5fe39eb468987f4133f15a58ee4eaf07693033516981a9e8d85fb85a252d5"
     },
     {
+      "path": "rikkahub_gateway/tests/test_zenmux_video.py",
+      "sha256": "834035313aed0904a8af5d2125098c31512c3f39fb733e7371db90ff808246a4"
+    },
+    {
       "path": "rikkahub_gateway/tool_execution.py",
-      "sha256": "d3efafcf745aa04bcf2a90987818e33ba40c416015fbac9a505bd3f3529f7b53"
+      "sha256": "a46270fa059e19f6efd079d622f2083cbc4c40f304d34bf0fcb8b314f803c7c5"
     },
     {
       "path": "rikkahub_gateway/tool_image_layout.py",
       "sha256": "dce619338265b53c4799d787425d71399a541de0aa1d14a0719349c27b87dca4"
     },
     {
+      "path": "rikkahub_gateway/video_reader.py",
+      "sha256": "c6dc719da8552a58534bcbf3ace0452c3092fede43f93bd9276fd9bde29ab36f"
+    },
+    {
       "path": "rikkahub_gateway/zenmux_cache.py",
       "sha256": "879266c9f2a64f7971c055cb3bdd4c4d2ebf33baaf5882445f87eb0d251348c2"
+    },
+    {
+      "path": "rikkahub_gateway/zenmux_video.py",
+      "sha256": "a335fad1de1923d7d1121bdbb60ad59dc696f519390b72d6df36af7d93dbc96f"
     },
     {
       "path": "runtime/__init__.py",
@@ -2009,7 +2093,7 @@
     },
     {
       "path": "source-release-state.json",
-      "sha256": "7540d13f3f92b349adfadbf43b46300e666716f303d797eee3b267487cdc7cda"
+      "sha256": "4d935f2908124d0d3c5c2828af639d324be03a3b9aabbfc817aa6563cbfab918"
     },
     {
       "path": "stillerbrain_gateway/README.md",

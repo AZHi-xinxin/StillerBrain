@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from .routes import _unique_pairs
+
 MAX_EVENT_BYTES = 32 * 1024 * 1024
 MAX_WIRE_BYTES = 64 * 1024 * 1024
 
@@ -103,6 +105,24 @@ def mark_cache_boundary(content):
     return parts
 
 
+def _arguments(raw):
+    # Ignore JSON formatting while keeping distinct values such as true and 1.
+    return json.dumps(json.loads(raw, object_pairs_hook=_unique_pairs),
+                      sort_keys=True, allow_nan=False)
+
+
+def _matches(items, calls):
+    stored = [x for x in items if x["type"] == "function_call"]
+    try:
+        return len(stored) == len(calls) and all(
+            b.get("type", "function") == "function" and a["call_id"] == b["id"]
+            and a["name"] == tool_name(b["function"]["name"])
+            and _arguments(a["arguments"]) == _arguments(b["function"]["arguments"])
+            for a, b in zip(stored, calls))
+    except (TypeError, ValueError, KeyError, RecursionError):
+        return False
+
+
 @dataclass
 class ResponsesTurnState:
     batches: list = field(default_factory=list, repr=False)
@@ -128,14 +148,67 @@ class ResponsesTurnState:
     def replay(self, calls):
         ids = [c["id"] for c in calls]
         for stored_ids, items in self.batches:
-            if stored_ids != ids:
-                continue
-            stored = [x for x in items if x.get("type") == "function_call"]
-            if all(a["name"] == tool_name(b["function"]["name"])
-                   and json.loads(a["arguments"]) == json.loads(b["function"]["arguments"])
-                   for a, b in zip(stored, calls)):
+            if stored_ids == ids and _matches(items, calls):
                 return copy.deepcopy(items)
         return None
+
+    def split_batches(self, messages):
+        """Restore adjacent tool-only steps grouped by Orbis, on the wire copy.
+
+        Require the entire active sequence after the latest human. The original
+        history, including every eligible cache boundary, stays in place.
+        """
+        if len(self.batches) < 2:
+            return messages
+        start = next((i + 1 for i in range(len(messages) - 1, -1, -1)
+                      if messages[i]["role"] == "user"), None)
+        if start is None:
+            return messages
+        current = messages[start:]
+        groups = [m for m in current if m.get("tool_calls")]
+        if not groups or len(groups) >= len(self.batches):
+            return messages
+        ids = [ref for batch, _ in self.batches for ref in batch]
+        if (len(set(ids)) != len(ids)
+                or ids != [call["id"] for group in groups for call in group["tool_calls"]]):
+            return messages
+        result = messages[:start]
+        index = step = 0
+        while index < len(current):
+            message = current[index]
+            index += 1
+            calls = message.get("tool_calls") or []
+            if not calls:
+                if message["role"] == "tool":
+                    return messages
+                result.append(message)
+                continue
+            results = current[index:index + len(calls)]
+            index += len(calls)
+            by_id = {r["tool_call_id"]: r for r in results if r["role"] == "tool"}
+            if message["role"] != "assistant" or set(by_id) != {c["id"] for c in calls}:
+                return messages
+            merged = len(calls) > len(self.batches[step][0])
+            if merged and (message.get("content") not in (None, "", [])
+                           or message.get("reasoning_content")
+                           or set(message) - {"role", "tool_calls", "content", "reasoning_content"}):
+                return messages
+            offset = 0
+            while offset < len(calls):
+                batch, items = self.batches[step]
+                part = calls[offset:offset + len(batch)]
+                if not _matches(items, part):
+                    return messages
+                if merged:
+                    if any(item["type"] == "message" for item in items):
+                        return messages
+                    result.append({**message, "tool_calls": part})
+                    result.extend(by_id[ref] for ref in batch)
+                else:
+                    result.extend([message, *results])
+                offset += len(batch)
+                step += 1
+        return result
 
 
 class ResponsesAdapter:
@@ -171,7 +244,7 @@ class ResponsesAdapter:
                 if key in p:
                     result[key] = p[key]
         cache_boundaries = cacheable_history_messages(p)
-        for index, message in enumerate(p.get("messages", [])):
+        for index, message in enumerate(self.state.split_batches(p.get("messages", []))):
             role = message["role"]
             calls = message.get("tool_calls") or []
             for call in calls:

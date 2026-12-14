@@ -248,6 +248,29 @@ class ThreadRecoveryTests(unittest.TestCase):
             self.assertNotIn(value, wire)
         self.assertEqual(before, len(self.control.calls))
 
+    def test_attachment_projection_only_on_successful_thread_status(self):
+        key = "x-st-attachment-data-projection"
+        for options, expected in (({}, ["non-system-v1"]), ({"omit": ("Authorization",)}, []),
+                                  ({"raw": b"{}"}, []), ({"path": "/v1/turns/status"}, [])):
+            handler = self.handler(**options)
+            headers = Message()
+            handler.send_header = headers.add_header
+            handler.do_POST()
+            self.assertEqual(expected, headers.get_all(key, []))
+            self.assertEqual(["no-store"], headers.get_all("Cache-Control"))
+            self.assertEqual(["close"], headers.get_all("Connection"))
+            if expected:
+                self.assertEqual([200], handler.statuses)
+                self.assertEqual(self.snapshot(), json.loads(handler.wfile.getvalue()))
+
+    def test_json_on_reusable_connection_does_not_request_close(self):
+        handler = self.handler()
+        handler.close_connection = False
+        headers = Message()
+        handler.send_header = headers.add_header
+        handler._json(200, {"ok": True})
+        self.assertIsNone(headers.get("Connection"))
+
     def test_http_rejects_ambiguous_auth_or_framing_before_reading_body(self):
         cases = [({'omit': ('Authorization',)}, 401),
                  ({'extra': [('Authorization', 'Bearer duplicate')]}, 401),

@@ -6,12 +6,12 @@
 
 ```json
 [
-  {"public_model":"my-gpt-astra","upstream_base_url":"https://api.openai.com/v1","upstream_model":"gpt-6-astra","api_key_env":"STBRAIN_UPSTREAM_OPENAI_KEY","api_mode":"responses"},
-  {"public_model":"my-gpt-sol","upstream_base_url":"https://api.openai.com/v1","upstream_model":"gpt-5.6-sol","api_key_env":"STBRAIN_UPSTREAM_OPENAI_KEY","api_mode":"responses"}
+  {"public_model":"my-gpt-astra","upstream_base_url":"https://api.openai.com/v1","upstream_model":"gpt-6-astra","api_key_env":"STBRAIN_UPSTREAM_ROUTE_OPENAI_API_KEY","api_mode":"responses"},
+  {"public_model":"my-gpt-sol","upstream_base_url":"https://api.openai.com/v1","upstream_model":"gpt-5.6-sol","api_key_env":"STBRAIN_UPSTREAM_ROUTE_OPENAI_API_KEY","api_mode":"responses"}
 ]
 ```
 
-在自己的私有配置中填写 `STBRAIN_UPSTREAM_OPENAI_KEY`，不要提交到 Git 或复制到聊天。接口权限和费用由自己的 OpenAI API 账号承担。此示例只定义模型路由，没有替换原默认模型、MCP、记忆身份或客户端设置。
+在自己的私有配置中填写 `STBRAIN_UPSTREAM_ROUTE_OPENAI_API_KEY`，不要提交到 Git 或复制到聊天。接口权限和费用由自己的 OpenAI API 账号承担。此示例只定义模型路由，没有替换原默认模型、MCP、记忆身份或客户端设置。
 
 `api_mode` 省略时仍为 `chat_completions`。该字段用于部署者静态路由；当前人类路由管理接口不会自动创建 Responses 路由。既有受保护 supervisor 若严格验证路由字段，需要同步允许这两个可选字段后按维护流程加载。
 
@@ -26,3 +26,5 @@
 既有适配对明确识别的 `gpt-6-astra` 和 `gpt-5.6-sol` 增加至多三个稳定历史缓存边界；临时宿主资料不当作稳定历史，其他模型保持原路径。请求只修改上游副本，缓存效果看服务端实际用量。
 
 Responses 内部事件、传输总量和不透明推理保存的旧容量检查与网关 `STBRAIN_GATEWAY_UPSTREAM_LIMITS_ONLY` 统一：默认 `1` 由上游限制模型传输，设为 `0` 恢复相应旧预算。响应仍须符合协议，网络空闲超时和执行授权不因此取消。详见[网关配置](../rikkahub_gateway/README.md)与[发布说明](../RELEASE-NOTES-0.2.4.md)。
+
+GPT-6.3 Astra 的两条 ST 视频线路、手机请求格式和合成短片测试见[视频读取](ASTRA-VIDEO.md)。

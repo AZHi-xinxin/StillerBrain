@@ -10,9 +10,13 @@
 
 无需安装 Git。更新前会自动备份当前数据库和旧代码；如遇网络受限，可附加 `--proxy http://127.0.0.1:端口` 或 `--mirror 加速前缀`；如只需查看是否有新版本，可加 `--check`；若私有目录不在默认的 `~/StillerBrain-private`，可加 `--directory 你的私有目录路径`。更新过程中若出现异常会自动恢复原版本。
 
-## 从 1.0.2 及更早版本保留数据升级到 1.0.8
+## 选装短视频支持
 
-1.0.2 及更早版本的源码尚未包含一键更新工具，需按下方保留数据步骤最后手动替换一次源码（升级到 1.0.3 及以后版本即可使用一键更新）。1.0.8 与 1.0.2 至 1.0.7 使用相同的数据库结构、私有配置与核心依赖。
+普通安装和一键更新沿用原有核心依赖。使用客户端本地抽帧可以直接开始聊天。需要 ST 接收完整 MP4 时，在 Linux 网关的虚拟环境[安装视频解码器](ASTRA-VIDEO.md)，然后按线路设置 [Astra](ASTRA-VIDEO.md) 或 [Gemini](GEMINI-COMPATIBILITY.md#短视频经-st-发送)。重启 ST，在客户端刷新模型列表。
+
+## 从 1.0.2 及更早版本保留数据升级到 1.0.9
+
+1.0.2 及更早版本的源码尚未包含一键更新工具，需按下方保留数据步骤最后手动替换一次源码（升级到 1.0.3 及以后版本即可使用一键更新）。1.0.9 与 1.0.2 至 1.0.8 使用相同的数据库结构、私有配置与核心依赖。
 
 ## 从 1.0.1 保留数据升级到 1.0.2
 
@@ -91,16 +95,16 @@ OpenCode Go 或本地代理可按 [网关路由配置](../rikkahub_gateway/READM
 
 ## 3. 下载并打开源码
 
-打开 [1.0.8 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.8)，下载页面附件 `StillerBrain-1.0.8-source.zip` 后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。该正式包带有匹配源码的完整性清单，安装或手动升级前建议先运行 `python -B scripts/check_source_package.py`（Linux/macOS 用 `python3 -B scripts/check_source_package.py`）确认返回 `"source_archive_integrity_ok": true`。
+打开 [1.0.9 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.9)，下载页面附件 `StillerBrain-1.0.9-source.zip` 后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。该正式包带有匹配源码的完整性清单，安装或手动升级前建议先运行 `python -B scripts/check_source_package.py`（Linux/macOS 用 `python3 -B scripts/check_source_package.py`）确认返回 `"source_archive_integrity_ok": true`。
 
-> **不要点击 GitHub 仓库主页绿色 `Code` 按钮里的 `Download ZIP`**。GitHub 自动打包的分支压缩包不包含正式发布包一致的换行与校验匹配，可能导致源码完整性校验或一键更新失败；请始终从 Releases 发布页下载 `StillerBrain-1.0.8-source.zip` 附件，或使用下方 `git clone`。
+> **不要点击 GitHub 仓库主页绿色 `Code` 按钮里的 `Download ZIP`**。GitHub 自动打包的分支压缩包不包含正式发布包一致的换行与校验匹配，可能导致源码完整性校验或一键更新失败；请始终从 Releases 发布页下载 `StillerBrain-1.0.9-source.zip` 附件，或使用下方 `git clone`。
 
 Windows 可以在文件夹空白处右键，选择“在终端中打开”，使用 PowerShell；Linux 在终端中切换到这个文件夹。
 
 熟悉 Git 的使用者也可以这样下载：
 
 ```sh
-git clone --depth 1 --branch v1.0.8 https://github.com/AZHi-xinxin/StillerBrain.git
+git clone --depth 1 --branch v1.0.9 https://github.com/AZHi-xinxin/StillerBrain.git
 cd StillerBrain
 ```
 

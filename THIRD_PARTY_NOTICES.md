@@ -1,6 +1,6 @@
 # Third-party dependency notice inventory
 
-Stiller Brain 1.0.2 is licensed under AGPL-3.0-only; the complete standard text is in [LICENSE](LICENSE). The packages below are installed separately and retain their own licenses, including any applicable bundled-component notices. Python, SQLite and separately obtained clients also retain their respective licenses.
+Stiller Brain 1.0.9 is licensed under AGPL-3.0-only; the complete standard text is in [LICENSE](LICENSE). The packages below are installed separately and retain their own licenses, including any applicable bundled-component notices. Python, SQLite and separately obtained clients also retain their respective licenses.
 
 The following inventory records the exact distributions used for the Windows x86_64 / CPython 3.14 validation environment. License metadata and observed license files are evidence, not a replacement for full license and NOTICE texts or a complete legal audit. A future wheel bundle, executable, container, or other combined distribution must satisfy each applicable redistribution obligation separately.
 
@@ -79,3 +79,7 @@ certification, vulnerability audit, or review of all bundled codec licenses.
 The ST gateway implements Python-side protocol adaptation. The release does not include the RikkaHub native client or its APK, Kotlin/Java code, UI resources, or modified frontend. RikkaHub's inspected revision has its own [GNU AGPL v3 license](https://raw.githubusercontent.com/rikkahub/rikkahub/12ee935e0b0063dc3194d5145248795e071393cc/LICENSE). Interface compatibility does not relicense that client and is not a license to copy its implementation into this package.
 
 See [SOURCE-PROVENANCE.md](SOURCE-PROVENANCE.md) for what was actually checked and what remains outside the audit. If previously unidentified borrowed material is found, preserve its notices, verify permissions, and correct the release; do not assume absence of an attribution header proves original authorship.
+
+## Optional Linux video decoder
+
+[PyAV](https://pyav.org/) 18.1.1 supplies the Python video decoder bindings. The source package includes the version and wheel hashes in `requirements-astra-video-linux.lock`. Users install the wheel separately. See the installed distribution for the licenses and notices of its bundled components.

@@ -1,12 +1,12 @@
 {
   "format": "stiller-source-release-state/1",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "release_channel": "stable",
   "distribution": "open-source-stable-release",
   "license": "AGPL-3.0-only",
-  "base_public_commit": "0945adc898a2132cd4541558ca3d8e266a437abe",
+  "base_public_commit": "c67fd9ac9de23d4d7778ff9e88d073c35680f8e2",
   "historical_public_state": "source-release-state-1.0.2.json",
-  "implemented_revisions": "Opt-in Chat Completions relay audio, ZenMux Astra speech, GPT and Claude history caching, Opus usage reconciliation and Opus 5.5 summaries with tool continuations.",
+  "implemented_revisions": "Optional video input for Gemini and Astra, attachment subtitles separated from memory capture, per-turn tool schema reuse, GPT Responses tool batch recovery and explicit HTTP connection closure.",
   "blind_listening_probe_calls": 0,
   "upstream_audio_verification": {
     "scope": "Local HTTP gateway with synthetic recordings and a simulated provider. Relay compatibility depends on the configured upstream."
@@ -25,5 +25,7 @@
   },
   "automated_regressions_use_synthetic_state": true,
   "core_dependencies_changed": false,
-  "integrity_manifest": "SOURCE-PACKAGE-MANIFEST.json"
+  "integrity_manifest": "SOURCE-PACKAGE-MANIFEST.json",
+  "optional_video_dependency": "requirements-astra-video-linux.lock",
+  "video_validation": "Synthetic MP4 fixtures, local HTTP and simulated provider transports."
 }

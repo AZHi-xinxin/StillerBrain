@@ -195,6 +195,12 @@ STBRAIN_GATEWAY_MAX_REQUEST_BODY_BYTES=50331648
 
 协议实现与合成测试在本目录；当前发布验证见 [UPDATE-VALIDATION](../docs/UPDATE-VALIDATION.md)。
 
+## 短视频和字幕
+
+- 原片入口由管理员在静态路由上按别名启用。客户端通过鉴权的 `GET /v1/models` 查找对应的 `st_video` 字段。见 [Astra 读片](../docs/ASTRA-VIDEO.md) 和 [Gemini 原片](../docs/GEMINI-COMPATIBILITY.md#短视频经-st-发送)。
+- 字幕能力单独协商。成功的 `POST /v1/turns/thread-status` 返回 `X-ST-Attachment-Data-Projection: non-system-v1`。客户端核对原有的协议、线程、模型和 challenge 后，可将 `orbis_attachment_data=v1` 资料放在紧邻用户消息之前的 `orbis_host_data_v1` 中。ST 在上游请求中把字幕和时间点放入该条用户消息的资料区。
+- 同轮沿用相同工具目录时，ST 复用工具参数定义检查。客户端按调用 ID 收齐同一批结果后提交续轮。GPT Responses 会按已核对的 ID 和参数还原被合并的连续批次。
+
 ## 中转语音直传
 
 1.0.8 起，管理员可为已支持 Chat Completions `input_audio` 的中转逐条启用当轮原声。先确认服务商和模型支持相同格式，并核对语音接收方。选择已有的主聊天路由，在私有目录的 `config.env` 另起一行写入以下配置。三个示例值都要替换。

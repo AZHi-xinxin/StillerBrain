@@ -6,21 +6,21 @@
 > python -B scripts/install_phone.py update --execute
 > ```
 >
-> 会自动从 GitHub 下载最新正式版源码到独立新目录，并直接衔接下方的 `upgrade` 安全备份升级流程（支持 `--mirror 加速前缀` 与标准代理环境变量），无需手动 `git clone` 或填写 `--from-source`。从 `1.0.2` 及更早版本升到 `1.0.3` 需按下方手动步骤完成最后一次升级。
+> 会自动从 GitHub 下载最新正式版源码到独立新目录，并直接衔接下方的 `upgrade` 安全备份升级流程（支持 `--mirror 加速前缀` 与标准代理环境变量），无需手动 `git clone` 或填写 `--from-source`。从 `1.0.2` 及更早版本升级时，按下方手动步骤直接升到 `1.0.10`。
 
 适用：用 `install_phone.py` 建立的 Termux → 专用 Ubuntu 24.04 ARM64 实例，仍保留完整旧源码、`phone-owner.json` 和原专用目录。其他手动部署、改过安装归属、丢失旧源码的实例，不套用本流程。**不卸载 Termux、不清数据、不重建发行版、不重新生成密钥。**
 
-这是显式维护操作，会有停机时间，不在聊天中自动运行。脚本回归测试与真实 Termux 手机验收不同；本次新增升级/回退流程尚需真机验收，不宣称所有机型已通过。
+升级和回退需要停机。手机本地部署属于实验功能，请保留原源码与备份，升级后在自己的设备上核对连接和记忆。
 
 ## 1. 停止原服务，保留旧源码
 
 在原来运行 ST 的 Termux 终端按一次 `Ctrl+C`，等待正常退出。若手动启动过其他写同一数据库的进程，也要先停止；脚本不会替你杀别的进程。以下命令在 **Termux 外层** 执行，不是在 Ubuntu 里面。
 
-不要在旧源码目录直接 `git pull` 或切换版本。安装标记绑定旧源码内容；保留原目录是校验与回退的依据。以下命令固定正式标签 `v1.0.9`，使用可复现的完整发行包，而非随时更新的 `main`。另取一个尚不存在的新目录：
+不要在旧源码目录直接 `git pull` 或切换版本。安装标记绑定旧源码内容；保留原目录是校验与回退的依据。以下命令固定正式标签 `v1.0.10`，使用可复现的完整发行包，而非随时更新的 `main`。另取一个尚不存在的新目录：
 
 ```sh
 cd "$HOME"
-git clone --depth 1 --branch v1.0.9 https://github.com/AZHi-xinxin/StillerBrain.git StillerBrain-phone-update
+git clone --depth 1 --branch v1.0.10 https://github.com/AZHi-xinxin/StillerBrain.git StillerBrain-phone-update
 cd "$HOME/StillerBrain-phone-update"
 python -B scripts/install_phone.py upgrade --from-source "$HOME/StillerBrain-phone-source" --directory "$HOME/StillerBrain-phone"
 ```

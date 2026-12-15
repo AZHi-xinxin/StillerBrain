@@ -22,10 +22,10 @@ from mcp_server.self_password import SelfPasswordAuthority, encode_password, ins
 from runtime.compact_tool_routes import ACTION_CATEGORIES, CompactRouteError, resolve_compact_action
 from runtime.execution_binding import ExecutionStore, canonical_hash, current_execution_claim
 from runtime.onboarding import ModuleOneOnboardingStore
-from rikkahub_gateway.server import GatewayApplication, GatewayError
-from rikkahub_gateway.tool_execution import NativeToolCall
-from rikkahub_gateway.tests.test_gateway import config
-from rikkahub_gateway.tests.test_gateway_execution_recovery import ExecutionControl
+from stillerbrain_gateway.server import GatewayApplication, GatewayError
+from stillerbrain_gateway.tool_execution import NativeToolCall
+from stillerbrain_gateway.tests.test_gateway import config
+from stillerbrain_gateway.tests.test_gateway_execution_recovery import ExecutionControl
 
 
 class CompactAuthorityTests(unittest.TestCase):

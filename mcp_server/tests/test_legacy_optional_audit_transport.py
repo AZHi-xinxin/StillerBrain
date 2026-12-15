@@ -106,7 +106,7 @@ async def probe(mode):
             _LEARNING_CALM_CHECK_INPUT_SCHEMA, _PLANNING_CALM_CHECK_INPUT_SCHEMA,
         )
         from runtime.execution_binding import ExecutionStore, canonical_hash
-        from rikkahub_gateway.tool_execution import HostExecutionBoundary, NativeToolCall, ToolExecutionBoundaryError
+        from stillerbrain_gateway.tool_execution import HostExecutionBoundary, NativeToolCall, ToolExecutionBoundaryError
         from tests.test_onboarding import ModuleOneOnboardingTests
 
         common = {'owner_id': server.OWNER_ID, 'model_id': server.MODEL_ID}

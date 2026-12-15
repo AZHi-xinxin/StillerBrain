@@ -178,7 +178,7 @@ class ForceRecallTests(unittest.TestCase):
         return fixture.store
 
     def test_real_host_snapshot_confirms_full_newest_text_and_deduplicates(self):
-        from rikkahub_gateway.server import GatewayApplication
+        from stillerbrain_gateway.server import GatewayApplication
         from mcp_server.control_server import _source_frame
         store=self.live()
         refs=[self.save(module) for module in self.stores]

@@ -1,6 +1,6 @@
 {
   "format": "stiller-public-release-state/1",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "scope": "extended-general-deployment-readiness-not-product-release-channel",
   "product_release_channel": "stable",
   "source_frozen": true,
@@ -11,5 +11,5 @@
   "privacy_review_complete": false,
   "user_acceptance_complete": false,
   "publication_authorized": true,
-  "notes": "Optional video input for Gemini and Astra, attachment subtitles separated from memory capture, per-turn tool schema reuse, GPT Responses tool batch recovery and explicit HTTP connection closure."
+  "notes": "Chinese audio route guidance, stable redacted error codes, read-only st_audio.enabled in the model catalog, and stillerbrain_gateway with legacy launch and import compatibility."
 }

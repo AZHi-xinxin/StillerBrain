@@ -108,7 +108,7 @@ async def probe(mode):
         from mcp_server import server
         from mcp_server.unified_recall_service import MODULES, UnifiedRecallAccessService, _decode
         from runtime.execution_binding import ExecutionStore, canonical_hash
-        from rikkahub_gateway.tool_execution import HostExecutionBoundary, NativeToolCall
+        from stillerbrain_gateway.tool_execution import HostExecutionBoundary, NativeToolCall
         from tests.test_onboarding import ModuleOneOnboardingTests
 
         def snapshot(*, business=False):

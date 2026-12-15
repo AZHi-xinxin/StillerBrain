@@ -192,7 +192,7 @@ async def probe(mode):
         from mcp_server.daily_revision_service import ORDINARY_REVISION_FIELDS
         from mcp_server.ordinary_revision_schema import ordinary_revision_fields
         from runtime.execution_binding import ExecutionStore, canonical_hash
-        from rikkahub_gateway.tool_execution import HostExecutionBoundary, NativeToolCall, ToolExecutionBoundaryError
+        from stillerbrain_gateway.tool_execution import HostExecutionBoundary, NativeToolCall, ToolExecutionBoundaryError
         from tests.test_onboarding import ModuleOneOnboardingTests
 
         common = {'owner_id': server.OWNER_ID, 'model_id': server.MODEL_ID}

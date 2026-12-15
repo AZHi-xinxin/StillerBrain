@@ -33,6 +33,7 @@ class GatewayEntrypointsTests(unittest.TestCase):
                 self.assertIsNone(child.poll(), "Gateway exited before readiness")
                 try:
                     with self.opener.open(base + "/health", timeout=1) as response:
+                        self.assertEqual("StillerBrainGateway", response.headers["Server"].split()[0])
                         health = json.load(response)
                     break
                 except (URLError, TimeoutError, ConnectionError):
@@ -56,6 +57,32 @@ class GatewayEntrypointsTests(unittest.TestCase):
             except subprocess.TimeoutExpired:
                 child.kill()
                 child.wait(timeout=5)
+
+    def test_import_identity(self):
+        # Exercise both import orders in clean processes, including lazy video modules.
+        probe = """
+import importlib
+import sys
+
+first, second = (importlib.import_module(name) for name in sys.argv[1:])
+assert "stillerbrain_gateway.server" not in sys.modules
+assert "stillerbrain_gateway.video_reader" not in sys.modules
+for name in ("GatewayApplication", "GatewayConfig", "GatewayError"):
+    assert getattr(first, name) is getattr(second, name) is getattr(first.server, name)
+for name in ("server", "routes", "management", "native_audio", "tool_execution",
+             "video_reader", "astra_video", "zenmux_video"):
+    a = importlib.import_module(f"{first.__name__}.{name}")
+    b = importlib.import_module(f"{second.__name__}.{name}")
+    assert a is b is getattr(first, name) is getattr(second, name)
+    assert a.__name__ == "stillerbrain_gateway." + name
+"""
+        names = ("stillerbrain_gateway", "rikkahub_gateway")
+        for order in (names, names[::-1]):
+            with self.subTest(first=order[0]):
+                subprocess.run(
+                    [sys.executable, "-B", "-c", probe, *order], cwd=ops.ROOT,
+                    env=ops.child_environment(self.config), check=True, timeout=15,
+                )
 
     def test_official_starter_entrypoint(self):
         self.check_entrypoint(ops.starter.COMPONENTS["gateway"])

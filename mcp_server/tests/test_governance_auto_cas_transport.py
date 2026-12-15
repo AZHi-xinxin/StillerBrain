@@ -91,7 +91,7 @@ async def probe(mode):
         from mcp_server import server
         from runtime.execution_binding import ExecutionStore, canonical_hash
         from runtime.self_governance import GOVERNANCE_DIRECT_SCOPES
-        from rikkahub_gateway.tool_execution import HostExecutionBoundary, NativeToolCall
+        from stillerbrain_gateway.tool_execution import HostExecutionBoundary, NativeToolCall
         from tests.test_onboarding import ModuleOneOnboardingTests
 
         common = {'owner_id': server.OWNER_ID, 'model_id': server.MODEL_ID}

@@ -1,6 +1,6 @@
 # 缓存：让稳定内容得到更多复用
 
-[首页](../README.md) · [使用指南](GUIDE.md) · [网关说明](../rikkahub_gateway/README.md)
+[首页](../README.md) · [使用指南](GUIDE.md) · [网关说明](../stillerbrain_gateway/README.md)
 
 ST 的缓存优化调整“记忆放在请求的哪里”。稳定的自我内容与本轮变化的记忆分别安排，让新增回忆出现时，前面可重复利用的内容尽量保持一致。
 

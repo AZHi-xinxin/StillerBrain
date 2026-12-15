@@ -1,10 +1,10 @@
 # 本地开发与全新安装验证
 
-此指南用于**全新的开发实例**。本版在已有的锁定依赖环境中完成合成回归和三服务启动验证；本次没有重新创建全新虚拟环境。具体结果见 [本版验证记录](UPDATE-VALIDATION.md)。请使用自己的新实例配置。
+此指南用于**全新的开发实例**。请使用新实例配置。各版本测试环境与结果见[历史验证记录](UPDATE-VALIDATION.md)。
 
 ## 环境
 
-本版完成了 Windows x86_64 / CPython 3.14.6 与 Linux / CPython 3.12.3 的合成回归。不同环境和客户端仍需各自验收。30 个完整依赖的 Windows / CPython 3.14 wheel 哈希锁已生成，见 [依赖说明](DEPENDENCIES.md)；这份 wheel 锁文件仅适用于对应的 Windows 平台。
+以下安装命令使用 Windows x86_64 / CPython 3.14 的依赖锁。Linux / CPython 3.12 请按[依赖说明](DEPENDENCIES.md)选择对应架构的锁文件。
 
 ```sh
 python -B scripts/check_source_package.py
@@ -19,7 +19,7 @@ python -m pip --isolated install --index-url https://pypi.org/simple --require-h
 python -m pip check
 python -B -m unittest discover -s tests -q
 python -B -m unittest discover -s mcp_server/tests -q
-python -B -m unittest discover -s rikkahub_gateway/tests -q
+python -B -m unittest discover -s stillerbrain_gateway/tests -q
 python -B -m unittest discover -s packaging_tests -q
 ```
 

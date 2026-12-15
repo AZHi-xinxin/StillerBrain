@@ -10,7 +10,7 @@ ST 接收 Orbis 当轮选中的完整 MP4。模型先按问题选时间段，ST 
 # 在 ST 源码目录执行。自定义安装请替换为实例的私有目录。
 ST_PRIVATE="$HOME/StillerBrain-private"
 "$ST_PRIVATE/venv/bin/python" -B -m pip install --require-hashes --only-binary=:all: -r requirements-astra-video-linux.lock
-"$ST_PRIVATE/venv/bin/python" -B -c 'from rikkahub_gateway.video_reader import available; assert available()'
+"$ST_PRIVATE/venv/bin/python" -B -c 'from stillerbrain_gateway.video_reader import available; assert available()'
 ```
 
 只用 Gemini 时，完成上面的安装后，按 [Gemini 短视频配置](GEMINI-COMPATIBILITY.md#短视频经-st-发送)填写静态路由和视频映射即可。
@@ -63,5 +63,5 @@ POST /v1/chat/completions 示例。data 为标准 Base64 原文，以下用占�
 运行以下离线测试，使用合成短片和模拟上游。装好解码器后，视频专项应全部执行。两条实际供应商线路的可用性需要单独实测。
 
 ```sh
-python -B -m unittest rikkahub_gateway.tests.test_native_video rikkahub_gateway.tests.test_video_reader rikkahub_gateway.tests.test_astra_video rikkahub_gateway.tests.test_zenmux_video rikkahub_gateway.tests.test_video_http
+python -B -m unittest stillerbrain_gateway.tests.test_native_video stillerbrain_gateway.tests.test_video_reader stillerbrain_gateway.tests.test_astra_video stillerbrain_gateway.tests.test_zenmux_video stillerbrain_gateway.tests.test_video_http
 ```

@@ -86,7 +86,7 @@ async def probe(mode):
         from jsonschema import Draft202012Validator
         from runtime.execution_binding import ExecutionStore, canonical_hash
         from runtime.injection_control import SELF_THOUGHT_OPTIONAL_NOTICE, SELF_THOUGHT_ENABLED_NOTICE
-        from rikkahub_gateway.tool_execution import HostExecutionBoundary, NativeToolCall
+        from stillerbrain_gateway.tool_execution import HostExecutionBoundary, NativeToolCall
         from tests.test_onboarding import ModuleOneOnboardingTests
 
         common = {"owner_id": server.OWNER_ID, "model_id": server.MODEL_ID}

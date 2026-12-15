@@ -184,7 +184,7 @@ class OrdinaryMemoryContentPolicyTests(unittest.TestCase):
             self.assertNotIn(TEXT, json.dumps(other, ensure_ascii=False))
 
     def test_gateway_short_term_capture_does_not_silently_drop_authored_password_text(self):
-        from rikkahub_gateway.server import GatewayApplication
+        from stillerbrain_gateway.server import GatewayApplication
         completed = Mock(return_value=SimpleNamespace(reason='recorded'))
         fake = SimpleNamespace(config=SimpleNamespace(short_term_enabled=True),
             short_term=SimpleNamespace(complete=completed), _short_term_note=Mock())

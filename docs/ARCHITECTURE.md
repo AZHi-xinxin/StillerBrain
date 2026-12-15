@@ -82,4 +82,4 @@ AI 可以在自我治理档案中写自己的轻提醒或安全阀，选择主�
 
 当前网关的未完成工具链状态在单实例中维护。维护时先结束工具链，再切换版本；多实例扩容需要共享会话与调用血缘设计。ST 提供记忆基础设施，实际的手机操作、联网工具和长任务循环由相应宿主或执行器承担。
 
-源码入口：[runtime](../runtime)、[MCP](../mcp_server)、[网关](../rikkahub_gateway)。
+源码入口：[runtime](../runtime)、[MCP](../mcp_server)、[网关](../stillerbrain_gateway)。

@@ -202,7 +202,7 @@ class VersionAndHealthTests(unittest.TestCase):
             self.assertEqual(current_version(), body["version"])
 
     def test_gateway_health_includes_version(self):
-        from rikkahub_gateway.server import _GatewayHandler
+        from stillerbrain_gateway.server import _GatewayHandler
         from runtime.version import current_version
 
         captured = {}
@@ -215,8 +215,8 @@ class VersionAndHealthTests(unittest.TestCase):
                 captured["code"] = code
                 captured["payload"] = payload
 
-        with patch("rikkahub_gateway.server.handle_management_request", return_value=False), \
-             patch("rikkahub_gateway.server.handle_atlas_request", return_value=False):
+        with patch("stillerbrain_gateway.server.handle_management_request", return_value=False), \
+             patch("stillerbrain_gateway.server.handle_atlas_request", return_value=False):
             _GatewayHandler.do_GET(FakeHandler())
         self.assertEqual(200, captured["code"])
         self.assertTrue(captured["payload"]["ok"])

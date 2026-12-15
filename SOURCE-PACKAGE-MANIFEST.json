@@ -1,11 +1,11 @@
 {
   "format": "stiller-source-package/1",
   "distribution": "open-source-stable-release",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "files": [
     {
       "path": ".env.example",
-      "sha256": "713a5795d6cf5cc81b73e29280b1b16abcf74404530ca3235e1899369cd0fa6d"
+      "sha256": "c37efe7a2778956b7beac3a08093af2aa564c15ae7e64d976b34dd8d0a7ded6d"
     },
     {
       "path": ".gitattributes",
@@ -17,11 +17,11 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "5f781f1d25012a4fe7ee14142af0143a4fefaf1b91119581a162252dc95993a4"
+      "sha256": "5771e15459bbb31fb3f38f942d865352815fa4b1e2207759a4967e53dfe1c328"
     },
     {
       "path": "COMMERCIAL-LICENSE.md",
-      "sha256": "9b0ebf9b88790dae86c05ec8381d84c484c48777d6c6baeaa6c4e94b6d627559"
+      "sha256": "e83c38ce9b3e1fdb7e0b065d0e5a2777cb45894c96d485af546bb90e083ca4fd"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -33,7 +33,7 @@
     },
     {
       "path": "NOTICE",
-      "sha256": "46cb9b04c8d2852c705e49a64abf3a6d53eafb196a57bfcdcdb7b36c8fcdc114"
+      "sha256": "e5904af9efed125338c2f252c6befbc9a9909f0c8c0acb4ecdd2d170721c1772"
     },
     {
       "path": "PRIVACY.md",
@@ -41,7 +41,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "eb500df01ca06a4f5a522035c95e49c84554055eb412fe23e619f75a2f6877e7"
+      "sha256": "775709c9e55b94487c7deacf3395c4be152e2742108f5ab7a8a3037dbe0eaa1c"
     },
     {
       "path": "RELEASE-NOTES-0.2.0-preview.1.md",
@@ -136,6 +136,10 @@
       "sha256": "7fc65014d27f77007f43f2f1697ec0417586e058953bca7e4ef40b704ec6476b"
     },
     {
+      "path": "RELEASE-NOTES-1.0.10.md",
+      "sha256": "6409b8b281e4e0195a931aced4d97f74121abfcace7417002036ed215486ea10"
+    },
+    {
       "path": "RELEASE-NOTES-1.0.2.md",
       "sha256": "532f41fa080588dfd40d51419fa3691e336c0e5918f173a0676a79c438fdf2a4"
     },
@@ -189,27 +193,27 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "sha256": "e432a2539e0e61499136aa2aa7b672ff0b1646efef073ed4827b9f24dbd3836b"
+      "sha256": "997ba3cf74289a56e7b95287c2bf768ca22335a5f4a7f4f66c6b9192c75ea951"
     },
     {
       "path": "docs/ARCHITECTURE.md",
-      "sha256": "5622df42c87b66f0d29b8509b6383525a98e19529b2efbc33bcc2f4cd5c0eeaf"
+      "sha256": "deb2396a43813419841d6939f27bb8d470ce9c48187ce94217ef100a4c158d99"
     },
     {
       "path": "docs/ASTRA-VIDEO.md",
-      "sha256": "4dd4ef2a129b36cf7817ac79a1bb7bc3e48c0b709667f145736feac6721c50b0"
+      "sha256": "5fd381c936309f0c62b649833d3f6a54dcc014dc3993beab828f6cefca5bc1e3"
     },
     {
       "path": "docs/ATLAS.md",
-      "sha256": "c928655403c72caa8a121c118733b742e8ff1c60e684f4142fdeed3a04f35c9b"
+      "sha256": "eda80839e516e45f68a24c0d664e9183d695f1a7dc9990088dfa990c51807824"
     },
     {
       "path": "docs/CACHE-TROUBLESHOOTING.md",
-      "sha256": "04bc1757aaae6cd240a0b058e54930359308eb41aa77fe6563938c7f947eba13"
+      "sha256": "3652f962e68993fe6d7b28a3e7f27577b05a9a87efdbf9de640b4384f1d82a4d"
     },
     {
       "path": "docs/CACHE.md",
-      "sha256": "a2167e820dd5b2f110509f30649239f4ad1b70b0b7816bb0cda72c413e180a35"
+      "sha256": "831874830a8e29f2cbea8582d48517e0ce42897edd35bf6a3e47554150fa22d4"
     },
     {
       "path": "docs/DAILY-MEMORY-QUICKSTART.md",
@@ -241,15 +245,15 @@
     },
     {
       "path": "docs/GEMINI-COMPATIBILITY.md",
-      "sha256": "5cd1fe6bbd99b7422ccf225f78f3bc038d6ef5ff7efd0afd109bc53b979ce88a"
+      "sha256": "f14e06a12bbcaaaae963c3b804ee780309b1c9b664bd36a9446903f0e9dedef7"
     },
     {
       "path": "docs/GUIDE.md",
-      "sha256": "735d369b72eae5c15448e3a51a7e5a7bfe11abf0595757049941b669e35aee01"
+      "sha256": "f9a56b44d496b78356ce872648241a2a3f2c93cf9a269169ea95dbd5835633d1"
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "d0cd42e0a19cd26c7c9ee2781cb79f254cf54df2a82308bdcd1a9034b84609a4"
+      "sha256": "912b152d28c163a879361365d39ee4dd326f67cc210a9cc54315fd85668f2505"
     },
     {
       "path": "docs/LICENSING-DECISION.md",
@@ -261,7 +265,7 @@
     },
     {
       "path": "docs/LOCAL-DEVELOPMENT.md",
-      "sha256": "4fa149db2a5964ab9d5f4ba4cd04e95c6f16c0d2d5651e5a2ce63d899dde76d1"
+      "sha256": "44a80034731582c4d8b3aa30745888685a3afe34044c078a53807c0a322890cf"
     },
     {
       "path": "docs/LOCAL_SEMANTIC_RETRIEVAL.md",
@@ -293,7 +297,7 @@
     },
     {
       "path": "docs/OPENAI-RESPONSES.md",
-      "sha256": "8751a3f6e95edae8cfa73117f420dd2506bb8f4a3b8cfd45d5fd7a759da8fd65"
+      "sha256": "ec01e981c9c3ba2e723077b952ac7ca2405bf4b2466d6783f728cf3530fb3e16"
     },
     {
       "path": "docs/OPERATIONS.md",
@@ -305,15 +309,15 @@
     },
     {
       "path": "docs/PHONE-LOCAL.md",
-      "sha256": "b0c0448bc5bec2fe7a475df6100c0c1196dcbbb1fa118b2d2e473b165390d662"
+      "sha256": "1500a341ae9048e251614484c8567918bea15f0e07c15e0f428dbd8386afb3c0"
     },
     {
       "path": "docs/PHONE-UPGRADE.md",
-      "sha256": "53a3b3a731060eeb2afb65574a1e900dc8aeee8c96bb35a483b2e960ad2f6874"
+      "sha256": "00beb3a5aa6a0e44735eec35ed0aa3a3ef9385c51e4f552755c1250bc0fff8c9"
     },
     {
       "path": "docs/RELEASE-CHECKLIST.md",
-      "sha256": "855c3276c856c00bb5b451eb721f56d082d6dee5abf4d17269d06894fc6100a5"
+      "sha256": "398deb9869a9a654f9339e8a89d55b74e0df68c7d239a1dd6881cb5c95b4d3ce"
     },
     {
       "path": "docs/RETRIEVAL.md",
@@ -321,7 +325,7 @@
     },
     {
       "path": "docs/SELF-DEFINITION.md",
-      "sha256": "3b64984c9d52c1e56dc6f7efb70ff76d0f892af1a3fb9386ee3c2684a61f24e1"
+      "sha256": "43f50877a983232a6d953d2d87d8d6cdc7a7433b3c0791316ee79f4fa7f06762"
     },
     {
       "path": "docs/SHORT-TERM-MEMORY.md",
@@ -569,7 +573,7 @@
     },
     {
       "path": "mcp_server/tests/test_compact_execution_boundary.py",
-      "sha256": "42b7f70cfcb76434b4f912d0db081f6846ec7c8a3ea3f99030882062392e08af"
+      "sha256": "6168540ea87f9960730670e90414d83ec0d182b2b0fb050962ebc478b2a1b2cb"
     },
     {
       "path": "mcp_server/tests/test_compact_open.py",
@@ -637,7 +641,7 @@
     },
     {
       "path": "mcp_server/tests/test_governance_auto_cas_transport.py",
-      "sha256": "0b2d6f56ac591131a3ca08a314aedef44ec62f094b2381e1f21ad7af3fe9591b"
+      "sha256": "c7334520394fb298f6556cf395954bd9526aab5695e843128bb7bafa08d0d5bd"
     },
     {
       "path": "mcp_server/tests/test_governance_service.py",
@@ -661,7 +665,7 @@
     },
     {
       "path": "mcp_server/tests/test_legacy_optional_audit_transport.py",
-      "sha256": "af9cf1c36aa6057a6dcc7faeb852491699ba1537370342a015db1c3f4d059c09"
+      "sha256": "b0c70ea28e0b0c61850f0ed78ed1a194734a3fc24e0219ccf289ad0e4b93e28f"
     },
     {
       "path": "mcp_server/tests/test_memory_desire_transport.py",
@@ -721,7 +725,7 @@
     },
     {
       "path": "mcp_server/tests/test_ordinary_revision_gateway_contract.py",
-      "sha256": "672c5b0604756397a35c7ad22d80736eb5d392a02e9fcd46b2192a8d6777cbfb"
+      "sha256": "69bc23552c4722c2222e1df3ddd1b3203af9ce227c46b8d444651683f9e9edcb"
     },
     {
       "path": "mcp_server/tests/test_ordinary_tool_candidate_review.py",
@@ -785,7 +789,7 @@
     },
     {
       "path": "mcp_server/tests/test_scene_tag_authoring_help.py",
-      "sha256": "64c8526e073e57e86ac60b4fb75355245ae9d5c8ddc840df88c5fb165b4e9824"
+      "sha256": "51d63a939d4a5ad5774427a39f02a97b132476f5c9c3007b0ab3275fbc7a9992"
     },
     {
       "path": "mcp_server/tests/test_self_action_alias_contract.py",
@@ -813,7 +817,7 @@
     },
     {
       "path": "mcp_server/tests/test_self_thought_control_transport.py",
-      "sha256": "9c4af4b3cccb55e4442fbc7adde49752921cb1f8475a86b5bcc71439a5fe507e"
+      "sha256": "f4263614920d2822f7e7c746fac7a1e8dba32212393141d199588d620455c1b5"
     },
     {
       "path": "mcp_server/tests/test_service.py",
@@ -861,7 +865,7 @@
     },
     {
       "path": "mcp_server/tests/test_tool_experience_confidence_transport.py",
-      "sha256": "d5c78482029e102b79aedb8001bd5b904a9a178e82567f0e9ea3d32916b60300"
+      "sha256": "5206ac4c5b74a41f88841462eb51a7f592e886698ec9ebc24492b728b98eb60d"
     },
     {
       "path": "mcp_server/tests/test_tool_experience_readback.py",
@@ -885,7 +889,7 @@
     },
     {
       "path": "mcp_server/tests/test_unified_recall_transport.py",
-      "sha256": "2bf113fd69fec6d73588c27111878826f2665cf3d104dc937dfdf619c01fd70c"
+      "sha256": "060959752404a4654e760de2a772074b4e86ddbf92b814c1cfc136b8ce6b5378"
     },
     {
       "path": "mcp_server/tests/test_unified_tool_revision.py",
@@ -985,7 +989,7 @@
     },
     {
       "path": "packaging_tests/test_gateway_entrypoints.py",
-      "sha256": "db86763f55017c639df616b3d7b632840035ab65b6a9b2836aaf473534e5e08e"
+      "sha256": "cc18a14cf3d3d1ce44559bb62432884a34e020f9492a709fad8dae2d40357824"
     },
     {
       "path": "packaging_tests/test_install_phone.py",
@@ -1041,11 +1045,11 @@
     },
     {
       "path": "packaging_tests/test_update_stiller.py",
-      "sha256": "547063a60ca93c70d35d423dfd583996b0fa35938319f53a3aac9a6c2bdff37f"
+      "sha256": "6e221fa9db383a682004dd6b8492f1627205fc5f392126860d02d4bb559ebfd7"
     },
     {
       "path": "release-state.json",
-      "sha256": "c27e8ab0b8f1407363bd57570f0d33429fd5fb757aeedbc6e8eb7206b88ce3f5"
+      "sha256": "a4c888b4bc7d3b28763bdd3e05024caf780203ac69a667715d3779d004877a9a"
     },
     {
       "path": "requirements-astra-video-linux.lock",
@@ -1073,611 +1077,27 @@
     },
     {
       "path": "rikkahub_gateway/README.md",
-      "sha256": "786282fcd1f810c753d0315c989c0d73e56f4bced7fd62341630b320770ea4d1"
-    },
-    {
-      "path": "rikkahub_gateway/ROUTE_MANAGEMENT.md",
-      "sha256": "b615ce7d4de2904979265783a3642d0b8e3899e1edb47c4a9e709ec059b3da79"
+      "sha256": "e4d33a8be4f45055bd56e0c75a12e669e2c46a6564ea6d756a058578076e75db"
     },
     {
       "path": "rikkahub_gateway/__init__.py",
-      "sha256": "603d5ff312e99e4ede54139f3a68f9ff69de40a352321b40a55097a876a1d1c9"
+      "sha256": "9822115ec08f0a59660757444d9d318d8037bc9115355065ff0808e6124ca71a"
     },
     {
       "path": "rikkahub_gateway/astra_video.py",
-      "sha256": "89f00e776911f0aac46f2d59a106323e4d18a33b09e217f9fb5b22267cf3e1c1"
-    },
-    {
-      "path": "rikkahub_gateway/atlas.py",
-      "sha256": "c9c2ed99e3ef824801582b49e97b10519b2f4f094558b3fc5a52d1c96f954a3f"
-    },
-    {
-      "path": "rikkahub_gateway/balance.py",
-      "sha256": "53416eb64e1228b4a570e4d36f7e2a3c5c14356f431cc66cc1ff4f8b0ad302dc"
-    },
-    {
-      "path": "rikkahub_gateway/cache_layout.py",
-      "sha256": "358e5de550e743d4411dfcbd43a407ea46f467138835a4d204768bb357a57214"
-    },
-    {
-      "path": "rikkahub_gateway/catalog_diagnostics.py",
-      "sha256": "82fcde0dd48efe00dd3dd1ae520037b55033fb95bc16a860dd0c26ba51c18dea"
-    },
-    {
-      "path": "rikkahub_gateway/consultation_reference.py",
-      "sha256": "ad3f85f2014ab3d6fc667380cff2522afb7e814be0b025fa8d50624bd32e77d3"
-    },
-    {
-      "path": "rikkahub_gateway/context_wire_evidence.py",
-      "sha256": "850f6d54786c41c8f31c8a5d1d6d02d189544d97b74e12124280795dced6887a"
-    },
-    {
-      "path": "rikkahub_gateway/google_stream.py",
-      "sha256": "33a22a814ddf1c40b58848518d5793f768d7928fd89be5ead975cc1b5595dd20"
-    },
-    {
-      "path": "rikkahub_gateway/google_video.py",
-      "sha256": "014bc9b361caf213e376972bd5f947cc5159349688aeb2616ede6344675dcad3"
-    },
-    {
-      "path": "rikkahub_gateway/google_video_response.py",
-      "sha256": "0bc531a0bd564a0968aff481b3efd423a2fad34f34e1425735f2c7e5c82db08e"
-    },
-    {
-      "path": "rikkahub_gateway/image_files.py",
-      "sha256": "04ae0f191fdf1165654fe0fdad7e06c9a5c8e01fe868e31927b2bfbb0b996ab9"
-    },
-    {
-      "path": "rikkahub_gateway/management.py",
-      "sha256": "daaca0885b8fd72edb13469ae9fde697da966f2d9aae8ede94858c5ee43ad788"
-    },
-    {
-      "path": "rikkahub_gateway/native_audio.py",
-      "sha256": "82fa8f5f68b1d6e086edb6ca6a7e2cd2053e69ce2b53e86e36ec414170667d86"
-    },
-    {
-      "path": "rikkahub_gateway/native_self_thought.py",
-      "sha256": "e86c70db447f9c365118e1347541d333969f7d4a66baf55db5d0f48acab11add"
-    },
-    {
-      "path": "rikkahub_gateway/native_video.py",
-      "sha256": "1840e6006e7b36787311a0fa16e92ff18520bb6d7ba1667a72232ffd074ec323"
-    },
-    {
-      "path": "rikkahub_gateway/opus_bridge.py",
-      "sha256": "bbe9c1db3c652186c49b9ca88ab495eea7a68aa4255aed522f02c011eb8c1147"
-    },
-    {
-      "path": "rikkahub_gateway/opus_request.py",
-      "sha256": "4db2b3982e8f2ca6ae3a06b0df4fa956beae64f72d36b23abdda9694f796bc5a"
-    },
-    {
-      "path": "rikkahub_gateway/opus_response.py",
-      "sha256": "381095b332a67cb38a6d03484ea6a4103442f648e3956363f279a3fa07a7a01a"
-    },
-    {
-      "path": "rikkahub_gateway/protocol_diagnostics.py",
-      "sha256": "2c64e5db5854fcc804fdc228077acfabefa0aa2c10bb831063d0de139c69e558"
-    },
-    {
-      "path": "rikkahub_gateway/reasoning_control.py",
-      "sha256": "c9fbc973f6c495d0b72291cb687fac7ec84eb4251324020b9310eaea03b0069c"
-    },
-    {
-      "path": "rikkahub_gateway/responses_adapter.py",
-      "sha256": "f796773e3579c14f1711594a44ac43b2cd07448c6b0995ca9f7eddb06df411dc"
-    },
-    {
-      "path": "rikkahub_gateway/routes.py",
-      "sha256": "ae7cef0f6f47e68855140837baca4c604d467f6b7c3acf618ad3bb330c06333a"
-    },
-    {
-      "path": "rikkahub_gateway/run_offline_checks.py",
-      "sha256": "376b8a5c40a4b800f872b293733fd8a6914157cd20dd30aac64e73ecad5fc0de"
+      "sha256": "e6b42581f8d772e0b518937aaad5320ad5a36ddcd7998b8e3d45d893fca75873"
     },
     {
       "path": "rikkahub_gateway/server.py",
-      "sha256": "64035a4256edc6e5d70d9d44f53e23693f097d0050554fb1d66ae2d94a8390fe"
-    },
-    {
-      "path": "rikkahub_gateway/short_term.py",
-      "sha256": "596d6afab9a3c2c06d3c4d52483bacebb97d87dc8e674ea37b356d0d896089ca"
-    },
-    {
-      "path": "rikkahub_gateway/short_term_wire.py",
-      "sha256": "0b3fd31457d9591fa4285684ec3bc108dd1f770fd547ce8b47d52f3059ce7093"
-    },
-    {
-      "path": "rikkahub_gateway/tests/__init__.py",
-      "sha256": "bb1b5bce40a2608a4dad453c82cdd2a892d9439ad2841467f5b219a09b53286c"
-    },
-    {
-      "path": "rikkahub_gateway/tests/fixtures/orbis-memory-wire/body-a.json",
-      "sha256": "2cf72e18157fa45da399ca34567d7d9ff223abe018de41ae777b76ffa936f37e"
-    },
-    {
-      "path": "rikkahub_gateway/tests/fixtures/orbis-memory-wire/body-b.json",
-      "sha256": "a79bff1c083538bc8ffb27a93da2cef2a97a01b26991ee637bb521a3a30be60f"
-    },
-    {
-      "path": "rikkahub_gateway/tests/fixtures/orbis-memory-wire/body-first.json",
-      "sha256": "2d5cc60b3bad3760c5839fc04b428f50c30e4931f2ea85789eeae17b92c0390b"
-    },
-    {
-      "path": "rikkahub_gateway/tests/fixtures/orbis-memory-wire/body-tool.json",
-      "sha256": "e7cc47e5a00635d37d75e2a284cf8cd3f7e290bb282c686c1e3f28a5b4be25c6"
-    },
-    {
-      "path": "rikkahub_gateway/tests/fixtures/orbis-memory-wire/first-turn.json",
-      "sha256": "e122f26fef8d701ca3b2448721de5f59460eaa2346b45389d876fabef8521f0b"
-    },
-    {
-      "path": "rikkahub_gateway/tests/fixtures/orbis-memory-wire/image-only.json",
-      "sha256": "8b558d69180167f733e0fb2f83e63497bdd495fa74b5b3bc8f9f5b6fed70d278"
-    },
-    {
-      "path": "rikkahub_gateway/tests/fixtures/orbis-memory-wire/plain.json",
-      "sha256": "533dc88c736f9ba1eb3a4f9a9edefc774d7beca84c710692d7272b188e7992dc"
-    },
-    {
-      "path": "rikkahub_gateway/tests/fixtures/orbis-memory-wire/recall-a.json",
-      "sha256": "7d4abfe82156bd27e6c4b574b34e3d887a7c3cbd3a8e9bcec9fef34a31daff06"
-    },
-    {
-      "path": "rikkahub_gateway/tests/fixtures/orbis-memory-wire/recall-b.json",
-      "sha256": "337529b1b80d21a2dc50dd45d31746022fd1272c3dc2f5344165134c02266cff"
-    },
-    {
-      "path": "rikkahub_gateway/tests/fixtures/orbis-memory-wire/tool-continuation.json",
-      "sha256": "e21105ddcb91993d85bcb92ff18419b1c3a13f9d700a01e0cc8f9e97f448bb0c"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_astra_video.py",
-      "sha256": "3cd7ffbc107af4f6af1bc1e6d7efee8abfc424ae8da8c83f7ecf5881f727c99c"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_atlas_end_to_end.py",
-      "sha256": "475f1c4cf683489559532d76e3cc42104090259e3727a8b9f205d35b9f1153f1"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_attachment_projection.py",
-      "sha256": "f00c78d620c76fe0cbe2c5de1d11779297fa4d6f211eb2df532a87ae67d7f287"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_attachment_provider_wire.py",
-      "sha256": "9752005c8ae793fbb906e1b94b802eec3e7d0150e4221bf85e921b292eefb121"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_audio_route_http.py",
-      "sha256": "d3ee0f90562dedce852cec487f4c8a2c7f698f59c57ff699d4ef5b69a9984e8f"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_audio_routes.py",
-      "sha256": "f0be4b24a2e3f3c0863fe1ea1be08f6e9dc9a52097d9a739626a4f4e81ec5730"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_auxiliary_isolation.py",
-      "sha256": "277215071eafc974637ebaf2ea56de074f9b71b2019369508b96054e75468295"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_cache_layout.py",
-      "sha256": "209353aba98dbec20a95d1430ff35600321858cec4a513b860eb746c76bfef83"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_cache_usage_and_context_lost.py",
-      "sha256": "0c85b7fd36b4112a17f8b2f09165a455ef50739aabfebcfb71edcae7d9d4ca7f"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_catalog_diagnostics.py",
-      "sha256": "7778bc38c0c7324bccaf490d2ebae66ca6001826d9d2783026835e16d750a399"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_claude_user_data_layout.py",
-      "sha256": "0d725ed45307c1d19ced8f17015037c405d2db3c6f832571144f8a478deb86cf"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_compact_recall_wire.py",
-      "sha256": "03caab6eadc2f86305fef34217f8e72d11f23eb199604e20d074ea6822c895f9"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_consultation_profiles.py",
-      "sha256": "7095a8816a39a11f4d6c38d6ac66c390b07348d54cb19b23a555d9bfeb303b9f"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_consultation_reference.py",
-      "sha256": "2b886653e6c455984050dcb49acd9e3a3ae88712e5121778e50b333283b989eb"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_context_wire_evidence.py",
-      "sha256": "1cd4ceb14442fdf08de820e87c650474e3712855e2a7c2f6cf33381c5d1cb93e"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_control_client_proxy.py",
-      "sha256": "55ddf4a60c6b8663030bdfb6a5f7823dbfc593b5995af6703941a5eb12a60748"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_control_rejection_diagnostics.py",
-      "sha256": "0c2023f131d81679ab8249058159251f709432a303abdaed27376d94ef7a3626"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_dynamic_tools.py",
-      "sha256": "a49dd7a6d548f70faa8b5268befe4d43f222032931d70857ae2a516db321289a"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_dynamic_tools_http.py",
-      "sha256": "54eb99bd4dec680fbbc04f6f465cc9286e66ac7b8e82919030df3b1cf40a1226"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_fresh_human_replacement.py",
-      "sha256": "da569624cdd0ca5e16b7229341ef93b5a7b4779364b5ec39102024d4f2ae7e2e"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway.py",
-      "sha256": "6d6ea1179c4b8b99b8cb2c3a97ad10f22eaf8ae3e67d4a9370b9eb8b51268b56"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_additional_fields_feedback.py",
-      "sha256": "1c89a4adf2ef3e198d84c05926fde735fb90990c78b7daab36889d5999935701"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_atlas.py",
-      "sha256": "e815651ff7023c46c8676c39344db44b3ac68214ded45455c625516e557439ba"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_balance.py",
-      "sha256": "f62856acb700ec19578b39f33e65197f4a491e5db4fef21c60d7827bf659a1b7"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_client_disconnect.py",
-      "sha256": "fc3859eb6375446c037c667a8a0813b8df1b0606f5fd10953e80113f3e36ae77"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_continuation_retry.py",
-      "sha256": "884fe751cfa64ee11b66c19e767a2bbca8e08be65a0cea2d0dc9ddc88a0722ef"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_control_integration.py",
-      "sha256": "29cce37131736ea31c33df734f25d1e138892825fdbac3fa7759f3efc253db30"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_done_http.py",
-      "sha256": "92efb5650c0fb83ce0cab9c74887b6b98d44ee5eb6ad614f22427820f5705911"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_empty_recovery.py",
-      "sha256": "baa9d3df4439a4179133280ead55ce28eb572455537cade9a90bd3a9dd7e310c"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_execution_projection.py",
-      "sha256": "d0e814b15624e1b0335e008a3537ef433140562892196b08ba478e54e9609591"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_execution_recovery.py",
-      "sha256": "d7ceeb1484b352b0857005d7d3f5b9b26e76d13bcb0fef62404fd364eb7364cb"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_failure_observability.py",
-      "sha256": "57165a747bb3792091ff88e8c667bb5bc53054483f908c4ef46ef2a8e783e7bc"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_history_continuation.py",
-      "sha256": "88bb947251c9ff0b7055b07829dc86ebea62061c0fc926a114818d189ff311df"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_http_wire.py",
-      "sha256": "b45d886b0588f72710964cf3fa231f7f1a574f041f624126e12c156dd9558192"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_image_transport_projection.py",
-      "sha256": "4c20025f4a20a59457d2b3818dd3bf5e4ef227fc9d8a087481551d1ac113f3de"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_interleaved_adversarial.py",
-      "sha256": "059d1da5a75d622f6327346d91b1435bba867033dd88aaaf2933827579dd1037"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_interleaved_lineage.py",
-      "sha256": "7c2c5a366edf1914e2eddedcaad8918b644a0ce6892ca513f597d992e139148f"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_interleaved_wire.py",
-      "sha256": "299955a72c3eff11d65f2d81e0ac9bb389a7edacf7c6a3a56a24edc37e538c09"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_interruption_recovery.py",
-      "sha256": "754604363b08d879c8520b948fb52e284908658d423fd03038a3fd4cfb1ea624"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_long_stream_limits.py",
-      "sha256": "b890701a12867b256ba4b05bd8f7a85d5bb84b4fe6a12fb53a0a0a7827191c75"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_mixed_lineage.py",
-      "sha256": "ab57090bbd34f8c249f90add89ca315a76e490e69b403001098c35e70b702def"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_performance_observability.py",
-      "sha256": "aaac63f8ca29a06f22189ff46a9da9f9fc2ce9c6e15342ff385e6dbff4fa2357"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_protocol_completion.py",
-      "sha256": "5558341a5f11798276c89fdbad136a9983a7368f7d758d9c5c2bfa84e7738528"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_split_tool_adversarial.py",
-      "sha256": "099b871d4690fc740cd19a896b80be57ae194bb1d145b8eda179397fbb84f415"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_stream_completion.py",
-      "sha256": "98db4b933b975a9a7249bf7aeffc0383e10926b94cda9d354e3fc69218e5fa64"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_stream_keepalive_http.py",
-      "sha256": "6d023187755ac48ca938310fe8e00a285c2eb52ef27f17a53390bed836f37e61"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_terminal_receipt.py",
-      "sha256": "7fe26cfb72965cce17406fd1600c970ae587e9fa36f5422fe4ebdd51a4c5ed2c"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_thread_recovery.py",
-      "sha256": "3107f8d1c93abc5ef78282a44fee18e7b854c66d92666051624050eee250e9e7"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_tool_tail_limits.py",
-      "sha256": "61435fc334880cfc231f739034b4d603a11b5ff5e57b3d1b45ba0b1754cfbcf2"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_turn_control.py",
-      "sha256": "4e0475765b64865679fc678c4291d448eecc99f35be4ad4c170a49d569ec6a93"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_turn_control_preview3.py",
-      "sha256": "982449293cad8ea37eacdeaf50e2b94f46acfa2139ae0e34fed64245bb7a138e"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_unadvertised_feedback.py",
-      "sha256": "084e437ed5597f79b65789bbb0fed5b03e7845e5edf49fbf4941ec9f854e0136"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_upstream_limits.py",
-      "sha256": "a7c83644d0d2d7b309f6cc52f475a5eb277fe86afd3246730b25c5e2df999059"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_gateway_validation_feedback.py",
-      "sha256": "eb9d02fa61d633d05cff7c8f5064424f6dea8842a30691601139128f8b9993af"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_google_gateway_source_boundary.py",
-      "sha256": "5a10a80fa5ec789ac04d1b5ffdd2da15a25f5389f63b0027c979dfc4a245f302"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_google_stream.py",
-      "sha256": "b9d38030d4d6291646e98ba0bf2d34924b0e2bd2183986a188f8e13130edb408"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_google_user_data_layout.py",
-      "sha256": "ab28acb9436457485719c8a6f1a422f5a1c935448c4775797562fa68d81c4769"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_google_video_http.py",
-      "sha256": "e996e63418769f150a6514ebbf01d31f694cb6cbb5dc0650b4d687ea15e477f6"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_google_video_request.py",
-      "sha256": "1f940d5bec6640c7a671005fff2c3da46b3810aae3c5aede5eec6444a3a1d9ed"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_google_video_response.py",
-      "sha256": "65806b7c88e3ba44355839f928d89319c009a203e213bb85f80f81449d09462e"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_image_files.py",
-      "sha256": "707c67890ad4e2dee11ff6f28ead5e7c19de643839837dc32045ec32c39fd4c5"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_image_files_http.py",
-      "sha256": "ead3c8fd9bec8308f4d4a44c47d2ff133215ccccdbf91bed87ade96894e5e502"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_manual_routes.py",
-      "sha256": "9aa9bee80cda066fa87a78e4b28614f253d440aa45ab3d976e4a1784e68d4ab3"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_native_audio.py",
-      "sha256": "ff3b3052d3ccb794ea6ebd764792aca055440362d4091822f92a74869a404e6d"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_native_audio_privacy.py",
-      "sha256": "2e18c95c8c3a006ca460ffa5ae3e50cf60a231f8009a95c12c5a762174f796dd"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_native_relay_wire.py",
-      "sha256": "0a7a3ca87c756c87482723fafc4f33e1270715b4b38777c1c92fe4c42c75b5b4"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_native_self_thought_contract.py",
-      "sha256": "1d4ba7d992b5a1979e39cd363df14eec7e0d222dc1e0bfe234e084e4b3d490fb"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_native_self_thought_independent_http.py",
-      "sha256": "d5151247af94dcde43a1377f60c228c0d7d424d7c87ae52d3e1010269eb6db0c"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_native_video.py",
-      "sha256": "807d165cc0773edc2b51108e2e4e218bd758bb7ca768055d0867ab70c1f3def5"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_opencode_routes.py",
-      "sha256": "b157a378b22b721aced382c35dbff44c4a480c5b57a8e59d63b6d03ac7b49df3"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_operator_proxy_routes.py",
-      "sha256": "c259d0e04f38345d25f5fc7d817971c48a8a0f314c463bef9467e46ea7777d11"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_opus_bridge.py",
-      "sha256": "655e41be7113ea16faa0dd42f2d757c60f23b26c7ee151b86d4f1d3d292001ff"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_opus_request.py",
-      "sha256": "cf6cb226a137cae1cbdc1d05e374202f43801719a169feb5241cc1664dba1ff0"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_opus_response.py",
-      "sha256": "4c7fbf9250f51c9551a4b8990289ec6cbcd041c33914794f5a7f171f711963b3"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_orbis_body_wire.py",
-      "sha256": "09ddf28130cd2806bf1e9a2f3eb8c8378d786f3abd3fd8314aed8c32da52db13"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_orbis_memory_wire.py",
-      "sha256": "92b15bc2aa353493a0fd3e30199ed92b096a7cd0e61840aaea201a0df2717807"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_people_context_wire.py",
-      "sha256": "5b69097dec787c8637b244e766f42dc8edd65c02bce6cd32e276c10d1f00909c"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_people_groups_wire.py",
-      "sha256": "452b86bf6955b574636aae366a4fa3eea4f134ae790ff7091bcede109b585a7d"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_people_short_alias_wire.py",
-      "sha256": "a881c941bfa948cb43f0448a2d1b36df0ceb927b1ae4e4535f15906d8cd574f7"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_person_rewrite_validation_guidance.py",
-      "sha256": "931ee2ab63884ef4abdc3affcd98423d3cfcafc3e33bae50496e5f97a997904e"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_pro_historical_host_data.py",
-      "sha256": "f1f1bdade39dc7ef775376d6500f7cc56282beacbff2ee1d4f45cb0bb30a6b0e"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_pro_user_data_boundaries.py",
-      "sha256": "a7c5a27667788b6308eeb1381cb0b431598d4f885b5474f6bb05ae85f0a3cd49"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_pro_user_data_layout.py",
-      "sha256": "8f900d1f653564609966a106ade89d5d23b189a53bd566fa001654928ff69f9e"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_public_stream_model.py",
-      "sha256": "9a7c906cc883c3cf86be2dede16bee5eecbdd4c0b07d637688fbcc2ff4fa15fb"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_reasoning_control.py",
-      "sha256": "b05b371f82477bcd71921d875d71879192e5b6e3668c7fa284dd2f6ed39dc999"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_request_message_digests.py",
-      "sha256": "4d81a9207246d9ff03d0f0d4d3bf961cc64efe2724db3145cdf2ef09b38c88e8"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_responses_adapter.py",
-      "sha256": "97dc2aeb196804999cc5f573da4f4723f0d9c699b8f5ab557d3ebb909a12915f"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_responses_cache_boundaries.py",
-      "sha256": "ba0b071e7870255bcb754196546ff3848c93fcc1637b716e5f4f772dfa993767"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_responses_parallel_batches.py",
-      "sha256": "9a177c4ce8af69ff4a57c5597ac540512ba26f584bf61be9249ba27424c98239"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_responses_upstream_limits.py",
-      "sha256": "3f13195e7e1efe847978ee87bfed48325de17d8ad28049ad0ebd602708130041"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_route_management.py",
-      "sha256": "41bc4cfbd06657c31c6ec22841ff98576bfb6adedbc464bae4571311612a0d05"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_self_model_refresh_http.py",
-      "sha256": "7947316c02a9692818bea1b83c405d586a4bbfeec278742ed2cb78a6e5bc92c5"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_self_thought_wire.py",
-      "sha256": "5b7109aab5d7a2dadb397eda36531d6c8d0c4ecd21f8eeeccac0e0b3e03bdc53"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_session_continuity_delivery.py",
-      "sha256": "93aa49527ffc06851517a57651bb4e5301fc9641d1d20147e892e6bdc7514e89"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_short_term_integration.py",
-      "sha256": "ced3761a21131b5e63ce468094c47879479c63b148181d632edbf0bfd870d72e"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_short_term_review.py",
-      "sha256": "c390ccb59a5bd4073248015dd9c1c6de6f46198579c92cf8778ff6694e71ba3d"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_source_transition.py",
-      "sha256": "42fcaf13d0313f331b6337a3866663e94c68731a26a4a1e59312b707823a7d37"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_tail_context_v2_gateway.py",
-      "sha256": "046db1ea63ae5fb150196b534d41f7770282a1dd7742e0026cdaa71456760b89"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_tool_execution_boundary.py",
-      "sha256": "9cfa4e2b8035429165bd8ab3d92eaaf700f941c1ab9007cc33d9d98f61f0cebc"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_tool_image_layout.py",
-      "sha256": "048447e732d09b7faf495a341d921a9454b4a90f5710ee1d3112f6d718fb8863"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_tool_result_wait_timeout.py",
-      "sha256": "b1a4a360efa500e49997e0ae7a8c0b73aced4a754bb89dbdd7a9d6a4a2e6a3fc"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_turn_schema_checks.py",
-      "sha256": "208b9e5f653a2da37dba244003cfed561e92afd8b8d8fbaef6f7fad94b7dd416"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_video_http.py",
-      "sha256": "11ec30bfdf9082508227d3fc1b8ce3f842eaa6d9b79283e261fc631e83797d18"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_video_reader.py",
-      "sha256": "7422b8206c2452d080cdf8dc9dc0017b14d20fc6886ff4ce3ce2bcd2e5b6ef86"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_zenmux_audio.py",
-      "sha256": "173e4f3a7aa35ca90041e9162518569abde1dc6e05e48de6a2b8869a7ed99e07"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_zenmux_cache.py",
-      "sha256": "bad5fe39eb468987f4133f15a58ee4eaf07693033516981a9e8d85fb85a252d5"
-    },
-    {
-      "path": "rikkahub_gateway/tests/test_zenmux_video.py",
-      "sha256": "834035313aed0904a8af5d2125098c31512c3f39fb733e7371db90ff808246a4"
-    },
-    {
-      "path": "rikkahub_gateway/tool_execution.py",
-      "sha256": "a46270fa059e19f6efd079d622f2083cbc4c40f304d34bf0fcb8b314f803c7c5"
-    },
-    {
-      "path": "rikkahub_gateway/tool_image_layout.py",
-      "sha256": "dce619338265b53c4799d787425d71399a541de0aa1d14a0719349c27b87dca4"
+      "sha256": "d525ece5f48cf8a2208b303a6111837f3c5dd200f9769436a9344c154d3c7e85"
     },
     {
       "path": "rikkahub_gateway/video_reader.py",
-      "sha256": "c6dc719da8552a58534bcbf3ace0452c3092fede43f93bd9276fd9bde29ab36f"
-    },
-    {
-      "path": "rikkahub_gateway/zenmux_cache.py",
-      "sha256": "879266c9f2a64f7971c055cb3bdd4c4d2ebf33baaf5882445f87eb0d251348c2"
+      "sha256": "31ca0f529a76df1f33c87bb8c49ad445a933ac06d2e127f65a700ec706ad912d"
     },
     {
       "path": "rikkahub_gateway/zenmux_video.py",
-      "sha256": "a335fad1de1923d7d1121bdbb60ad59dc696f519390b72d6df36af7d93dbc96f"
+      "sha256": "f68e6391d30105ea2b2c8056def6f1be04b1e08023b2018be7cbc1468388fe65"
     },
     {
       "path": "runtime/__init__.py",
@@ -2093,23 +1513,619 @@
     },
     {
       "path": "source-release-state.json",
-      "sha256": "4d935f2908124d0d3c5c2828af639d324be03a3b9aabbfc817aa6563cbfab918"
+      "sha256": "7e7ce26bba30812979276bdf8d118c4f8218e7b2a69410a65c67df9aa200f3ba"
     },
     {
       "path": "stillerbrain_gateway/README.md",
-      "sha256": "c20475cb00ac0b22fbc4ecd11f8fef9fa630837ef29a0105c8cce68294b726d7"
+      "sha256": "9fe6222a4d33b7a09b30a52e8fae8d87b41e7cb27e3313d14a40a4d0680ce2e0"
+    },
+    {
+      "path": "stillerbrain_gateway/ROUTE_MANAGEMENT.md",
+      "sha256": "b615ce7d4de2904979265783a3642d0b8e3899e1edb47c4a9e709ec059b3da79"
     },
     {
       "path": "stillerbrain_gateway/__init__.py",
-      "sha256": "85ba0f1939b4bd0d82c8ebf9339a4ac7aacb2b826b5dc3a81e8be7727d759136"
+      "sha256": "31e456626fef21117336d525c33074903e235c6e51bcbd01c25abcf2b1bf6a50"
     },
     {
       "path": "stillerbrain_gateway/__main__.py",
       "sha256": "917c0647487823fd4176a4efd5857a7fce8d2ccd4ec2e91b3911027cf73d38f8"
     },
     {
+      "path": "stillerbrain_gateway/astra_video.py",
+      "sha256": "89f00e776911f0aac46f2d59a106323e4d18a33b09e217f9fb5b22267cf3e1c1"
+    },
+    {
+      "path": "stillerbrain_gateway/atlas.py",
+      "sha256": "c9c2ed99e3ef824801582b49e97b10519b2f4f094558b3fc5a52d1c96f954a3f"
+    },
+    {
+      "path": "stillerbrain_gateway/balance.py",
+      "sha256": "53416eb64e1228b4a570e4d36f7e2a3c5c14356f431cc66cc1ff4f8b0ad302dc"
+    },
+    {
+      "path": "stillerbrain_gateway/cache_layout.py",
+      "sha256": "358e5de550e743d4411dfcbd43a407ea46f467138835a4d204768bb357a57214"
+    },
+    {
+      "path": "stillerbrain_gateway/catalog_diagnostics.py",
+      "sha256": "82fcde0dd48efe00dd3dd1ae520037b55033fb95bc16a860dd0c26ba51c18dea"
+    },
+    {
+      "path": "stillerbrain_gateway/consultation_reference.py",
+      "sha256": "ad3f85f2014ab3d6fc667380cff2522afb7e814be0b025fa8d50624bd32e77d3"
+    },
+    {
+      "path": "stillerbrain_gateway/context_wire_evidence.py",
+      "sha256": "850f6d54786c41c8f31c8a5d1d6d02d189544d97b74e12124280795dced6887a"
+    },
+    {
+      "path": "stillerbrain_gateway/google_stream.py",
+      "sha256": "33a22a814ddf1c40b58848518d5793f768d7928fd89be5ead975cc1b5595dd20"
+    },
+    {
+      "path": "stillerbrain_gateway/google_video.py",
+      "sha256": "014bc9b361caf213e376972bd5f947cc5159349688aeb2616ede6344675dcad3"
+    },
+    {
+      "path": "stillerbrain_gateway/google_video_response.py",
+      "sha256": "0bc531a0bd564a0968aff481b3efd423a2fad34f34e1425735f2c7e5c82db08e"
+    },
+    {
+      "path": "stillerbrain_gateway/image_files.py",
+      "sha256": "04ae0f191fdf1165654fe0fdad7e06c9a5c8e01fe868e31927b2bfbb0b996ab9"
+    },
+    {
+      "path": "stillerbrain_gateway/management.py",
+      "sha256": "daaca0885b8fd72edb13469ae9fde697da966f2d9aae8ede94858c5ee43ad788"
+    },
+    {
+      "path": "stillerbrain_gateway/native_audio.py",
+      "sha256": "82fa8f5f68b1d6e086edb6ca6a7e2cd2053e69ce2b53e86e36ec414170667d86"
+    },
+    {
+      "path": "stillerbrain_gateway/native_self_thought.py",
+      "sha256": "e86c70db447f9c365118e1347541d333969f7d4a66baf55db5d0f48acab11add"
+    },
+    {
+      "path": "stillerbrain_gateway/native_video.py",
+      "sha256": "1840e6006e7b36787311a0fa16e92ff18520bb6d7ba1667a72232ffd074ec323"
+    },
+    {
+      "path": "stillerbrain_gateway/opus_bridge.py",
+      "sha256": "bbe9c1db3c652186c49b9ca88ab495eea7a68aa4255aed522f02c011eb8c1147"
+    },
+    {
+      "path": "stillerbrain_gateway/opus_request.py",
+      "sha256": "4db2b3982e8f2ca6ae3a06b0df4fa956beae64f72d36b23abdda9694f796bc5a"
+    },
+    {
+      "path": "stillerbrain_gateway/opus_response.py",
+      "sha256": "381095b332a67cb38a6d03484ea6a4103442f648e3956363f279a3fa07a7a01a"
+    },
+    {
+      "path": "stillerbrain_gateway/protocol_diagnostics.py",
+      "sha256": "2c64e5db5854fcc804fdc228077acfabefa0aa2c10bb831063d0de139c69e558"
+    },
+    {
+      "path": "stillerbrain_gateway/reasoning_control.py",
+      "sha256": "c9fbc973f6c495d0b72291cb687fac7ec84eb4251324020b9310eaea03b0069c"
+    },
+    {
+      "path": "stillerbrain_gateway/responses_adapter.py",
+      "sha256": "f796773e3579c14f1711594a44ac43b2cd07448c6b0995ca9f7eddb06df411dc"
+    },
+    {
+      "path": "stillerbrain_gateway/routes.py",
+      "sha256": "ae7cef0f6f47e68855140837baca4c604d467f6b7c3acf618ad3bb330c06333a"
+    },
+    {
+      "path": "stillerbrain_gateway/run_offline_checks.py",
+      "sha256": "e0ba37b5fc27f07510351c957b5ed7eecc7615f59f625c9aa69165e5e53690e4"
+    },
+    {
       "path": "stillerbrain_gateway/server.py",
-      "sha256": "891da9f8e693e37e9b55bba15dc3119dd75feade05974deff93d72eccc3cf5a9"
+      "sha256": "dea088c2f2a4444981ca8550906ff1c890e0435b81ccd869bde02a68d6c5d9f9"
+    },
+    {
+      "path": "stillerbrain_gateway/short_term.py",
+      "sha256": "596d6afab9a3c2c06d3c4d52483bacebb97d87dc8e674ea37b356d0d896089ca"
+    },
+    {
+      "path": "stillerbrain_gateway/short_term_wire.py",
+      "sha256": "0b3fd31457d9591fa4285684ec3bc108dd1f770fd547ce8b47d52f3059ce7093"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/__init__.py",
+      "sha256": "83fa461d5158d848ca3dd35be39a360a85aa2cfeb1d1840449ac1e2c37d7e3ca"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/fixtures/orbis-memory-wire/body-a.json",
+      "sha256": "2cf72e18157fa45da399ca34567d7d9ff223abe018de41ae777b76ffa936f37e"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/fixtures/orbis-memory-wire/body-b.json",
+      "sha256": "a79bff1c083538bc8ffb27a93da2cef2a97a01b26991ee637bb521a3a30be60f"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/fixtures/orbis-memory-wire/body-first.json",
+      "sha256": "2d5cc60b3bad3760c5839fc04b428f50c30e4931f2ea85789eeae17b92c0390b"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/fixtures/orbis-memory-wire/body-tool.json",
+      "sha256": "e7cc47e5a00635d37d75e2a284cf8cd3f7e290bb282c686c1e3f28a5b4be25c6"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/fixtures/orbis-memory-wire/first-turn.json",
+      "sha256": "e122f26fef8d701ca3b2448721de5f59460eaa2346b45389d876fabef8521f0b"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/fixtures/orbis-memory-wire/image-only.json",
+      "sha256": "8b558d69180167f733e0fb2f83e63497bdd495fa74b5b3bc8f9f5b6fed70d278"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/fixtures/orbis-memory-wire/plain.json",
+      "sha256": "533dc88c736f9ba1eb3a4f9a9edefc774d7beca84c710692d7272b188e7992dc"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/fixtures/orbis-memory-wire/recall-a.json",
+      "sha256": "7d4abfe82156bd27e6c4b574b34e3d887a7c3cbd3a8e9bcec9fef34a31daff06"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/fixtures/orbis-memory-wire/recall-b.json",
+      "sha256": "337529b1b80d21a2dc50dd45d31746022fd1272c3dc2f5344165134c02266cff"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/fixtures/orbis-memory-wire/tool-continuation.json",
+      "sha256": "e21105ddcb91993d85bcb92ff18419b1c3a13f9d700a01e0cc8f9e97f448bb0c"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_astra_video.py",
+      "sha256": "190069b03f146151b25e69fbd15c56763ea560e5117d2a6f7f9a87020f6f3ea6"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_atlas_end_to_end.py",
+      "sha256": "e9bb7f3bc84a7441f15cf7d030ff939ec6c0a802467b7ffae72852e3d04c2f07"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_attachment_projection.py",
+      "sha256": "09aa653a7807da9cf2ac2e4d28966168313e459542ea4053f495329e549c03e4"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_attachment_provider_wire.py",
+      "sha256": "7741a53968e070768345d0d1dc687d26dc28e4cb061fc648c8a6fd7769555a99"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_audio_route_http.py",
+      "sha256": "f0daa7f9e1ab2b4ccc93d63aa82fa9822a63e1ca7d592c4f7d1fb15ac7432968"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_audio_routes.py",
+      "sha256": "fcd71d0e46fc58a6869cff95a29fa99cca57ddcdee8d77f27e783a1479201f72"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_auxiliary_isolation.py",
+      "sha256": "f065b6cc8a1eb1946fe879c4aef753eadc78a6dba26abdd06ef905a6fece7c91"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_cache_layout.py",
+      "sha256": "4e249c7cf6a2df3e4d43a21f7dc9c38601dfe18f7c9ab48396da19d143293680"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_cache_usage_and_context_lost.py",
+      "sha256": "50b377bdfc40415fb1e5056ba52d96ddf75d1fd38684224dd905aea9e96adce2"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_catalog_diagnostics.py",
+      "sha256": "b40a3a459bd41a5f95feeb7a7ed3fd5f4b6c81348b50b0a70ff4217b13352951"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_claude_user_data_layout.py",
+      "sha256": "8c5dc87003c6e0d9260e31f7c9b4e807d684878282b36ffc98980fea34b6d31d"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_compact_recall_wire.py",
+      "sha256": "a6de39d0f22e86e2c39bddd930318bea79c30da7ebfa8b2b5ab3971f904e2d55"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_consultation_profiles.py",
+      "sha256": "35b033c05939c7645a8963f9122e058351fb7516f43f22ff934f530c6474f08b"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_consultation_reference.py",
+      "sha256": "e3d52ff72d12b1be8d9cf11ff65f82089a8050569ad1fa828255526ed11e45d2"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_context_wire_evidence.py",
+      "sha256": "af8a149c0fa1d68639d777ac2833d1db48f435acff4975d5bc66a59d83f90429"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_control_client_proxy.py",
+      "sha256": "7bbefdec3b818c9043c2cf70f3b98abfdddc4fb3d6abddae8c1f25e05b1595ce"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_control_rejection_diagnostics.py",
+      "sha256": "a382cb289ab09c0afed497f83eb6e8e4c144af3a7d48b37c93f64836d3dafb8e"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_dynamic_tools.py",
+      "sha256": "fbcef6db205d3162fcba4e68f7a21d803186ff1c9c1f2d3c7906748c142cdf1e"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_dynamic_tools_http.py",
+      "sha256": "42b9d897bde8f515c7b3075b0dec5bae60fc44666574183f60e8c38a691af027"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_fresh_human_replacement.py",
+      "sha256": "7f0ec08a820177980361e4aa707ec5e6e4403128d4ec0f41ae92177a229bde1f"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway.py",
+      "sha256": "da67922afdc0f06f3f4979ace71ae168bc610df21b29d87d10b4d237b0439b87"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_additional_fields_feedback.py",
+      "sha256": "cbc225ef53de7d1b4ae29a275fb0358c7b49dc9ddb057222264dc9134e31e894"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_atlas.py",
+      "sha256": "ee84b04deb104d08eacae145a0a22188d27ce1c016b93b2bf2e5625b2fdb2a9f"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_balance.py",
+      "sha256": "5ed45c2955721333a14b12fe61e3db1856468bf0821eb70bc5071a5be6aaeb17"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_client_disconnect.py",
+      "sha256": "1b65bb4ec1110dff73aeae4bbc79180f4ad7c0b9e911732ec4f9fcf1966efe7d"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_continuation_retry.py",
+      "sha256": "8ca5de06470489391caf6f17b722e2efdb245e8e6d46bdac8b7eb88199522a38"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_control_integration.py",
+      "sha256": "e8bc8b2b06d7caf42370b91d9c15fb01017a49d1f09c1ec0409f45f822b5f25c"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_done_http.py",
+      "sha256": "33346f722e3ff975e60db8c098fd088fffda954f9525e23237bb4fbc0489bf84"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_empty_recovery.py",
+      "sha256": "49d403627532fcc3eac4c07b58d01f5ff39d1d35665c2bc4b9693e9e546656c2"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_execution_projection.py",
+      "sha256": "cfd733eef86183df1132d19a6a1e5499a8f0e5739c0664a8bd39598352c8705c"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_execution_recovery.py",
+      "sha256": "53ab23fe4bb5c8c70d15ee70b84bd03fa62821add26b78decc8b27de1b5271e6"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_failure_observability.py",
+      "sha256": "fc518697a2438f067950ed53076b2b872fb8029b0911696a4b8c9d29b8269121"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_history_continuation.py",
+      "sha256": "34e8e202ce2bb6d0f46cc6e3a48b77d4f95bb2a04c5c95edf9065210d7fae0bb"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_http_wire.py",
+      "sha256": "0bc81cce1fc83c1c64fe8ebb31f96387157b1d447a11e1a3bcc7379b554d9897"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_image_transport_projection.py",
+      "sha256": "bd521894ce63d3ae2ffb1c92a4cb8f13542c37b6bc1d80f7569d0bcbb4d68a5f"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_interleaved_adversarial.py",
+      "sha256": "1705b3234b972b574749b615e1ef06685a4b48ff6377ee2c9c23a595986b7725"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_interleaved_lineage.py",
+      "sha256": "ff10236f79bd4fc60cd84f467f7bdf0d6d9029a78243360be1d097de3e2db69e"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_interleaved_wire.py",
+      "sha256": "08d21fb93c6fac806ddeef7102cc75b4fb1cea747509b8e6455994a1e50d827c"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_interruption_recovery.py",
+      "sha256": "8740f66e73bbf651e96fef3590bb80ee6d9b3317ac5d59c1390c4c0b0c892888"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_long_stream_limits.py",
+      "sha256": "47ad000de12cb8bdfe20cd9500c87e6503c57c1c3c3306206327749487689f16"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_mixed_lineage.py",
+      "sha256": "fdb40bff13e5c6af4322985e64e7537c046fc323fe33e161bfc394683aca4a73"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_performance_observability.py",
+      "sha256": "312e0b0124b3346009dc7d5f83461c0132edc27d95982d130b91a5e49a29f038"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_protocol_completion.py",
+      "sha256": "95ae1cb02b5817aa42728a87765901447efa0b60555a6ef8181958acc00a5106"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_split_tool_adversarial.py",
+      "sha256": "64bb9f1ac9fb6b975c364bdfba20ce8e0d88f390a0364140379f6ca4eb952dcf"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_stream_completion.py",
+      "sha256": "b792910434fb9f909a1dd16d64062f2ae10a2137c1603d7765aab17e91b8a8cb"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_stream_keepalive_http.py",
+      "sha256": "f51523ffed6e05051056ef4db3cd056b10c89bc76b9bca0ef91be881f31fadb0"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_terminal_receipt.py",
+      "sha256": "621489eb724f68e0ec93a081d4343a43d4c770f509c16562ce6605d1df3ef743"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_thread_recovery.py",
+      "sha256": "3a9a3892b61da4f2b2803fbe2af697cf371a3720504e41f14965d6e373499449"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_tool_tail_limits.py",
+      "sha256": "7e7835fa5b86f74ffb9bb75135d6fcbdc69189302197d6a57883128c900e70db"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_turn_control.py",
+      "sha256": "31aaa953c85c7eb8b6993079eaf95d4230eca5210ac76755cf408c1f7cc93e47"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_turn_control_preview3.py",
+      "sha256": "025d9418cb440a92d81bfae53a76a6b9ba444680531e55e409f15b00015d0660"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_unadvertised_feedback.py",
+      "sha256": "de946e4276b557cd1fe005e1a4e66ce19160716c109e9b69df9b623f5dd67f9f"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_upstream_limits.py",
+      "sha256": "38c0ec4129e949dbe98a6221ddbb92782d1593f7a6af202acbdfdb3dc49959f1"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_gateway_validation_feedback.py",
+      "sha256": "ab7464eb47f1bb1ee540605cb1b31b701582dcaebdde9781bc116e3d12cf013a"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_google_gateway_source_boundary.py",
+      "sha256": "15c0eea722329f3f9864aea8818f9d82d00a4338f7f9a3588929577b40487d9a"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_google_stream.py",
+      "sha256": "6ebf6eafb0555f68663c65ac1ad2505809d5679ca9f2216460dbc42dbd145468"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_google_user_data_layout.py",
+      "sha256": "d45f80c2742519329dbb0e7967d9f8011028bfa5bae4589f2f838982a825ed41"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_google_video_http.py",
+      "sha256": "0326f8433e2d4ba0d5987646eef42867fc4177b40e3aa705ca337afc54e6e4b4"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_google_video_request.py",
+      "sha256": "54ea466bdb01efedb8ebfc6dfb8b86cb7ab68cb2669bac3be785c5b9a05e168e"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_google_video_response.py",
+      "sha256": "4c9be3066cbe93b23215cbb6d1f40650fe8be84b861b46309c3573fe5a6a30b2"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_image_files.py",
+      "sha256": "4013a793b255049e3d07eb3e07fa78d15b4233734091f10c898b469637d595cd"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_image_files_http.py",
+      "sha256": "2c88ef15e17a338cda72693ae53553ea6b198deaae261c34445d3966d438674a"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_manual_routes.py",
+      "sha256": "7a6ebf06c98d792b090818bbe62cb7b2a11a0144773fc88abbfb4ac59028419a"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_native_audio.py",
+      "sha256": "4052878706e6c6fc38b7834ae977e01189f07a083076a9e4f67ac928893f12ca"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_native_audio_privacy.py",
+      "sha256": "8bd0d2ac1150c37c9bedcbae9b14e390ae56a475f10cb26cb22dc1d286dc12e2"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_native_relay_wire.py",
+      "sha256": "6f96c56b65d4962f015abc69e35e74dafd283a9902ce7168e71011baebe8ba07"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_native_self_thought_contract.py",
+      "sha256": "39a066d7d17ed6301fede147f16f285aa5cc1868ca590f11797c3cb773aea897"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_native_self_thought_independent_http.py",
+      "sha256": "f8549907821144d79d8d792a59702ec0e683bf07a2048c7c9a71f1cf7b7187bf"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_native_video.py",
+      "sha256": "db3267cd829fcc67d6f72849440fc0cd068746065743517949db5e0be7f4f98d"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_opencode_routes.py",
+      "sha256": "1cda7fa4560587df01d3b87f5061d1a41e93c2fa6281808839cc72e4353cd086"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_operator_proxy_routes.py",
+      "sha256": "0cebd6a7d0b1e17abc34e7a0270cfc06dc47bcec456f9421e68e03172c701107"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_opus_bridge.py",
+      "sha256": "63917e66519b38a0ab4ee4c3d452b28b2b6e30333c1366a31e04d5aaa486a5e3"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_opus_request.py",
+      "sha256": "d0cc2da746cba10328c83ab62d593d75a7f62f5e61cdbb118075b3eb097ec111"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_opus_response.py",
+      "sha256": "7ee52b1050934e4473785e6d161aa291ce1e22cfadc5579c8b9a12703b7d82b3"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_orbis_body_wire.py",
+      "sha256": "4afcc8252a31c37ede636577b1d95fd9693d3b223b1e1391798b81c37aa454b3"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_orbis_memory_wire.py",
+      "sha256": "86dbac210a350b211b5037ddfe259f90e3e4e3c8c3122645aa1324731f7ad704"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_people_context_wire.py",
+      "sha256": "f53ff70d56b247f1cf1f3356106e5d4035f9787a388ee0fdf2a4524440f71dc4"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_people_groups_wire.py",
+      "sha256": "ecf90a661d0817183a42b05728a46b2ce2250386a27187c24a39b0545f6dd0eb"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_people_short_alias_wire.py",
+      "sha256": "348c2458376ccb1357e77b36450dcc554d33c03fda0547c48ad0135ff0e7a368"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_person_rewrite_validation_guidance.py",
+      "sha256": "0f1b3c5555c58552595dd6a6e2548baabb33140d9a2927d5c4ea78b3aba86fe4"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_pro_historical_host_data.py",
+      "sha256": "a035a3cad9ba09b96e89feef98bb91db97daf8e3ca8c20a327f10878d2113c65"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_pro_user_data_boundaries.py",
+      "sha256": "3f81efef18c259ca1a441769140a3adc478e634989bef1fd73f66cacbbd395c8"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_pro_user_data_layout.py",
+      "sha256": "e14e401b455244bcf055c37833d4a703f62758d6e7474a7bf45093783e5cd9be"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_public_stream_model.py",
+      "sha256": "6b05e9646883b930231a63614cce2d5a7b9a7682801dc1c446e82f3015517a98"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_reasoning_control.py",
+      "sha256": "944317d21634af8a98f54f2f009bd3097a4e5eed73fa0a61d043ea1224901d26"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_request_message_digests.py",
+      "sha256": "c763fa58acc0f3dc8f917a7220a69bc44a664c034939e317906134babd910333"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_responses_adapter.py",
+      "sha256": "258f231cc3ee551a4cdd5392f11969f0489dc0022d781f130deec41b0f4fca7f"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_responses_cache_boundaries.py",
+      "sha256": "3c9425913ce02ab290dba2d83a6786bba5471843343f2fa82df43de3809e9058"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_responses_parallel_batches.py",
+      "sha256": "a730e5739118b0e13bb7766b192aadfeedb10fa0f695ab9f363f6ec2d37d9afc"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_responses_upstream_limits.py",
+      "sha256": "e72b8b9ad7c12ee1f1fa6001050e3a1b21fa88f23e668422a37dc97c5631f452"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_route_management.py",
+      "sha256": "e0e1a7cff9aa2e1c68be3c0c2920cab316fb023c6647c96414a6d7491ae2e0a2"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_self_model_refresh_http.py",
+      "sha256": "927d483011cacf0d1c9ea8b313abe01787fc7fac66773f41ea74a4d5eb2e76f9"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_self_thought_wire.py",
+      "sha256": "5cad8b093555ab3306931c698fdfd64a2b159dcc58bcf41ea37d66d40371202c"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_session_continuity_delivery.py",
+      "sha256": "d4a92d8db2d81bcc3faae2f0f16236a2ca3f5c38ad2136b76c439c88e496f0f6"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_short_term_integration.py",
+      "sha256": "95c2531e0aceca3883afaafb2933f9596023813c009cb1ecf11711593cda89a5"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_short_term_review.py",
+      "sha256": "0a190e2dac802564d8e148eae002f448b43406be510c6ba4212fea0a2a26cac4"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_source_transition.py",
+      "sha256": "d7d113cc85b88176d1e7c857863d10fd801b1002ff4d7693c6aed7290f140eb1"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_tail_context_v2_gateway.py",
+      "sha256": "2e1cbaf91e4438d1e8971b285cf562d548bf79066da1798b9d20c1014b8b8a0d"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_tool_execution_boundary.py",
+      "sha256": "35dcd058e4bab31d2fe12348599465078abfbb8901843a3f9d6f6773357472e9"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_tool_image_layout.py",
+      "sha256": "449fb4893beaa4f783bdab62869e0b886f306bff6937c4aa473d98032b5e23af"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_tool_result_wait_timeout.py",
+      "sha256": "40488525325ce0af7654928a447585a6d5bf9bf5e500edf8b20d0e1bb4bf54c5"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_turn_schema_checks.py",
+      "sha256": "47cfdd47b8e578dd14ede00a4196314c89fc35e9fb9fbf4ae98806d8fb516835"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_video_http.py",
+      "sha256": "b7db37dc2b62c75bb7fee92142d3add114818678012eb787430795a40a66413d"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_video_reader.py",
+      "sha256": "7200d6bb7e9a1eccae7722aa4fdf577743d72d20675ed1795ffac6435c36d98b"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_zenmux_audio.py",
+      "sha256": "54de51646621e4972980f4c6e94a0ed44bfa6d4e9a81251700476d4fd3a95a6f"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_zenmux_cache.py",
+      "sha256": "3252bddb62586035401915c3ad19e0095a507bb2de905f00bad70ee6f203f5b5"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_zenmux_video.py",
+      "sha256": "da6a905fe81928e81553e60f01099f787daa0e9a19ea8abdaacf64844e4efe5d"
+    },
+    {
+      "path": "stillerbrain_gateway/tool_execution.py",
+      "sha256": "f7b9114ac05d4da4caa947e37ecd3beb6f23a5b4e15b060b59eedec864d49972"
+    },
+    {
+      "path": "stillerbrain_gateway/tool_image_layout.py",
+      "sha256": "dce619338265b53c4799d787425d71399a541de0aa1d14a0719349c27b87dca4"
+    },
+    {
+      "path": "stillerbrain_gateway/video_reader.py",
+      "sha256": "c6dc719da8552a58534bcbf3ace0452c3092fede43f93bd9276fd9bde29ab36f"
+    },
+    {
+      "path": "stillerbrain_gateway/zenmux_cache.py",
+      "sha256": "879266c9f2a64f7971c055cb3bdd4c4d2ebf33baaf5882445f87eb0d251348c2"
+    },
+    {
+      "path": "stillerbrain_gateway/zenmux_video.py",
+      "sha256": "a335fad1de1923d7d1121bdbb60ad59dc696f519390b72d6df36af7d93dbc96f"
     },
     {
       "path": "tests/__init__.py",
@@ -2141,7 +2157,7 @@
     },
     {
       "path": "tests/test_additional_properties_diagnostic.py",
-      "sha256": "1bf21c58dac914f45694e3a75834c1baf3b1397ad1a8f2a02147a19a4233b947"
+      "sha256": "872e6ce9e2b6182138caef6390cf7550307df690097619ecd1f2054897f1433b"
     },
     {
       "path": "tests/test_associated_recall.py",
@@ -2197,7 +2213,7 @@
     },
     {
       "path": "tests/test_dynamic_tools_runtime.py",
-      "sha256": "8574b475533a31b0e57048fa06745e8e51894a6bb726b1b2b0942892b276cf4d"
+      "sha256": "25e3bd1735002146c426cc9578f4679dccb33b827422a2e0140774a4da3db148"
     },
     {
       "path": "tests/test_emotion_plan_bindings.py",
@@ -2233,11 +2249,11 @@
     },
     {
       "path": "tests/test_force_recall.py",
-      "sha256": "8f9097e7f4a49c65a54a342bafd82226108c84b2cf6ddb18d5e1a558ac49a9d7"
+      "sha256": "80955df04bf201d09bc32edefcf7778a13ed7f2913b98c3f1878b8663b898559"
     },
     {
       "path": "tests/test_gateway_short_term.py",
-      "sha256": "a1b62485d3938becdcfdb3bf6ea100eca22ebf83bff7c5f38babdda0a21a5d2c"
+      "sha256": "c32c80ff6d1ce1979aa0448c0e4a710365c6865f4ba2c027e2048b218975b50a"
     },
     {
       "path": "tests/test_hallucination_vault.py",
@@ -2329,7 +2345,7 @@
     },
     {
       "path": "tests/test_ordinary_memory_content_policy.py",
-      "sha256": "d4c3406ece61937fe0bdcb73112ce047d2d3e0e7b5852d9ab45677fa8e9bda9c"
+      "sha256": "da9ce89c5c2020d0a119062c8b2e9ee1afc491625d52225992b44a23c082da7f"
     },
     {
       "path": "tests/test_other_module_edit_access.py",
@@ -2377,7 +2393,7 @@
     },
     {
       "path": "tests/test_pro_user_data_runtime.py",
-      "sha256": "5b28a644f548c4e7da335774d4e04b0ff3824c46d8d26f0c9f92c1d200c97679"
+      "sha256": "2d272dc2ca09b377f0959948b2c08f95db94f2e59f0ae2024e02688f21142f13"
     },
     {
       "path": "tests/test_readonly_ephemeral_capture.py",
@@ -2481,7 +2497,7 @@
     },
     {
       "path": "tests/test_tool_validation_diagnostics.py",
-      "sha256": "ca3bc1092f168634b59c0dbceffd0d384a2f21ee5892dd566cdfc3f77b0cbbda"
+      "sha256": "3d68974659913cdd0dd8c7bbbfdbb83e153ba43db351e779be86d967f338e1fa"
     },
     {
       "path": "tests/test_unified_semantic_recall.py",

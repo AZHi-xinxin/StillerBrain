@@ -111,11 +111,11 @@ class DynamicToolsRuntimeTests(unittest.TestCase):
         self.assertIsNone(self.snapshot()["current_tools_json"])
 
     def test_gateway_control_and_executor_follow_changes_in_one_wake(self):
-        from rikkahub_gateway.server import GatewayApplication
-        from rikkahub_gateway.tool_execution import NativeToolCall
-        from rikkahub_gateway.tests import test_gateway as gateway_fixtures
-        from rikkahub_gateway.tests.test_gateway_execution_recovery import st_tool
-        from rikkahub_gateway.tests.test_gateway_control_integration import DirectControlClient
+        from stillerbrain_gateway.server import GatewayApplication
+        from stillerbrain_gateway.tool_execution import NativeToolCall
+        from stillerbrain_gateway.tests import test_gateway as gateway_fixtures
+        from stillerbrain_gateway.tests.test_gateway_execution_recovery import st_tool
+        from stillerbrain_gateway.tests.test_gateway_control_integration import DirectControlClient
         app = GatewayApplication(replace(gateway_fixtures.config(), require_execution_binding=True,
             execution_epoch="synthetic-epoch"),
             control=DirectControlClient(self.control, self.host_token), upstream=object())

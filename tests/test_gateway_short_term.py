@@ -7,7 +7,7 @@ import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 
-from rikkahub_gateway.short_term import Handover, HandoverMessage, Scope, ShortTermMemory, Source
+from stillerbrain_gateway.short_term import Handover, HandoverMessage, Scope, ShortTermMemory, Source
 
 
 class Clock:

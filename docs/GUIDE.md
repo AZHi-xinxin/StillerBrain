@@ -100,13 +100,14 @@ python3.12 -B scripts/install_stiller.py
 | `STBRAIN_GATEWAY_MAX_TOOL_TAIL_BYTES` | 暂扣的流式工具尾段默认及硬上界 32 MiB，包含 SSE 包装开销 |
 | `STBRAIN_GATEWAY_MAX_STREAM_BYTES` | 整段流式传输默认及硬上界 64 MiB |
 | `STBRAIN_GATEWAY_ROUTES_JSON` | 可选额外模型路由，密钥通过独立环境变量引用；不改变记忆身份 |
-| `STBRAIN_GATEWAY_MANAGEMENT_*` | 可选人类路由管理，默认关闭；独立 Token、私有状态目录与加密入口，见[管理说明](../rikkahub_gateway/ROUTE_MANAGEMENT.md) |
+| `STBRAIN_GATEWAY_AUDIO_ROUTES_JSON` | 按 ST 模型名、上游基础地址和完整上游模型 ID 授权[中转语音直传](../stillerbrain_gateway/README.md#中转语音直传) |
+| `STBRAIN_GATEWAY_MANAGEMENT_*` | 可选人类路由管理，默认关闭；独立 Token、私有状态目录与加密入口，见[管理说明](../stillerbrain_gateway/ROUTE_MANAGEMENT.md) |
 
 省略访问配置或布局变量的旧配置继续沿用兼容路径和 `legacy` 布局；新模板的选择不会自动改写旧实例。保持执行绑定开启，并使用独立随机秘密。
 
 字节预算不是模型的 token 额度。工具批次完整校验前不释放，超限不截断或重放；提高尾段预算也不会放宽单事件与凭证检查。内存峰值还包含解析副本，需预留并发余量。
 
-当前 Control 与模型上游客户端都不继承环境代理或环境 CA，且不自动跟随上游重定向。依赖 `HTTP(S)_PROXY` 或私有 CA 的部署请先做兼容性核对；没有通用代理环境变量替代入口，不要关闭 TLS 验证。详细边界见[网关说明](../rikkahub_gateway/README.md)。
+当前 Control 与模型上游客户端都不继承环境代理或环境 CA，且不自动跟随上游重定向。依赖 `HTTP(S)_PROXY` 或私有 CA 的部署请先做兼容性核对；没有通用代理环境变量替代入口，不要关闭 TLS 验证。详细边界见[网关说明](../stillerbrain_gateway/README.md)。
 
 ### 配置直连模块一密码
 

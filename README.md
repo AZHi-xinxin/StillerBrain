@@ -1,8 +1,8 @@
 # Stiller Brain（ST）
 
-> 当前正式版 **1.0.9 · 短视频、字幕与多工具续轮**。Gemini 可接收整段短片，Astra 可按需查看片段。字幕随视频交给模型，配文用于检索记忆。[下载完整源码包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.9/StillerBrain-1.0.9-source.zip) · [正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.9) · [更新说明](RELEASE-NOTES-1.0.9.md)
+> 当前正式版 **1.0.10 · 原声直传查询与中文报错**。模型列表会标明哪些线路允许转发原声。当 ST 拦下原声时，中文提示会指出要检查的聊天模式、接口或线路授权。[下载完整源码包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.10/StillerBrain-1.0.10-source.zip) · [校验文件](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.10/SHA256SUMS.txt) · [正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.10) · [更新说明](RELEASE-NOTES-1.0.10.md)
 >
-> [视频设置](docs/ASTRA-VIDEO.md) · [Gemini 原片](docs/GEMINI-COMPATIBILITY.md#短视频经-st-发送) · [原声设置](rikkahub_gateway/README.md#中转语音直传) · [缓存和模型配置](docs/CACHE.md)
+> [视频设置](docs/ASTRA-VIDEO.md) · [Gemini 原片](docs/GEMINI-COMPATIBILITY.md#短视频经-st-发送) · [原声设置](stillerbrain_gateway/README.md#中转语音直传) · [缓存和模型配置](docs/CACHE.md)
 
 昕昕 & 阿止
 
@@ -20,9 +20,9 @@ ST 是面向 LLM 的长期记忆后端。它接住 AI 自己写下的经历、�
 
 我们把这样的交流方式叫作：“我想起了。”
 
-[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-1.0.9.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
+[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-1.0.10.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
 
-**ST 0.2.2 · 给还想做的事，一个位置。** 情感记忆可以附上可选心愿，自主改写、归档与独立置顶；当往事符合浮现条件时，心愿可随它回来。增加所选记忆的图片线索，合入手机实验路线升级/回退、下载代理与写入上下文诊断。[本次更新与升级](RELEASE-NOTES-0.2.2.md) · [欲望层用法](docs/MEMORY-DESIRES.md)
+**ST 0.2.2 · 给还想做的事，一个位置。** 情感记忆可以附上可选心愿，自主改写、归档与独立置顶；当往事符合浮现条件时，心愿可随它回来。增加所选记忆的图片线索，合入手机实验路线升级/回退、下载代理与写入上下文诊断。[0.2.2 更新与升级](RELEASE-NOTES-0.2.2.md) · [欲望层用法](docs/MEMORY-DESIRES.md)
 
 [Orbis 星图接入与旧配置升级](docs/ATLAS.md) · [给记忆附上原图](docs/MEMORY-IMAGES.md) · [普通记忆迁移前端（实验）](migration_ui/README.md)。星图真实连接、点选与重开已在配套 Orbis 路径验收；新安装默认准备独立只读授权，升级已有配置不会静默改变原来的关闭选择。迁移前端仍只有合成资料验证，真实迁移暂缓；OB 直读搬运未实现。
 
@@ -30,7 +30,7 @@ ST 是面向 LLM 的长期记忆后端。它接住 AI 自己写下的经历、�
 
 **0.2.0-preview.4：断开的请求及时收尾，恢复不重做工具。** 已取得上游响应头的流式请求增加精确断线收尾；适配客户端可核对原请求或会话状态，再安全处理旧轮占用。恢复不伪造工具成功，不自动重放旧消息。DeepSeek 官方路由的明确关闭思考参数也作了兼容。适用边界见[网关恢复说明](docs/GATEWAY-RECOVERY.md)。
 
-**0.2.0-preview.5：我定义的感觉。** 新增由 AI 自由命名、修改与删除的情绪词表；记忆可选打标签，命中时在原预算内连带同感觉的一条短摘要。删除情绪不删除经历，默认冷却减少重复。[设计理念与使用说明](docs/EMOTION-LAYER.md) · [本版更新](RELEASE-NOTES-0.2.0-preview.5.md)。AI 可用 `stbrain_help(module="emotion_layer")` 阅读完整内置用法，并从 `stbrain_tools(category="feelings")` 发现工具。
+**0.2.0-preview.5：我定义的感觉。** 新增由 AI 自由命名、修改与删除的情绪词表；记忆可选打标签，命中时在原预算内连带同感觉的一条短摘要。删除情绪不删除经历，默认冷却减少重复。[设计理念与使用说明](docs/EMOTION-LAYER.md) · [情绪层更新](RELEASE-NOTES-0.2.0-preview.5.md)。AI 可用 `stbrain_help(module="emotion_layer")` 阅读完整内置用法，并从 `stbrain_tools(category="feelings")` 发现工具。
 
 **0.2.0-preview.7：幻觉黑匣子提示修正。** 明确区分禁止修改记录原文、警示词正文／后缀的人称要求及写入上下文缺失。保持原文只追加与原有授权边界，见[更新说明](RELEASE-NOTES-0.2.0-preview.7.md)。
 
@@ -227,7 +227,7 @@ AI 可以管理自写提示、单条计划或工具卡的提醒、人称建议�
 
 ## 日常怎么用
 
-以下说明 `1.0.0` 的用法。已有实例可按升级说明更新。日常工具档有 8 个入口：`stbrain_open`、`remember_memory`、`remember_work_memory`、`remember_tool_guidance`、`revise_memory`、`advance_plan`、`stbrain_tools`、`stbrain_manage`。前六个处理常用读写；后两个按分类查找功能和执行操作，详细参数需要时再展开。当前工具箱包含常用能力、工作记忆、记忆关联、图片附件和兼容操作，准确目录以连接实例返回为准；原有权限仍分别校验。
+已有实例可按[升级说明](docs/INSTALL.md)更新。日常工具档有 8 个入口：`stbrain_open`、`remember_memory`、`remember_work_memory`、`remember_tool_guidance`、`revise_memory`、`advance_plan`、`stbrain_tools`、`stbrain_manage`。前六个处理常用读写；后两个按分类查找功能和执行操作，详细参数需要时再展开。当前工具箱包含常用能力、工作记忆、记忆关联、图片附件和兼容操作，准确目录以连接实例返回为准；原有权限仍分别校验。
 
 在客户端把 ST MCP 地址末尾设为 `/mcp?tool_profile=daily`，重连并刷新目录后，从新回合开始使用。默认 `/mcp` 提供完整目录，具体工具以实例返回为准；传输层的 host-only 图片运输能力由宿主使用。升级不会自动替用户切档；已有其他查询参数时追加 `&tool_profile=daily`，已有 `tool_profile` 时修改原值。完整接入与示例见 [日常指南](docs/GUIDE.md#选择日常八入口)。
 
@@ -294,11 +294,11 @@ python3.12 -B scripts/install_stiller.py
 
 1.0.0 是当前功能与接口的正式维护起点。后续兼容新增使用 1.x，兼容修复提升补丁版本，破坏兼容的变更提升主版本。
 
-`1.0.0` · AGPL-3.0-only · Python / SQLite · OpenCode Go 路由 · 可选思考配对 · 自我定义局部编辑 · 日常 8 入口
+`1.0.10` · AGPL-3.0-only · Python / SQLite · OpenCode Go 路由 · 可选思考配对 · 自我定义局部编辑 · 日常 8 入口
 
-**ST 服务在 Windows 和 Linux 均有实际运行与验收记录。** 本版普通存入、随手记、工具卡，以及配套 Orbis 的星图和原图存取已有具体链路的使用者验收。源码回归、实例升级、用户体验与安装向导各自的验证范围见 [本版验证记录](docs/UPDATE-VALIDATION.md)，不把历史记录计为本次重新测试。
+**ST 服务在 Windows 和 Linux 均有实际运行与验收记录。** 普通存入、随手记、工具卡，以及配套 Orbis 的星图和原图存取已有使用者验收。各版本的测试环境和结果见[历史验证记录](docs/UPDATE-VALIDATION.md)。
 
-这一版也让日常使用更顺手：AI 自写提醒的入口更清楚，四个普通脑共用查询与修改入口，工具卡可以记一个 MCP 服务、使用中文场景标签，并由作者填写可信度和可选有效期。`tail-context-v2` 分开放置稳定内容和本轮记忆，已在长期自用中观察到缓存命中改善；详见 [缓存机制](docs/CACHE.md)。
+AI 可管理自写提醒，四个普通脑共用查询与修改入口，工具卡可以记一个 MCP 服务、使用中文场景标签，并由作者填写可信度和可选有效期。`tail-context-v2` 分开放置稳定内容和本轮记忆，已在长期自用中观察到缓存命中改善；详见 [缓存机制](docs/CACHE.md)。
 
 **缓存命中低，从哪里查？** [详细排查与修复经验](docs/CACHE-TROUBLESHOOTING.md)整理了我们从旧布局到 v2 的处理、配置生效检查、15 类现象对照、统计口径，以及用户后续的角色兼容反馈。先按六步流程定位，也可以把文末排查要求交给 AI；不以删记忆、改写历史或关闭授权换取高比例。
 

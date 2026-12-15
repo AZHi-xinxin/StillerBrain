@@ -94,8 +94,8 @@ async def probe(mode):
         from mcp_server import server
         from runtime.execution_binding import canonical_hash, current_execution_claim
         from runtime.ordinary_access import current_ordinary_access
-        from rikkahub_gateway.server import GatewayApplication, GatewayConfig, PreparedTurn, TurnSession
-        from rikkahub_gateway.tool_execution import NativeToolCall, ToolExecutionBoundaryError
+        from stillerbrain_gateway.server import GatewayApplication, GatewayConfig, PreparedTurn, TurnSession
+        from stillerbrain_gateway.tool_execution import NativeToolCall, ToolExecutionBoundaryError
         from tests.test_onboarding import ModuleOneOnboardingTests
 
         def snapshot():

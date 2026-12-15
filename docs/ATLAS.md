@@ -66,7 +66,7 @@ Linux 同理，使用实际 Python 命令与绝对路径，例如 `/home/your-us
 相关测试只使用合成配置、临时数据库、模拟 HTTP 或本机回环服务：
 
 ```text
-python -B -m unittest packaging_tests.test_prepare_atlas_config packaging_tests.test_install_stiller tests.test_atlas_device_grants rikkahub_gateway.tests.test_gateway_atlas rikkahub_gateway.tests.test_route_management
+python -B -m unittest packaging_tests.test_prepare_atlas_config packaging_tests.test_install_stiller tests.test_atlas_device_grants stillerbrain_gateway.tests.test_gateway_atlas stillerbrain_gateway.tests.test_route_management
 ```
 
 以上是合成回归入口；配套 Orbis 的使用者验收另见[验证记录](UPDATE-VALIDATION.md)。某一实例通过不表示其他旧配置已启用、其他客户端完成适配，或所有部署已轮换配置。

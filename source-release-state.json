@@ -1,12 +1,12 @@
 {
   "format": "stiller-source-release-state/1",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "release_channel": "stable",
   "distribution": "open-source-stable-release",
   "license": "AGPL-3.0-only",
-  "base_public_commit": "c67fd9ac9de23d4d7778ff9e88d073c35680f8e2",
+  "base_public_commit": "be2973f03e945d218b19018c3b28e9d9a441a0d2",
   "historical_public_state": "source-release-state-1.0.2.json",
-  "implemented_revisions": "Optional video input for Gemini and Astra, attachment subtitles separated from memory capture, per-turn tool schema reuse, GPT Responses tool batch recovery and explicit HTTP connection closure.",
+  "implemented_revisions": "Chinese audio route guidance, stable redacted error codes, read-only st_audio.enabled in the model catalog, and stillerbrain_gateway with legacy launch and import compatibility.",
   "blind_listening_probe_calls": 0,
   "upstream_audio_verification": {
     "scope": "Local HTTP gateway with synthetic recordings and a simulated provider. Relay compatibility depends on the configured upstream."

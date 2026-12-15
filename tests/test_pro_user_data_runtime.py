@@ -1,7 +1,7 @@
 import copy
 import unittest
 from runtime.onboarding import ModuleOneOnboardingStore, OnboardingError, _sha256
-from rikkahub_gateway.cache_layout import USER_DATA_RULE
+from stillerbrain_gateway.cache_layout import USER_DATA_RULE
 from tests import test_tail_context_v2_runtime as tail
 
 

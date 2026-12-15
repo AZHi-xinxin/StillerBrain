@@ -8,8 +8,8 @@ import unittest
 from jsonschema import Draft202012Validator, ValidationError
 from mcp.server.fastmcp import FastMCP
 from mcp_server.public_contract import PUBLIC_REWRITE_PREVIEW_INPUT_SCHEMA
-from rikkahub_gateway.server import _safe_validation_diagnostic, _tool_validation_message
-from rikkahub_gateway.tool_execution import (
+from stillerbrain_gateway.server import _safe_validation_diagnostic, _tool_validation_message
+from stillerbrain_gateway.tool_execution import (
     ToolExecutionBoundaryError, _additional_properties_detail, normalize_validation_diagnostic,
 )
 from tests import test_tool_validation_diagnostics as fixtures

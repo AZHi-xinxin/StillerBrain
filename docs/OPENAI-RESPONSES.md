@@ -25,6 +25,6 @@
 
 既有适配对明确识别的 `gpt-6-astra` 和 `gpt-5.6-sol` 增加至多三个稳定历史缓存边界；临时宿主资料不当作稳定历史，其他模型保持原路径。请求只修改上游副本，缓存效果看服务端实际用量。
 
-Responses 内部事件、传输总量和不透明推理保存的旧容量检查与网关 `STBRAIN_GATEWAY_UPSTREAM_LIMITS_ONLY` 统一：默认 `1` 由上游限制模型传输，设为 `0` 恢复相应旧预算。响应仍须符合协议，网络空闲超时和执行授权不因此取消。详见[网关配置](../rikkahub_gateway/README.md)与[发布说明](../RELEASE-NOTES-0.2.4.md)。
+Responses 内部事件、传输总量和不透明推理保存的旧容量检查与网关 `STBRAIN_GATEWAY_UPSTREAM_LIMITS_ONLY` 统一：默认 `1` 由上游限制模型传输，设为 `0` 恢复相应旧预算。响应仍须符合协议，网络空闲超时和执行授权不因此取消。详见[网关配置](../stillerbrain_gateway/README.md)与[发布说明](../RELEASE-NOTES-0.2.4.md)。
 
 GPT-6.3 Astra 的两条 ST 视频线路、手机请求格式和合成短片测试见[视频读取](ASTRA-VIDEO.md)。

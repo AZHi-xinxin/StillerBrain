@@ -38,14 +38,14 @@ ST 按线路提交上游模型名，实际处理模型和费用以服务商返�
 ### 离线验证
 
 ```sh
-python -B -m unittest rikkahub_gateway.tests.test_native_video rikkahub_gateway.tests.test_video_reader rikkahub_gateway.tests.test_google_video_request rikkahub_gateway.tests.test_google_video_response rikkahub_gateway.tests.test_google_video_http
+python -B -m unittest stillerbrain_gateway.tests.test_native_video stillerbrain_gateway.tests.test_video_reader stillerbrain_gateway.tests.test_google_video_request stillerbrain_gateway.tests.test_google_video_response stillerbrain_gateway.tests.test_google_video_http
 ```
 
 ## 路由范围
 
 图片、系统消息和工具流适配只对服务端配置的 `chat_completions` 路由启用，地址必须为 `https://generativelanguage.googleapis.com/v1beta/openai`（允许显式 443 端口和末尾斜线）。第三方地址及其他协议沿用原流程。
 
-沿用 [多模型路由配置](../rikkahub_gateway/README.md)，为所需模型配置公开别名、上游模型名和独立的密钥环境变量。程序不会自动添加模型、购买额度或修改已有路由。不要把真实密钥放进 Git 或公开配置示例。
+沿用 [多模型路由配置](../stillerbrain_gateway/README.md)，为所需模型配置公开别名、上游模型名和独立的密钥环境变量。程序不会自动添加模型、购买额度或修改已有路由。不要把真实密钥放进 Git 或公开配置示例。
 
 如需专用网络出口，可在服务端路由中设置可选 `proxy_url`，形如 `http://127.0.0.1:18912`，指向管理员已运行的本机 HTTP 代理；实际端口由部署者选择。该选项沿用已有回环地址校验，现同时支持 Chat Completions 和 Responses。它不会安装代理，不使用客户端传来的代理地址，也不会更改全局网络设置。
 

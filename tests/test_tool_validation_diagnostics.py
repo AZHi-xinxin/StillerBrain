@@ -6,7 +6,7 @@ import copy
 import json
 import unittest
 
-from rikkahub_gateway.tool_execution import (
+from stillerbrain_gateway.tool_execution import (
     HostExecutionBoundary,
     NativeToolCall,
     ToolExecutionBoundaryError,

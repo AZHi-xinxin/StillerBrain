@@ -371,7 +371,7 @@ ST 授权目录使用名称与 Schema 等信息判断可执行合同；缓存观
 - 作者检查到应用设置的三个头以及 HTTP 客户端默认头跨请求稳定；长度头只跟随 body 大小改变。其部署未另配代理或 CA。原评论同时保留了边界：尚可另查真正的 wire 层，不能将配置/代码层检查写成已完成全部链路抓包。无需公开任何头部值。
 - 四次请求的总消息数依次为 50 / 51 / 54 / 55；尾条依次为 system / user / system / user。两条 system 内容长 3,298 / 616 **字符**，对应情感召回 10 / 1 条。作者说明没有召回且其他动态层也为空时，该尾条被省略。这是数据条件导致的确定行为，不是随机丢消息。
 
-当前源码也支持最后一项机制：[runtime/onboarding.py 的 `_context_bundle`](../runtime/onboarding.py) 只在动态集合非空时构造该帧；[rikkahub_gateway/server.py 的 `upstream_headers`](../rikkahub_gateway/server.py) 为普通上游路径设置固定名称的三个应用头。代码能解释自身分支，但不能代替作者实际部署的完整 HTTP 传输证据，也不能证明所有托管路由行为相同。
+当前源码也支持最后一项机制：[runtime/onboarding.py 的 `_context_bundle`](../runtime/onboarding.py) 只在动态集合非空时构造该帧；[stillerbrain_gateway/server.py 的 `upstream_headers`](../stillerbrain_gateway/server.py) 为普通上游路径设置固定名称的三个应用头。代码能解释自身分支，但不能代替作者实际部署的完整 HTTP 传输证据，也不能证明所有托管路由行为相同。
 
 **尾部内容或消息数量改变，能够解释尾部不再相同；仅凭上述字节对照，还不能解释为什么长前段只命中约 1,280 token。** 作者随后提供了角色修改后改善的反馈，见第 8.3 节。这使角色兼容成为值得验证的线索，但不是全局关闭情感记忆、填充假召回或保留过期注入的理由。
 
@@ -489,12 +489,12 @@ Issue #1 的动态 user 角色属于用户自定义改善方案，不是公版�
 
 面向开发者的入口如下。它们可证明代码路径与合成测试覆盖，不能直接证明供应商实际缓存收益：
 
-- [网关实现](../rikkahub_gateway/server.py)：`GatewayConfig.from_env`、`_verified_context_bundle`、`_apply_context`、`_compare_cache_segments`、`encode_upstream_payload`、`_RequestPerformance`。
+- [网关实现](../stillerbrain_gateway/server.py)：`GatewayConfig.from_env`、`_verified_context_bundle`、`_apply_context`、`_compare_cache_segments`、`encode_upstream_payload`、`_RequestPerformance`。
 - [运行时上下文](../runtime/onboarding.py)：版本化布局校验、稳定/动态帧及同 wake 快照。
-- [来源与短期交接编码](../rikkahub_gateway/short_term_wire.py)、[短期交接缓存](../rikkahub_gateway/short_term.py)。
-- [v2 网关测试](../rikkahub_gateway/tests/test_tail_context_v2_gateway.py)：真实客户端文本不改写、同 wake 帧固定、目录/参数/结果验证、长前缀性质与观测限制。
+- [来源与短期交接编码](../stillerbrain_gateway/short_term_wire.py)、[短期交接缓存](../stillerbrain_gateway/short_term.py)。
+- [v2 网关测试](../stillerbrain_gateway/tests/test_tail_context_v2_gateway.py)：真实客户端文本不改写、同 wake 帧固定、目录/参数/结果验证、长前缀性质与观测限制。
 - [v2 运行时测试](../tests/test_tail_context_v2_runtime.py)：协商、冷重读、绑定、篡改拒绝与旧模式兼容。
-- [布局及 usage 测试](../rikkahub_gateway/tests/test_cache_layout.py)：完整 usage 对象、不拼接部分 SSE 统计、缺失和不一致不伪造。
+- [布局及 usage 测试](../stillerbrain_gateway/tests/test_cache_layout.py)：完整 usage 对象、不拼接部分 SSE 统计、缺失和不一致不伪造。
 
 ### 官方来源
 

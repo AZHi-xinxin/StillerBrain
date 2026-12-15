@@ -122,7 +122,7 @@ class SceneTagExistingBehaviorTests(unittest.TestCase):
             expected_active_revision=state["active_revision_id"])
 
     def test_latest_user_text_excludes_assistant_internal_action_description(self):
-        from rikkahub_gateway.server import GatewayApplication
+        from stillerbrain_gateway.server import GatewayApplication
         self.save(["动手之前", "想用工具"])
         frame = GatewayApplication._source_frame([
             {"role": "user", "content": "动手之前，先想一想。"},

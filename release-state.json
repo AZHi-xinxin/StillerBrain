@@ -10,6 +10,6 @@
   "dependency_audit_complete": false,
   "privacy_review_complete": false,
   "user_acceptance_complete": false,
-  "publication_authorized": false,
+  "publication_authorized": true,
   "notes": "Read-only Atlas captions and orbit, Gemini 4 Carbon audio and reasoning summaries, and model-specific context prefix stability."
 }

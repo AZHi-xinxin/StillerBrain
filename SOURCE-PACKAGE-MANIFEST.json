@@ -369,7 +369,7 @@
     },
     {
       "path": "docs/UPDATE-VALIDATION.md",
-      "sha256": "d7a9f39213c0151541d0481d9a42a87e0b51b127be6ef194c8cf06481dab304a"
+      "sha256": "6b831edc7436d5f94db73d8220d478125802df8e6556df9693d681636368247b"
     },
     {
       "path": "docs/assets/stiller-cover.svg",
@@ -1053,7 +1053,7 @@
     },
     {
       "path": "release-state.json",
-      "sha256": "c9ff841a39006d10a20e05d778085c3007fd994493ffdb635e77ed29ef85be1a"
+      "sha256": "ee38f6cdc6c1207e8d97769a18d898b7bd9efe8194bd80e2a4b8d7d09a74bb80"
     },
     {
       "path": "requirements-astra-video-linux.lock",

@@ -1,0 +1,1 @@
+"""Starscape desktop dependencies."""

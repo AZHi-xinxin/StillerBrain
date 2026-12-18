@@ -1,0 +1,18 @@
+<dialog id="stDialog" aria-labelledby="stTitle">
+ <div class="dkheading"><h2 id="stTitle">连接 ST</h2><button id="stClose" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+ <div id="hostName"></div>
+ <p id="stSummary"></p>
+ <p id="scopeLine">开启一句话后，点星可读摘要或原文首句。同步时还可读取银心自我定义的段首句、最近的短期记忆回复首句和汇合记录。</p>
+ <button id="startPair" class="dkalt">Orbis 扫码配对 · 联调版</button>
+ <div id="pairBlock" hidden><img id="pairImage" alt="电脑配对二维码"><label>手机回执<input id="pairReceipt" autocomplete="off" spellcheck="false" maxlength="8192" placeholder="粘贴 Orbis 配对回执"></label></div>
+ <div id="checkPair" hidden></div>
+ <label id="addressLine">ST 模型网关地址<input id="addressEntry" placeholder="https://st.example.com/v1" autocapitalize="none" spellcheck="false" autocomplete="off" maxlength="2048"></label>
+ <label id="keyLine">ST 网关 Key<input id="keyEntry" type="password" placeholder="输入网关密钥" autocomplete="off" maxlength="4089" spellcheck="false"></label>
+ <label id="optLine"><input type="checkbox" id="optEntry">点星时显示一句话</label>
+ <p id="connectError" role="status" hidden></p>
+ <button id="applyST" class="dkmain">连接星海</button>
+ <button id="summaryST" aria-describedby="scopeLine" class="dkalt">管理一句话</button>
+ <button id="unbindST" class="dkalt">解除这台电脑的绑定</button>
+ <button id="clearST" class="dkalt">仅移除本机授权记录</button>
+ <button id="abortST" class="dkalt">取消</button>
+</dialog>

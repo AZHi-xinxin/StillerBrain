@@ -1,0 +1,37 @@
+#desk{top:50%;padding-top:22px}
+#desk .dkline{margin:8px 0 13px;padding-bottom:13px}
+#stStrip{display:flex;align-items:center;gap:5px;margin:0 0 8px}
+#connection{border:1px solid #d1dff425;background:#778aaa11;border-radius:11px;min-width:0;flex:1;padding:11px 10px;align-items:center;justify-content:flex-start;gap:9px;letter-spacing:.03em}
+#connection i{height:7px;width:7px;background:#d8b37f;box-shadow:0 0 9px #ffcc8050;border-radius:50%;margin-left:3px;flex-shrink:0}
+#connection.online i{background:#91ddc6;box-shadow:0 0 9px #97ffec80}
+#connection span:first-of-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goarrow{margin-left:auto;color:var(--gold);font:18px/1 Georgia}
+#syncNow,#stClose{width:38px;height:38px;border-radius:50%;color:var(--gold)}
+#syncNow svg{width:18px}
+#syncNow:disabled svg{animation:stSpin 1.3s linear infinite}
+@keyframes stSpin{to{transform:rotate(360deg)}}
+#stDialog{color:#f3f4fa;width:min(410px,94vw);padding:26px;background:linear-gradient(145deg,#1a2130,#080c16 82%);border:1px solid #fff3;box-shadow:0 25px 110px #010204c0;border-radius:23px;max-height:94dvh;overflow:auto;letter-spacing:.035em;z-index:99}
+#stDialog::backdrop{background:#02040a92;backdrop-filter:blur(7px)}
+#stDialog p,#hostName{font:13px/1.75 "Noto Sans CJK SC",sans-serif;color:#c2cada;margin:12px 0;overflow-wrap:anywhere}
+#stDialog #hostName{color:var(--gold);user-select:text}
+#stDialog label{display:block;font-size:13px;margin:14px 0}
+#stDialog #optLine{display:flex;align-items:center;gap:9px;cursor:pointer}
+#stDialog input:not([type=checkbox]){display:block;width:100%;margin-top:8px;color:#fff;letter-spacing:.02em;background:#0003;border:1px solid #c5d2eb44;outline:none;border-radius:10px;padding:12px;font:14px system-ui;user-select:text}
+#stDialog input:focus{border-color:#eddaab}
+#optEntry{width:16px;height:16px;accent-color:var(--gold)}
+#stDialog .dkmain,#stDialog .dkalt{border-radius:12px;width:100%;height:43px;font-size:14px}
+#stDialog .dkmain{background:#efd5a7;color:#211b13;margin:6px 0}
+#stDialog .dkalt:hover,#stClose:hover{background:#f4dbb315}
+#stDialog #connectError{color:#ffccaa}
+#stDialog #unbindST,#stDialog #clearST{color:#e9b7a7;font-size:13px}
+#stDialog #clearST{font-size:12px;color:#acb6c7}
+#stDialog button:disabled{opacity:.58}
+#desk #dkdesc{margin-bottom:14px}
+#stDialog input::placeholder{color:#8690a2}
+#stDialog .dkheading h2{font-size:22px}
+body.wall-mode #walltools{max-width:95vw}
+#stDialog p{border:0;padding:0}
+#pairImage{display:block;margin:0 auto;width:min(279px,94%);height:auto;background:white;border-radius:4px;image-rendering:pixelated}
+#checkPair{text-align:center;font:16px/1.5 system-ui;letter-spacing:.13em;color:var(--gold);margin:14px 0}
+#stDialog #startPair{color:var(--gold);border:1px solid #e0c19952}
+#stDialog #scopeLine{color:#c8d8ef;font-size:13px}

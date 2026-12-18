@@ -1,0 +1,22 @@
+#desk .wpRow{display:flex;gap:7px;margin-top:9px}
+#desk .wpRow button{margin:0;letter-spacing:.04em;height:39px;gap:6px;border:1px solid #eace9855}
+#desk .wpRow #wpOpen{flex:1.8;color:var(--gold);background:#f8ce8710;border-radius:13px}
+#desk .wpRow #dkwall{flex:1;color:#d1d8e6}
+#desk .wpRow button:hover,#desk .wpRow #wpOpen:hover{background:#fff2}
+#desk #wpOpen[aria-pressed=true]:before{content:'';width:6px;height:6px;border-radius:50%;background:#91ddc6}
+#wpPanel{width:min(384px,93vw);max-height:92dvh;overflow:auto;padding:24px 26px;letter-spacing:.035em;border:1px solid #dbd9ff32;border-radius:24px;background:linear-gradient(135deg,#191e2b,#090d16);color:var(--paper);box-shadow:0 28px 135px #000b}
+#wpPanel::backdrop{background:#02040a8c;backdrop-filter:blur(4px)}
+#wpPanel h2{font-size:22px}
+#wpPanel #wpClose{width:34px;height:34px;font:23px/1 sans-serif;color:#c6ccd8;border-radius:50%}
+#wpView{color:var(--gold);font-size:12px;margin:11px 0 18px}
+#wpPanel p{font-size:13px;line-height:1.8;margin:11px 0 15px;color:#ccd2df;white-space:pre-wrap}
+#wpPanel button:not(#wpClose){width:100%;height:42px;font-size:14px;border:1px solid #eed7ae70;border-radius:12px;letter-spacing:.09em}
+#wpLive{color:#201a12;background:var(--gold)}
+#wpPanel #wpRestore{border:0;color:var(--gold);margin-top:4px}
+#wpPanel button:hover{filter:brightness(1.1);box-shadow:inset 0 0 0 1px #ffe9c670}
+#wpPanel button:disabled{opacity:.48}
+#wpPanel #wpStatus{margin:15px 0 0;color:#f3d9ad;font-size:12px}
+#wpPanel #wpStatus:empty{display:none}
+.wpRule{height:1px;background:#c0cee826;margin:22px 0 15px}
+@media(max-height:780px){#desk{padding:16px 22px;max-height:calc(100dvh - 26px)}#desk .dklabel{margin:10px 0 7px}#desk .dkline{margin:3px 0 8px;padding-bottom:8px}#desk #dkdesc{margin:6px 0 12px}.dklenses button img{max-height:12vh;object-fit:cover}}
+#wpPanel p:not(#wpDesc){border:0;padding-top:0}

@@ -1,5 +1,7 @@
 """Run with python3 -B -m unittest -v test_desktop. All payloads are synthetic."""
 import base64
+import importlib.util
+from contextlib import nullcontext
 import hashlib
 import hmac
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -10,7 +12,7 @@ import tempfile
 from threading import Thread
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from cryptography.hazmat.primitives import hashes,serialization
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -22,7 +24,7 @@ from background import Background
 import pairing
 from session import Session
 from vault import Vault,VaultError
-from wallpaper import frame
+from wallpaper import Wallpaper, frame, idle_seconds
 
 
 class MemoryKeychain:
@@ -249,6 +251,172 @@ class Paper(unittest.TestCase):
         for change in (dict(stars=[['secret',None,0]]),dict(trails=[['summary',20]]),dict(identity=['test']),
                        dict(light=float('nan')),dict(lens=48),dict(quality=-1),dict(stars=[[0,None,50000]])):
             with self.assertRaises(ValueError): frame(json.dumps(dict(payload,**change)))
+
+
+
+class Cruise(unittest.TestCase):
+    def setUp(self):
+        self.host = Mock(closed=False)
+        self.paper = Wallpaper(self.host)
+        self.paper.window = Mock()
+        self.paper.view = Mock()
+        self.paper.playing = self.paper.ready = True
+        self.sent = self.paper.view.evaluateJavaScript_completionHandler_
+        self.scene = dict(stars=[[0,None,3]], trails=[], demo=10000, lens=13, quality=0, color=1, light=.3)
+        self.settings = dict(mode=2, idle=0, captions=True, epoch=41)
+
+    def configure(self, **kwargs):
+        self.paper.command('sky:'+json.dumps(dict(self.scene, cruise=dict(self.settings, **kwargs))))
+
+    def ask(self, **kwargs):
+        self.paper.did_receive('line:'+json.dumps(dict(dict(epoch=41, index=0, ticket=1), **kwargs)))
+
+    def reply(self, **kwargs):
+        self.paper.command('caption:'+json.dumps(dict(dict(epoch=41, text='合成摘要', ticket=1), **kwargs)))
+
+    def test_validate_cruise(self):
+        for mode in (0, 1, 2):
+            for idle in (0, 60, 180, 300, 600):
+                sample = dict(self.scene, cruise=dict(self.settings, mode=mode, idle=idle))
+                self.assertEqual(sample, json.loads(frame(json.dumps(sample))))
+        for change in (dict(mode=3),dict(mode=True),dict(idle=-1),dict(idle=60.0),
+                       dict(idle=120),dict(epoch=0),dict(epoch=1<<53),dict(epoch=False),
+                       dict(captions=1),dict(token='blocked')):
+            with self.assertRaises(ValueError):
+                frame(json.dumps(dict(self.scene, cruise=dict(self.settings, **change))))
+
+    def test_no_caption_without_active_authorization(self):
+        for settings in (dict(mode=0), dict(mode=1), dict(captions=False)):
+            self.configure(**settings)
+            self.ask()
+            self.reply()
+        self.paper.command('sky:'+json.dumps(self.scene))
+        self.ask()
+        self.reply()
+        self.scene.update(stars=None)
+        self.configure()
+        self.ask()
+        self.reply()
+        self.host.js.assert_not_called()
+        self.assertEqual(self.sent.call_count, 5)
+        self.assertTrue(all(c.args[0].startswith('window.paperFrame(') for c in self.sent.call_args_list))
+
+    def test_reject_invalid_and_old_tickets(self):
+        self.configure()
+        self.sent.reset_mock()
+        for change in (dict(epoch=42),dict(index=1),dict(index=-1),dict(index=True),
+                       dict(ticket=True),dict(ticket=1<<53),dict(another='blocked')):
+            self.ask(**change)
+        for text in ('not JSON','[]','{}','[]'*2048,'['*1200):
+            self.paper.did_receive('line:'+text)
+            self.paper.command('caption:'+text)
+        self.host.js.assert_not_called()
+        self.reply()
+        self.ask()
+        self.ask(ticket=2)
+        self.reply()
+        for change in (dict(epoch=42),dict(text='🦦'*129),dict(text=None),dict(ticket=2.0),dict(proof='blocked')):
+            self.reply(**dict(dict(ticket=2), **change))
+        self.sent.assert_not_called()
+        text='🦦'*118+'");\n\u2028\u2029'
+        self.reply(ticket=2,text=text)
+        self.reply(ticket=2,text=text)
+        self.sent.assert_called_once()
+        raw = self.sent.call_args.args[0]
+        self.assertTrue(raw.startswith('window.paperCaption?.('))
+        self.assertEqual(json.loads(raw[len('window.paperCaption?.('):-1])['text'], text)
+        self.assertIsNone(self.paper.request_ticket)
+
+    def test_change_or_stop_expires_caption(self):
+        self.configure()
+        self.ask()
+        self.configure(epoch=42)
+        self.sent.reset_mock()
+        self.reply()
+        self.sent.assert_not_called()
+        self.ask(epoch=42)
+        self.configure(epoch=42, captions=False)
+        self.sent.reset_mock()
+        self.reply(epoch=42)
+        self.sent.assert_not_called()
+        self.configure()
+        self.ask()
+        self.sent.reset_mock()
+        self.paper.stop()
+        self.reply()
+        self.sent.assert_not_called()
+        self.assertIsNone(self.paper.caption_epoch)
+
+    @patch('wallpaper.idle_seconds', return_value=59)
+    def test_idle_and_input_cancel_pending_text(self, idle):
+        self.configure(idle=60)
+        self.sent.assert_called_with('window.paperIdle?.(59)', None)
+        self.ask()
+        self.host.js.assert_not_called()
+        idle.return_value = 60
+        self.paper.check()
+        self.ask()
+        self.host.js.assert_called_once()
+        idle.return_value = 0
+        self.paper.check()
+        self.sent.assert_called_with('window.paperIdle?.(0)', None)
+        idle.return_value = 61
+        self.sent.reset_mock()
+        self.reply()
+        self.sent.assert_not_called()
+        self.ask(ticket=2)
+        idle.return_value = 0
+        self.reply(ticket=2)
+        self.sent.assert_not_called()
+        idle.return_value = -1
+        self.paper.check()
+        self.sent.assert_called_with('window.paperIdle?.(-1)', None)
+        idle.reset_mock()
+        self.configure(mode=0, idle=60, captions=False)
+        self.paper.check()
+        idle.assert_not_called()
+
+    def test_independent_line_queues(self):
+        # Drive the actual delegate on Linux with only the AppKit plumbing mocked out.
+        class Object:
+            def __init_subclass__(cls, protocols):
+                pass
+
+        objc = Mock(python_method=lambda f:f, typedSelector=lambda sig:lambda f:f,
+                    autorelease_pool=nullcontext)
+        spec = importlib.util.spec_from_file_location('sky', Path(__file__).with_name('sky.py'))
+        sky = importlib.util.module_from_spec(spec)
+        modules = {'objc':objc, 'AppKit':Mock(), 'Foundation':Mock(NSObject=Object),
+                   'PyObjCTools.AppHelper':Mock(), 'WebKit':Mock(), 'truststore':Mock()}
+        with patch.dict('sys.modules', modules):
+            spec.loader.exec_module(sky)
+        host=sky.StarSeaDelegate()
+        host.wall=Mock()
+        host.view=Mock()
+        host.jobs=Mock()
+        host.session=Mock()
+        host.session.handle.side_effect=lambda req:dict(nonce=req['nonce'])
+        with patch.object(sky, 'page', return_value='html'):
+            host.open_scene()
+        for nonce in (13, -63, -64):
+            host.incoming(json.dumps(dict(action='line',id='d'*64,nonce=nonce)))
+        for submitted in host.jobs.submit.call_args_list:
+            target,req,epoch=submitted.args
+            target(req,epoch)
+        self.assertEqual([c.args[1]['nonce'] for c in sky.callAfter.call_args_list], [13, -64])
+
+    def test_quartz_availability(self):
+        q = Mock(kCGEventSourceStateCombinedSessionState=0, kCGAnyInputEventType=0xffffffff)
+        with patch.dict('sys.modules', Quartz=q):
+            fn = q.CGEventSourceSecondsSinceLastEventType
+            fn.return_value = 180.7
+            self.assertEqual(idle_seconds(), 180)
+            fn.assert_called_once_with(0, 0xffffffff)
+            for invalid in [float('inf'), float('nan'), -2, 1e40]:
+                fn.return_value = invalid
+                self.assertEqual(idle_seconds(), -1)
+            fn.side_effect = RuntimeError
+            self.assertEqual(idle_seconds(), -1)
 
 
 if __name__=='__main__':unittest.main()

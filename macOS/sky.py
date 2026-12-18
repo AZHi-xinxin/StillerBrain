@@ -71,7 +71,6 @@ class StarSeaDelegate(NSObject, protocols=[objc.protocolNamed(name) for name in 
     closed = False
     loaded = False
     epoch = 0
-    newest_line = 0
 
     def applicationDidFinishLaunching_(self, notice):
         self.jobs = ThreadPoolExecutor(max_workers=1, thread_name_prefix='atlas')
@@ -92,7 +91,7 @@ class StarSeaDelegate(NSObject, protocols=[objc.protocolNamed(name) for name in 
         self.view = self.make_view(w, CHANNELS)
         self.view.setUIDelegate_(self)
         self.timer = NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
-            5.0, self, 'tick:', None, True)
+            1.0, self, 'tick:', None, True)
         self.open_scene()
         w.center()
         w.makeKeyAndOrderFront_(None)
@@ -119,7 +118,8 @@ class StarSeaDelegate(NSObject, protocols=[objc.protocolNamed(name) for name in 
         self.wall.stop()
         self.epoch += 1
         self.loaded = False
-        self.newest_line = 0
+        # Negative nonces are for wallpaper captions, positive ones for the active viewer.
+        self.newest_line = {}
         self.view.loadHTMLString_baseURL_(page(), None)
 
     def webView_decidePolicyForNavigationAction_decisionHandler_(self, view, action, decide):
@@ -191,7 +191,7 @@ class StarSeaDelegate(NSObject, protocols=[objc.protocolNamed(name) for name in 
             if action=='line':
                 if type(req.get('nonce')) is not int or not isinstance(req.get('id'),str):
                     return
-                self.newest_line = req['nonce']
+                self.newest_line[req['nonce'] < 0] = req['nonce']
             elif action=='start':
                 self.loaded = True
             if action in ('start','bind','refresh','confirmPair'):
@@ -206,7 +206,7 @@ class StarSeaDelegate(NSObject, protocols=[objc.protocolNamed(name) for name in 
             if self.closed or self.epoch!=epoch:
                 return
             act = request['action']
-            if act=='line' and self.newest_line!=request.get('nonce'):
+            if act=='line' and self.newest_line.get(request['nonce'] < 0) != request['nonce']:
                 return
             try:
                 result = self.session.handle(request)

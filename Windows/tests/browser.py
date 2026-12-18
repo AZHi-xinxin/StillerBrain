@@ -1,5 +1,5 @@
 """Exercise the composed pages with a local WebView2 message double. No network."""
-import base64,io,json,sys,tempfile
+import base64,io,json,sys,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from PIL import Image
@@ -13,6 +13,13 @@ window.chrome.webview={
  postMessage:(data)=>{sent.push(data)}
 };
 """
+def until(page,condition,arg=None,timeout=30):
+ # Poll from Playwright without evaluating strings inside the restricted page.
+ deadline=time.monotonic()+timeout
+ while not page.evaluate(condition,arg):
+  if errors or time.monotonic()>deadline:
+   raise AssertionError((condition,errors))
+  page.wait_for_timeout(50)
 def render(c,layer=False):
  p=c.new_page()
  p.on('pageerror',lambda e:errors.append(str(e)))
@@ -21,12 +28,12 @@ def render(c,layer=False):
  content=compose.page(layer).encode()
  p.route('**/*',lambda req:req.fulfill(status=200,content_type='text/html; charset=utf-8',body=content) if req.request.url==url else req.abort())
  p.goto(url,wait_until='domcontentloaded')
- p.wait_for_function('sent.length>0',timeout=65000)
+ until(p,'()=>sent.length>0',timeout=65)
  return p
 def send(page,key,data):
  page.evaluate("data=>window.toPage(data)",key+':'+json.dumps(data,ensure_ascii=False,separators=(',',':')))
 def take(page,key):
- page.wait_for_function("k=>sent.some(t=>t.startsWith(k))",arg=key,timeout=30000)
+ until(page,"k=>sent.some(t=>t.startsWith(k))",key)
  return page.evaluate("k=>sent.splice(sent.findIndex(t=>t.startsWith(k)),1)[0].slice(k.length)",key)
 def image(raw,fmt):
  b=base64.b64decode(raw,validate=True)
@@ -52,7 +59,7 @@ with sync_playwright() as player:
  p=render(c)
  assert json.loads(take(p,'st:'))['action']=='start'
  send(p,'reply',dict(state='empty',action='start'))
- p.wait_for_function("document.querySelector('#connection').textContent.includes('绑定 ST')")
+ until(p,"()=>document.querySelector('#connection').textContent.includes('绑定 ST')")
  shot('home')
  click('#connection');click('#startPair')
  assert json.loads(take(p,'st:'))['action']=='pair'
@@ -64,7 +71,7 @@ with sync_playwright() as player:
  click('#applyST')
  r=json.loads(take(p,'st:')); assert r['action']=='bind' and r['key']=='synthetic-临时'
  send(p,'reply',dict(data(3),action='bind'))
- p.wait_for_function("document.querySelector('#dksource').textContent.includes('ST 星图')")
+ until(p,"()=>document.querySelector('#dksource').textContent.includes('ST 星图')")
  assert p.locator('#keyEntry').input_value()==''
  click('#wpOpen');take(p,'paper:state');status(False);shot('setting')
  click('#wpLive');take(p,'paper:start');status(True)

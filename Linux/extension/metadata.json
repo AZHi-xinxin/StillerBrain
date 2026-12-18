@@ -1,0 +1,7 @@
+{
+  "uuid": "starsea-wallpaper@orbis.local",
+  "name": "星海桌面",
+  "description": "将星海动态壁纸放在桌面图标下方。",
+  "shell-version": ["50"],
+  "version": 1
+}

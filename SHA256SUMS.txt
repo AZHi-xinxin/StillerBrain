@@ -1,4 +1,5 @@
-98c3b8351b9e43ff3be3810a3f3e2d2f075ffb03576b9a94749f957ef00df093  StillerBrain-Atlas-Windows-0.1.3-source.zip
-1f1a3b743ce451c88e05ae4a248a2e83a7b10b46068ed60bb7c6ed8f0d09b2bb  StillerBrain-Atlas-Windows-x64-0.1.3.zip
-ec4091ba4ef1d7dfb6f63a8f74f36732d708926b9d363dce10a5d52af1e658ef  StillerBrain-Atlas-macOS-0.1.3-source.zip
-9c4ce7c223928df35e79ba707c103518c86f4d34d7fa93e6352a736486084931  StillerBrain-Atlas-macOS-0.1.3-universal.zip
+d54efa35fb1b24eb2d63753b3671a345f91b94930255e84ee2c39429d5c4bf0e  StillerBrain-Atlas-Linux-0.1.4.zip
+333a1a1abf27b3dbc7475cdeb42ec83a036a66c91bc5217e6a9dbda46f61e865  StillerBrain-Atlas-Windows-0.1.4-source.zip
+301f870882495ad0987d5d6389f0d87c956c26d109147768a8ba0c8b0f389c1c  StillerBrain-Atlas-Windows-x64-0.1.4.zip
+3674f3d913bde0cd19e099cb9ecc159ef46c2fcf47455101c29c01af8e42164c  StillerBrain-Atlas-macOS-0.1.4-source.zip
+1cd358073fc4f9b48affbdf5ae0374ba4c51856edf00651b037d75730f689f43  StillerBrain-Atlas-macOS-0.1.4-universal.zip

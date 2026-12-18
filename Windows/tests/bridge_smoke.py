@@ -116,13 +116,15 @@ def check(bridge):
             {"action": "start"}, {"action": "pair"}, {"action": "receipt", "receipt": "无效"},
             {"action": "cancelPair"}, {"action": "confirmPair"},
             {"action": "line", "id": "star", "nonce": 4},
+            {"action": "line", "id": "star", "nonce": -4},
+            {"action": "line", "id": "star", "nonce": 5},
         ])
         assert result[:len(malformed)] == [None] * len(malformed)
-        start, pair, receipt, cancel, confirm, line = result[len(malformed):]
+        start, pair, receipt, cancel, confirm, *lines = result[len(malformed):]
         assert start["state"] == "empty" and "error" not in start
         assert pair["qr"].startswith("data:image/png;base64,") and len(pair["code"]) == 6
         assert receipt.get("error") and cancel is None and confirm.get("error")
-        assert line == {"action": "line", "nonce": 4, "line": None}
+        assert lines == [{"action": "line", "nonce": n, "line": None} for n in (4, -4, 5)]
         assert not path.exists()
 
         item = dict(new_device("https://example.invalid/v1"), state="pending")

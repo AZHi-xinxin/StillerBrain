@@ -1,4 +1,4 @@
-"""The desktop renderer receives only numerical scene and star data."""
+"""Desktop renderer with numeric frames and optional single-use captions."""
 import base64
 import json
 from math import isfinite
@@ -8,15 +8,41 @@ from background import Background, Desktop
 from compose import page
 
 
-def frame(raw):
+def integer(v, limit):
+    return type(v) is int and 0 <= v <= limit
+
+
+def ticket(v):
+    return integer(v, (1 << 53) - 1) and v > 0
+
+
+def idle_seconds():
+    """Time since the last aggregate input, with no event capture or storage."""
+    try:
+        import Quartz as q
+        seconds = q.CGEventSourceSecondsSinceLastEventType(
+            q.kCGEventSourceStateCombinedSessionState, q.kCGAnyInputEventType)
+        if isfinite(seconds) and 0 <= seconds < (1 << 53):
+            return int(seconds)
+    except Exception:
+        pass
+    return -1
+
+
+def scene(raw):
     if len(raw) > 4*1024*1024:
         raise ValueError
     data = json.loads(raw)
-    if not isinstance(data, dict) or set(data) != {'stars','trails','demo','lens','quality','color','light'}:
+    if not isinstance(data, dict) or set(data) - {'cruise'} != {
+            'stars','trails','demo','lens','quality','color','light'}:
         raise ValueError
-
-    def integer(v, limit):
-        return type(v) is int and 0 <= v <= limit
+    if 'cruise' in data:
+        options = data['cruise']
+        if not (type(options) is dict and set(options) == {'mode','idle','captions','epoch'}
+                and integer(options['mode'], 2) and ticket(options['epoch'])
+                and type(options['idle']) is int and options['idle'] in (0, 60, 180, 300, 600)
+                and type(options['captions']) is bool):
+            raise ValueError
 
     def instant(v):
         return v is None or integer(v, 253402271999999)
@@ -35,7 +61,11 @@ def frame(raw):
     if not (type(trails) is list and len(trails) <= 50000 and all(
             type(row) is list and len(row)==2 and all(map(instant,row)) for row in trails)):
         raise ValueError
-    return json.dumps(data, separators=(',', ':'), allow_nan=False)
+    return data
+
+
+def frame(raw):
+    return json.dumps(scene(raw), separators=(',', ':'), allow_nan=False)
 
 
 def image_data(encoded, png=False):
@@ -68,6 +98,52 @@ class Wallpaper:
         self.host = host
         self.window = self.view = self.pending = None
         self.playing = self.ready = False
+        self.reset_cruise()
+
+    def reset_cruise(self):
+        self.request_ticket = None
+        self.caption_epoch = None
+        self.threshold = self.star_count = 0
+
+    def configure(self, data):
+        options = data.get('cruise', {})
+        self.threshold = options['idle'] if options.get('mode') else 0
+        self.star_count = len(data['stars'] or ())
+        epoch = options['epoch'] if options.get('mode') == 2 and options['captions'] else None
+        if epoch != self.caption_epoch:
+            self.request_ticket = None
+        self.caption_epoch = epoch
+
+    def idle_tick(self):
+        if self.view and self.ready and self.threshold:
+            seconds = idle_seconds()
+            if seconds < self.threshold:
+                self.request_ticket = None
+            self.view.evaluateJavaScript_completionHandler_('window.paperIdle?.('+str(seconds)+')', None)
+
+    def line(self, raw, reply=False):
+        if not self.ready or self.caption_epoch is None or not self.star_count or len(raw) > 2048:
+            return
+        try:
+            data = json.loads(raw)
+        except (ValueError, RecursionError):
+            return
+        if (not isinstance(data, dict) or not ticket(data.get('epoch'))
+                or data['epoch'] != self.caption_epoch or not ticket(data.get('ticket'))):
+            return
+        if self.threshold and idle_seconds() < self.threshold:
+            self.request_ticket = None
+            return
+        if reply:
+            if (set(data) != {'epoch', 'ticket', 'text'} or data['ticket'] != self.request_ticket
+                    or type(data['text']) is not str or len(data['text']) > 128):
+                return
+            self.request_ticket = None
+            self.view.evaluateJavaScript_completionHandler_(
+                'window.paperCaption?.('+json.dumps(data)+')', None)
+        elif set(data) == {'epoch', 'ticket', 'index'} and integer(data['index'], self.star_count-1):
+            self.request_ticket = data['ticket']
+            self.host.js('window.paperRequest?.('+json.dumps(data)+')')
 
     def report(self, note=''):
         if self.host.closed:
@@ -92,8 +168,16 @@ class Wallpaper:
             except Exception:
                 self.failed()
         elif command.startswith('sky:') and self.view:
-            self.pending = frame(command[4:])
+            try:
+                data = scene(command[4:])
+            except (ValueError, OverflowError, RecursionError):
+                self.failed()
+                return
+            self.configure(data)
+            self.pending = json.dumps(data, separators=(',', ':'), allow_nan=False)
             self.flush()
+        elif command.startswith('caption:') and self.view:
+            self.line(command[8:], reply=True)
         elif command.startswith('jpeg:'):
             Background(Desktop(primary())).set_image(image_data(command[5:]))
             self.stop()
@@ -138,21 +222,27 @@ class Wallpaper:
             self.report('主屏正在播放星海，最小化窗口即可查看。')
         elif signal == 'failed':
             self.failed()
+        elif signal.startswith('line:'):
+            self.line(signal[5:])
 
     def check(self):
         if self.window and not self.playing and monotonic()-self.when > 45:
             self.failed()
+        elif self.playing:
+            self.idle_tick()
 
     def flush(self):
         if self.pending and self.ready:
             self.view.evaluateJavaScript_completionHandler_('window.paperFrame('+self.pending+')', None)
             self.pending = None
+            self.idle_tick()
 
     def failed(self):
         self.stop()
         self.report('动态画面已停止，请重新打开动态壁纸。')
 
     def stop(self):
+        self.reset_cruise()
         if self.window is not None:
             if self.view:
                 self.view.stopLoading()

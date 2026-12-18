@@ -12,7 +12,10 @@
   const verb=wire.slice(0,at),body=wire.slice(at+1);
   if(paper){
    if(verb==='frame')window.paperFrame?.(JSON.parse(body));
-  }else if(verb==='reply')window.desktopReceive?.(JSON.parse(body));
+   else if(verb==='idle')window.paperIdle?.(Number(body));
+   else if(verb==='caption')window.paperCaption?.(JSON.parse(body));
+  }else if(verb==='request')window.paperRequest?.(JSON.parse(body));
+  else if(verb==='reply')window.desktopReceive?.(JSON.parse(body));
   else if(verb==='wall')window.wallState?.(JSON.parse(body));
   else if(verb==='refresh')window.desktopRefresh?.();
  });

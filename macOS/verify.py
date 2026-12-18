@@ -71,6 +71,7 @@ def verify(path):
         manifest=z.read(ROOT+'_CodeSignature/CodeResources')
         plist=plistlib.loads(info)
         assert plist['LSMinimumSystemVersion']=='13.0'
+        assert plist['CFBundleShortVersionString']=='0.1.4' and plist['CFBundleVersion']=='104'
         executable='MacOS/'+plist['CFBundleExecutable']
         assert (z.getinfo(ROOT+executable).external_attr>>16)&0o111==0o111
         seals=plistlib.loads(manifest)

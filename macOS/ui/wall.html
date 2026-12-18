@@ -2,7 +2,24 @@
  <div class="dkheading"><h2 id="wpTitle">桌面壁纸</h2><button id="wpClose" aria-label="关闭壁纸设置">×</button></div>
  <div id="wpView"></div>
  <p id="wpDesc"></p>
- <button id="wpLive" class="dkmain">设为动态壁纸</button>
+ <fieldset id="wpModes">
+  <legend>动态壁纸 · 播放方式</legend>
+  <div class="wpChoices">
+   <label><input name="wpRoute" type="radio" value="0" checked><span><svg viewBox="0 0 36 26"><ellipse cx="18" cy="13" rx="16" ry="6" transform="rotate(-24 18 13)"/><ellipse cx="18" cy="13" rx="10" ry="4" transform="rotate(-24 18 13)"/><circle cx="18" cy="13" r="1.8"/></svg>静谧星海</span></label>
+   <label><input name="wpRoute" type="radio" value="1"><span><svg viewBox="0 0 36 26"><path d="M2 21C19 21 13 5 28 6M2 17C14 17 12 5 20 5M26 13C22 15 21 19 18 22"/><path d="M28 1L29.3 5 34 6 29.3 7.2 28 12 26.6 7.2 22 6 26.6 5Z"/></svg>星际漫游</span></label>
+   <label><input name="wpRoute" type="radio" value="2"><span><svg viewBox="0 0 36 26"><path d="M6 16 14 6 24 19 31 9"/><circle cx="6" cy="16" r="2"/><circle cx="14" cy="6" r="3"/><circle cx="24" cy="19" r="2.5"/><circle cx="31" cy="9" r="1.8"/></svg>记忆巡航</span></label>
+  </div>
+  <div id="wpExplain" aria-live="polite"></div>
+  <div id="wpWhen" hidden>
+   <label>开始时间<select id="wpDelay"><option value="0">立即播放</option><option value="60">闲置 1 分钟</option><option value="180">闲置 3 分钟</option><option value="300">闲置 5 分钟</option><option value="600">闲置 10 分钟</option></select></label>
+   <div id="wpIdleTip" hidden>恢复操作时回到原取景。预览会立即播放。</div>
+  </div>
+  <div id="wpTextBox" hidden>
+   <label><input type="checkbox" id="wpWords" aria-describedby="wpPrivacy">本次在桌面显示记忆原句或摘要</label>
+   <div id="wpPrivacy"></div>
+  </div>
+ </fieldset>
+ <div class="wpActions"><button id="wpTry">预览</button><button id="wpLive" class="dkmain">设为动态壁纸</button></div>
  <div class="wpRule"></div>
  <p>将选好的星海保存为主屏背景，关闭应用后仍会保留。</p>
  <button id="wpStill">设为静态壁纸</button>

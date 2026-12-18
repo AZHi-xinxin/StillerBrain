@@ -10,7 +10,7 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyVersion("0.1.3.0")]
+[assembly: AssemblyVersion("0.1.4.0")]
 [assembly: AssemblyProduct("StillerBrain Atlas")]
 [assembly: AssemblyTitle("星海桌面")]
 [assembly: AssemblyCompany("Orbis · StillerBrain")]
@@ -70,6 +70,7 @@ internal sealed class StarSea : Form
     private Rectangle beforeFull;
     private FormWindowState beforeState;
     private DateTime lastRefresh = DateTime.MinValue, lightUp;
+    private readonly WallpaperCruise cruise = new WallpaperCruise();
     private string latestFrame;
     private const int MaxImageText = 64*1024*1024;
 
@@ -235,15 +236,22 @@ internal sealed class StarSea : Form
             else if(wire=="wall:ready")
             {
                 playing=true;
-                if (latestFrame!=null) Send(background,"frame:"+latestFrame);
+                if (latestFrame!=null) ShowFrame();
                 Status();
+            }
+            else if (playing && wire.StartsWith("wall:line:",StringComparison.Ordinal) && wire.Length<=2058)
+            {
+                SendIdle();
+                string request=cruise.Request(wire.Substring(10));
+                if (request!=null) Send(view,"request:"+request);
             }
             return;
         }
         if (from!=view) return;
         if (wire.StartsWith("st:",StringComparison.Ordinal))
         {
-            lastRefresh=DateTime.UtcNow;
+            // Line queries during a cruise can arrive every few seconds.
+            // Only RefreshSky advances the catalogue refresh clock.
             bridge.Request(wire.Substring(3));
         }
         else if (wire.StartsWith("png:",StringComparison.Ordinal)) SaveImage(wire.Substring(4));
@@ -278,6 +286,20 @@ internal sealed class StarSea : Form
         }));
     }
 
+    private void SendIdle()
+    {
+        if (!playing || !cruise.PollIdle) return;
+        int seconds=WallpaperCruise.InputSeconds();
+        cruise.IdleSeconds(seconds);
+        Send(background,"idle:"+json.Serialize(seconds));
+    }
+
+    private void ShowFrame()
+    {
+        Send(background,"frame:"+latestFrame);
+        SendIdle();
+    }
+
     private async void Paper(string command)
     {
         try
@@ -296,10 +318,17 @@ internal sealed class StarSea : Form
                 catch(Exception) { if (!closing && target==background) FailLayer(target); }
             }
             else if(command=="stop") { StopLayer(); Status("动态壁纸已停止。"); }
-            else if(command.StartsWith("sky:",StringComparison.Ordinal) && layer!=null && command.Length<=8000000)
+            else if(command.StartsWith("sky:",StringComparison.Ordinal) && layer!=null)
             {
-                latestFrame=command.Substring(4);
-                if(playing) Send(background,"frame:"+latestFrame);
+                if(command.Length>8000000) throw new ArgumentException();
+                latestFrame=cruise.Frame(command.Substring(4));
+                if(playing) ShowFrame();
+            }
+            else if(command.StartsWith("caption:",StringComparison.Ordinal) && playing && command.Length<=2056)
+            {
+                SendIdle();
+                string line=cruise.Caption(command.Substring(8));
+                if(line!=null) Send(background,"caption:"+line);
             }
             else if(command.StartsWith("jpeg:",StringComparison.Ordinal) && layer==null)
             {
@@ -310,7 +339,7 @@ internal sealed class StarSea : Form
         }
         catch(Exception ex)
         {
-            if(command=="start") StopLayer();
+            if(command=="start" || command.StartsWith("sky:",StringComparison.Ordinal)) StopLayer();
             Status(ex is InvalidOperationException ? ex.Message : "这次没有设置成功，请检查桌面环境再试。");
         }
     }
@@ -326,6 +355,7 @@ internal sealed class StarSea : Form
     {
         var old=layer;
         layer=null; background=null; latestFrame=null; playing=false;
+        cruise.Reset();
         paper.Detach();
         if(old!=null && !old.IsDisposed) { old.Close(); old.Dispose(); }
     }
@@ -347,6 +377,7 @@ internal sealed class StarSea : Form
             Activate();
         }
         if (layer!=null && (!paper.IsAttached || (!playing && (DateTime.UtcNow-lightUp).TotalSeconds>35))) FailLayer(background);
+        SendIdle();
         if ((DateTime.UtcNow-lastRefresh).TotalSeconds>=60) RefreshSky();
     }
 

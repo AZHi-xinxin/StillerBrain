@@ -61,6 +61,7 @@ function showConnection(which='status'){
 }
 function acceptReply(msg){
  if(msg.action==='line'){
+   if(msg.nonce<0){replyToPaper(msg);return}
    if(msg.error&&pendingLine?.nonce===msg.nonce)label(msg.error,3000);
    desktopLine(msg.nonce,msg.line);return
  }

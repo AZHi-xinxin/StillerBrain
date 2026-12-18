@@ -21,6 +21,8 @@ def page(paper=False):
     replace("$('#dksource').textContent=(atlas?'本地快照':'示例星图')+' · '+withCommas(amount);",'renderLink();')
     replace('function reflectAmount(){','function reflectAmount(){\n renderLink();')
     replace('boot().then(openDesktop).catch(onFailure);',read('sync.js')+'\n'+read('online.js')+'\nboot().then(openDesktop).then(bindUI).catch(onFailure);')
+    replace("boot().then(openDesktop).then(bindUI).catch(onFailure);",
+            read('cruise.js')+"\nboot().then(openDesktop).then(bindUI).catch(onFailure);")
     if paper:
         replace('<html lang="zh-CN">','<html lang="zh-CN" data-wall="1">')
         replace('boot().then(openDesktop).then(bindUI).catch(onFailure);',read('wall-render.js')+

@@ -123,7 +123,7 @@ function desktopMap(input,force=false) {
 // The regular browser has no Android prompt bridge. Reuse the same transient
 // line slot and cancel pending responses on every navigation with resetLine.
 loadLine=function(){
- if(!live||!allowLine||!started||flight||current<0||panel.hidden)return;
+ if(wall||!live||!allowLine||!started||flight||current<0||panel.hidden)return;
  const m=atlas?.[current];
  if(!m?.uid)return;
  const nonce=++lineNonce;

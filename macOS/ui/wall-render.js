@@ -5,8 +5,8 @@ function wallBoot(){
  window.paperFrame=data=>{
    try{
      const next=JSON.stringify([data.stars,data.trails,data.demo]);
+     const reset=next!==signature||lens!==data.lens;
      if(next!==signature){
-       const pose=cam;
        if(data.stars){
          const map=readMap({
            nodes:data.stars.map(([k,t])=>({k:brainKeys[k],t})),links:[],
@@ -19,10 +19,10 @@ function wallBoot(){
          demoCount=data.demo;
          showMap(null)
        }
-       if(lens!==null){cam=pose;mode=lens}
        signature=next
      }
-     if(lens!==data.lens){lens=data.lens;setScene(lens)}
+     if(reset){lens=data.lens;setScene(lens)}
+     cruise.configure(data.cruise,q=>bridge.postMessage('line:'+JSON.stringify(q)),reset);
      if(data.quality!==quality)pickQuality(data.quality);
      colorMix=data.color;shine=data.light;
      invalidate();

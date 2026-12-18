@@ -546,7 +546,7 @@ body.desk-mode #scene{cursor:default}
 </aside>
 <div id="walltools" hidden>
  <button id="dkback">回到星系</button>
- <button id="dkstill">暂停转动</button>
+ <button id="dkstill">暂停播放</button>
  <button id="dkfull">全屏</button>
  <button id="dkexit">退出预览</button>
 </div>
@@ -1933,7 +1933,7 @@ function loop(now){
   cam=targetView(mode);cam.a-=.062*(1-t)**3;cam.r+=.032*(1-t)**3;cam.d*=1+.066*(1-t)**3;
   if(t>=1){introAt=-1;notifyDirty=true}
  }
- if(flight&&!track?.pause)advance(now);
+ if(flight&&!track?.pause&&!(wall&&still))advance(now);
  else if(touring){
   if(now>=tourTimer){while(recordAt(path[tourCursor])>=amount)tourCursor=(tourCursor+1)%path.length;startTrip(path[tourCursor],true);tourCursor=(tourCursor+1)%path.length}
   else{cam.a+=dt*(current>=0?.024:.029);if(current<0)cam.r+=dt*.0028}
@@ -3124,7 +3124,8 @@ function sleepFrame(now){
  lastDraw=delta>step*2?now:lastDraw+step;return false
 }
 function moveWall(dt,now){
- if(!wall||still||reduced||flight||pointers.size||heldKeys.size||roaming)return false;
+ if(!wall||still||flight||pointers.size||heldKeys.size||roaming)return false;
+ if(cruise.tick(dt,now))return true;
  if(current>=0&&now>respawn){startTrip(deskLens);return true}
  cam.a+=dt*(current>=0?.032:.017);
  return true
@@ -3142,6 +3143,7 @@ function awaken(){
  restHandle=setTimeout(()=>{toolsPane.classList.add('rest');tipPane.classList.add('rest')},3100)
 }
 function stage(where){
+ cruise.clear();
  inDesk=where==='desk';wall=where==='wall';
  document.body.classList.toggle('desk-mode',inDesk);
  document.body.classList.toggle('wall-mode',wall);
@@ -3156,9 +3158,10 @@ function stage(where){
  }
  if(wall){
    lastDraw=0;wallFrames=[];still=false;
-   tipPane.classList.remove('rest');$('#dkstill').textContent='暂停转动';awaken()
+   tipPane.classList.remove('rest');$('#dkstill').textContent='暂停播放';awaken()
  }
  pickQuality(quality);setScene(deskLens);
+ if(wall&&!isPaper)configurePreview();
  if(document.activeElement instanceof HTMLElement)document.activeElement.blur()
 }
 function openDesktop(){
@@ -3167,9 +3170,9 @@ function openDesktop(){
  $('#dkimport').onclick=()=>$('#snapshot').click();
  $('#dkwall').onclick=()=>stage('wall');
  $('#dkexit').onclick=()=>stage('desk');
- $('#dkback').onclick=()=>{startTrip(deskLens);awaken()};
+ $('#dkback').onclick=()=>{cruise.manualView();startTrip(deskLens);awaken()};
  $('#dkstill').onclick=()=>{
-   still=!still;$('#dkstill').textContent=still?'继续转动':'暂停转动';invalidate();awaken()
+   still=!still;cruise.pause(still);$('#dkstill').textContent=still?'继续播放':'暂停播放';invalidate();awaken()
  };
  $('#dkfull').onclick=fullscreen;
  window.screenChanged=on=>$('#dkfull').textContent=on?'退出全屏':'全屏';
@@ -3191,6 +3194,7 @@ function openDesktop(){
  document.addEventListener('pointerdown',e=>{
   if(!wall)return;
   awaken();
+  if(e.target===cv)cruise.manualView();
   if(e.target===cv&&e.button===0&&!flight)wallStart={x:e.clientX,y:e.clientY,near:current>=0};
   respawn=performance.now()+18500;
  },true);

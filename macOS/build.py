@@ -13,7 +13,7 @@ import tempfile
 import zipfile
 
 SOURCE = Path(__file__).resolve().parent
-VERSION = '0.1.3'
+VERSION = '0.1.4'
 NAME = f'StillerBrain-Atlas-macOS-{VERSION}-universal'
 APP_ID = 'org.orbis.StarSea'
 APP_FILES = ('atlas_client.py', 'background.py', 'compose.py', 'pairing.py', 'session.py',
@@ -122,7 +122,7 @@ def archive(root, output):
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for path in sorted(root.rglob('*')):
             if path.is_file() and '__pycache__' not in path.parts and path.suffix != '.pyc':
-                info = zipfile.ZipInfo(str(path.relative_to(root)), (2026, 12, 17, 0, 0, 0))
+                info = zipfile.ZipInfo(str(path.relative_to(root)), (2026, 12, 18, 0, 0, 0))
                 info.create_system = 3
                 info.external_attr = (0o100755 if path.name=='StarSea' or path.suffix in ('.dylib','.so')
                                       else 0o100644) << 16
@@ -159,7 +159,7 @@ def build(cache, output, work):
     packages(content, wheels)
     info = dict(CFBundleIdentifier=APP_ID, CFBundleName='星海桌面', CFBundleDisplayName='星海桌面',
                 CFBundleExecutable='StarSea', CFBundlePackageType='APPL', CFBundleInfoDictionaryVersion='6.0',
-                CFBundleShortVersionString=VERSION, CFBundleVersion='103', CFBundleIconFile='StarSea.icns',
+                CFBundleShortVersionString=VERSION, CFBundleVersion='104', CFBundleIconFile='StarSea.icns',
                 CFBundleDevelopmentRegion='zh_CN', CFBundleLocalizations=['zh_CN'], LSMinimumSystemVersion='13.0',
                 LSApplicationCategoryType='public.app-category.utilities', NSHighResolutionCapable=True,
                 NSPrincipalClass='NSApplication', NSLocalNetworkUsageDescription='连接局域网中的 ST 模型网关，同步记忆星图。')

@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.request import urlopen
 import compose
 ROOT=Path(__file__).resolve().parent
-VERSION='0.1.3'
+VERSION='0.1.4'
 def sha(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
 

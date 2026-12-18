@@ -20,3 +20,30 @@
 .wpRule{height:1px;background:#c0cee826;margin:22px 0 15px}
 @media(max-height:780px){#desk{padding:16px 22px;max-height:calc(100dvh - 26px)}#desk .dklabel{margin:10px 0 7px}#desk .dkline{margin:3px 0 8px;padding-bottom:8px}#desk #dkdesc{margin:6px 0 12px}.dklenses button img{max-height:12vh;object-fit:cover}}
 #wpPanel p:not(#wpDesc){border:0;padding-top:0}
+
+#wpPanel{width:min(440px,94vw);max-height:92vh;max-height:92dvh;scrollbar-width:thin;scrollbar-color:#b4bbce46 transparent}
+#wpPanel #wpView{margin:8px 0 10px}
+#wpPanel #wpDesc,#wpPanel p{margin:8px 0 12px;line-height:1.6}
+#wpModes{border:0;padding:0;min-inline-size:0;margin:15px 0}
+#wpModes legend{color:#d6def0;font:500 12px/1.5 system-ui;letter-spacing:.09em;margin:0 0 9px;padding:0}
+.wpChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.wpChoices label{position:relative;cursor:pointer}
+.wpChoices input{position:absolute;width:1px;height:1px;opacity:0}
+.wpChoices span{display:flex;align-items:center;justify-content:center;flex-direction:column;color:#ced6e4;background:#ffffff05;border:1px solid #ced7ea27;border-radius:12px;gap:6px;height:76px;font-size:14px}
+.wpChoices svg{width:34px;height:25px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
+.wpChoices circle{fill:#202838}
+.wpChoices label:hover span{background:#ffffff0e}
+.wpChoices input:checked+span{color:var(--gold);border-color:#f9d3989e;background:radial-gradient(ellipse at 50% 34%,#ffcc7724,transparent 85%),#fcdb9908}
+.wpChoices input:focus-visible+span{outline:2px solid #c6eaff;outline-offset:2px}
+#wpExplain,#wpPrivacy,#wpIdleTip{color:#bfcadd;font-size:12px;line-height:1.6;margin-top:8px}
+#wpWhen,#wpTextBox{margin-top:12px;font-size:13px}
+#wpWhen label,#wpTextBox label{display:flex;align-items:center;gap:9px;line-height:1.6}
+#wpWhen label{justify-content:space-between}
+#wpDelay{font:inherit;letter-spacing:.025em;color:#f3dfbc;background:#1b2130;border-radius:9px;border:1px solid #f6d7ad47;padding:6px 10px}
+#wpWords{width:16px;height:16px;margin:0;accent-color:var(--gold)}
+#wpTextBox label:has(:disabled){color:#a8b4ca}
+#wpPrivacy{color:#dabd92;margin-top:4px}
+.wpActions{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#wpPanel .wpRule{margin:17px 0 12px}
+#wpPanel #wpLive:disabled{opacity:.55}
+@media(max-width:420px),(max-height:690px){#wpPanel{padding:15px 18px}.wpChoices span{height:60px;font-size:12px}.wpChoices svg{height:20px}#wpModes{margin:10px 0}}

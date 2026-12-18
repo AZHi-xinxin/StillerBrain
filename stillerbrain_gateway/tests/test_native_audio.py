@@ -57,7 +57,7 @@ class NativeAudioTests(unittest.TestCase):
             response.read()
 
     def test_sends_one_current_human_clip_on_the_wire_keeps_control_and_payload_text_only(self):
-        for model in ("gemini-4-argon", "gemini-3.8-flash"):
+        for model in ("gemini-4-argon", "gemini-4-carbon", "gemini-3.8-flash"):
             with self.subTest(model=model):
                 app, wire = self.app(model)
                 old = block(wav(2))
@@ -94,21 +94,23 @@ class NativeAudioTests(unittest.TestCase):
                 self.assertNotIn("input_audio", json.dumps(turn.payload))
 
     def test_negotiated_google_layout_preserves_the_audio_prefix_after_tool_execution(self):
-        app, wire = self.app(control=DataControl(), context_layout="tail-context-v2")
-        clip = block(wav(4))
-        messages = [{"role": "system", "name": "orbis_host_data_v1", "content": "synthetic client data"}, user(clip)]
-        first = app.prepare_turn({"messages": messages}, HEADERS)
-        self.send(app, first)
-        first_user = wire[-1]["messages"][-1]["content"]
-        self.assertEqual(first_user[:2], messages[-1]["content"])
-        self.assertTrue(any("ST_HOST_DATA_V3" in p.get("text", "") for p in first_user[2:]))
-        app.finish_turn(first, keep_for_tools=True, tool_call_ids=["call-a"])
-        messages += [{"role": "assistant", "content": "", "tool_calls": [
-            {"id": "call-a", "type": "function", "function": {"name": "clock", "arguments": "{}"}}]},
-            {"role": "tool", "tool_call_id": "call-a", "content": "noon"}]
-        self.send(app, app.prepare_turn({"messages": messages}, HEADERS))
-        self.assertEqual(wire[0]["messages"], wire[1]["messages"][:-2])
-        self.assertNotIn(clip["input_audio"]["data"], repr(app.control.calls))
+        for model in ("gemini-4-argon", "gemini-4-carbon"):
+            with self.subTest(model=model):
+                app, wire = self.app(model, control=DataControl(), context_layout="tail-context-v2")
+                clip = block(wav(4))
+                messages = [{"role": "system", "name": "orbis_host_data_v1", "content": "synthetic client data"}, user(clip)]
+                first = app.prepare_turn({"messages": messages}, HEADERS)
+                self.send(app, first)
+                first_user = wire[-1]["messages"][-1]["content"]
+                self.assertEqual(first_user[:2], messages[-1]["content"])
+                self.assertTrue(any("ST_HOST_DATA_V3" in p.get("text", "") for p in first_user[2:]))
+                app.finish_turn(first, keep_for_tools=True, tool_call_ids=["call-a"])
+                messages += [{"role": "assistant", "content": "", "tool_calls": [
+                    {"id": "call-a", "type": "function", "function": {"name": "clock", "arguments": "{}"}}]},
+                    {"role": "tool", "tool_call_id": "call-a", "content": "noon"}]
+                self.send(app, app.prepare_turn({"messages": messages}, HEADERS))
+                self.assertEqual(wire[0]["messages"], wire[1]["messages"][:-2])
+                self.assertNotIn(clip["input_audio"]["data"], repr(app.control.calls))
 
     def test_new_text_turn_sends_only_the_transcript_for_the_previous_recording(self):
         app, wire = self.app()

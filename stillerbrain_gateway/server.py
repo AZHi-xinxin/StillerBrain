@@ -46,9 +46,10 @@ from .reasoning_control import apply_upstream_reasoning_control
 from .responses_adapter import ResponsesAdapter, ResponsesTurnState
 from .opus_bridge import MESSAGES_URL, OpusTurnState, project_opus
 from runtime.version import current_version as _stiller_version
+from .google_prefix import PROVIDER_MODELS, GooglePrefixWindow, client_markers
 from .google_stream import GoogleStreamResponse, is_google_chat_route, google_chat_payload
 from .tool_image_layout import chat_completions_tool_image_payload
-from .zenmux_cache import (has_client_cache_policy, is_zenmux_opus,
+from .zenmux_cache import (has_client_cache_policy, is_gpt_cache_route, is_zenmux_opus,
                            mark_opus_history, mark_zenmux_history, reconcile_opus_usage)
 from .native_audio import NativeAudio, NativeAudioError, is_zenmux_astra, project_input_audio, supports_native_audio
 from .native_video import (NativeVideo, NativeVideoError, project_input_video, reject_video_envelope,
@@ -58,7 +59,7 @@ from .native_self_thought import selected_native, valid_native, layout_contract
 from runtime.self_thought_history import HISTORY_CONTRACT, BUNDLE_CONTRACT
 from .protocol_diagnostics import normalize_protocol_diagnostic, protocol_error_detail
 from .cache_layout import (USER_DATA_CONTEXT_LAYOUT_CONTRACT, USER_DATA_RULE,
-                           apply_user_data_layout, append_host_data,
+                           apply_user_data_layout, append_host_data, project_gpt_host_tail,
                            attachment_hosts, project_attachments, project_historical_host_data)
 from .management import RouteStore, ManagementError, handle_management_request, managed_stream
 from .short_term import Scope, ShortTermMemory
@@ -413,6 +414,8 @@ class _RequestPerformance:
     request_started_at_utc: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"))
     observed_model: str | None = field(default=None, repr=False)
     continuation: bool | None = None
+    google_prefix: dict | None = field(default=None, repr=False)
+    provider_prefix: dict | None = field(default=None, repr=False)
     usage_observed: bool = False
     usage_snapshot: dict[str, int] = field(default_factory=dict, repr=False)
     usage_snapshot_invalid_fields: list[str] = field(default_factory=list, repr=False)
@@ -514,8 +517,8 @@ class _RequestPerformance:
     def note_model(self, value: Any) -> None:
         """Accept only fixed public model labels, never arbitrary config text."""
         allowed = {
-            "deepseek-v4-flash-vision-exp", "deepseek-v4-flash", "deepseek-v4-pro",
-            "gpt-6-astra", "gpt-5.6-sol",
+            *PROVIDER_MODELS,
+            "gemini-4-argon", "gemini-4-carbon", "gemini-3.8-flash",
         }
         self.observed_model = value if type(value) is str and value in allowed else None
 
@@ -651,6 +654,10 @@ class _RequestPerformance:
             "prompt_cache_miss_tokens": self.prompt_cache_miss_tokens,
             "total_ms": self._milliseconds(self.started_at),
         }
+        if self.google_prefix is not None:
+            record["google_prefix"] = {**self.google_prefix, "usage_id": self.request_id}
+        elif self.provider_prefix is not None:
+            record["provider_prefix"] = {**self.provider_prefix, "usage_id": self.request_id}
         _PERFORMANCE_LOGGER.info(
             "%s", json.dumps(record, sort_keys=True, separators=(",", ":"))
         )
@@ -1385,6 +1392,7 @@ class TurnSession:
 
     responses_state: ResponsesTurnState = field(default_factory=ResponsesTurnState, repr=False)
     opus_state: OpusTurnState = field(default_factory=OpusTurnState, repr=False)
+    gpt_host_tail: bool = field(default=False, repr=False)
 
 
 @dataclass(frozen=True, repr=False)
@@ -1513,6 +1521,8 @@ class GatewayApplication:
         # or logged. Raw digests/identifiers never cross into telemetry; only
         # same-thread changed/unchanged facts do. No history text is retained.
         self._last_cache_comparison: dict[str, Any] | None = None
+        self.google_prefix_window = GooglePrefixWindow()
+        self.provider_prefix_window = GooglePrefixWindow()
         # An expired tool result must not be rebound to a replacement wake even
         # if the client retries after the next human message has opened it.
         self._retired_tool_call_ids: set[str] = set()
@@ -3370,11 +3380,16 @@ class GatewayApplication:
                     [copy.deepcopy(session.message), *copy.deepcopy(messages)])
         if contract == USER_DATA_CONTEXT_LAYOUT_CONTRACT:
             dynamic = {"role": "system", "content": "\n".join(m["content"] for m in tail)} if tail else None
-            projected = apply_user_data_layout(messages, None if native else bundle["stable_message"], dynamic)
+            projected = apply_user_data_layout(
+                messages, None if native else bundle["stable_message"], dynamic,
+                preserve_plain_text=is_google_chat_route(session.route))
             if (session.route.upstream_model == "deepseek-v4-pro" or session.claude_cache_compat
                     or is_google_chat_route(session.route)):
                 projected = project_historical_host_data(projected)
             return [*prefix, *projected] if native else projected
+        if (contract == TAIL_CONTEXT_LAYOUT_CONTRACT and getattr(session, "gpt_host_tail", False)
+                and payload is not None and not has_client_cache_policy(payload)):
+            messages = project_gpt_host_tail(messages)
         boundary = len(messages) if contract == TAIL_CONTEXT_LAYOUT_CONTRACT else bundle["layout"]["human_message_index"]
         if contract == CONTEXT_LAYOUT_CONTRACT:
             boundary -= sum(i < boundary for i in hosts)
@@ -3812,18 +3827,21 @@ class GatewayApplication:
                     and is_zenmux_opus(selected_route) and not has_client_cache_policy(payload))
                 context_layout = (self._context_layout(messages, digests)
                                   if self.config.context_layout == "anchored-v1" else None)
+                gpt_host_tail = False
                 if self.config.context_layout == "tail-context-v2":
                     context_layout = {"contract": TAIL_CONTEXT_LAYOUT_CONTRACT,
                                       "insertion_rule": "after-client-messages"}
-                    if ((selected_route.upstream_model == "deepseek-v4-pro" or claude_cache_compat
-                             or is_google_chat_route(selected_route))
-                            and input_origin == "human_message"
+                    if (input_origin == "human_message"
                             and any(m.get("role") == "user" for m in messages)
                             and isinstance(wake.get("context_layout_capabilities"), list)
                             and USER_DATA_CONTEXT_LAYOUT_CONTRACT in wake["context_layout_capabilities"]):
-                        # Old Control does not advertise v3: keep its exact v2
-                        # contract, with no failed prepare/retry/downgrade.
-                        context_layout = dict(USER_DATA_RULE)
+                        if (selected_route.upstream_model == "deepseek-v4-pro" or claude_cache_compat
+                                or is_google_chat_route(selected_route)):
+                            context_layout = dict(USER_DATA_RULE)
+                        elif human_chat and is_gpt_cache_route(selected_route):
+                            # Keep ST memory in v2's tail. GPT reuses complete user
+                            # and tool endings. Legacy Control retains exact v2.
+                            gpt_host_tail = not has_client_cache_policy(payload)
                 layout_request_key = ("context_layout_offer"
                                       if self.config.context_layout == "tail-context-v2"
                                       else "context_layout")
@@ -3900,6 +3918,7 @@ class GatewayApplication:
                     expires_at=expires_at,
                     route=selected_route,
                     claude_cache_compat=claude_cache_compat,
+                    gpt_host_tail=gpt_host_tail,
                     execution_profile=profile,
                     input_origin=input_origin,
                     input_event_id=str(source_event_id),
@@ -3982,7 +4001,8 @@ class GatewayApplication:
                     routing_frames.append(handover_message(frame[2], time.monotonic() - frame[0]))
                 if session.context_bundle and layout_contract(session.context_bundle) == USER_DATA_CONTEXT_LAYOUT_CONTRACT:
                     forwarded["messages"] = append_host_data(forwarded["messages"],
-                        [("stbrain_routing", item["content"]) for item in routing_frames])
+                        [("stbrain_routing", item["content"]) for item in routing_frames],
+                        preserve_plain_text=is_google_chat_route(session.route))
                 else:
                     forwarded["messages"].extend(routing_frames)
             # Generation controls stay transparent except the exact upstream
@@ -5554,6 +5574,9 @@ class _GatewayHandler(BaseHTTPRequestHandler):
         # Advertise only on accepted generations, never errors or auxiliary
         # responses. Clients match the protocol and nonce before auto-finishing.
         session = prepared.session
+        performance = getattr(self, "_request_performance", None)
+        if performance is not None and (performance.google_prefix is not None or performance.provider_prefix is not None):
+            self.send_header("X-ST-Usage-ID", performance.request_id)
         if (session.client_request_id
                 and prepared.request_generation == session.request_generation):
             self.send_header("X-ST-Turn-Control", "st-turn-control/1")
@@ -5851,6 +5874,11 @@ class _GatewayHandler(BaseHTTPRequestHandler):
             try:
                 prepared = self.app.prepare_turn(payload, headers)
                 performance.continuation = prepared.continuation
+                if is_google_chat_route(prepared.wire_route):
+                    performance.google_prefix = client_markers(headers)
+                elif prepared.wire_route.upstream_model in PROVIDER_MODELS:
+                    performance.note_model(prepared.wire_route.upstream_model)
+                    performance.provider_prefix = client_markers(headers)
                 for key in ("stable_context_changed", "dynamic_context_changed", "wire_tools_changed"):
                     setattr(performance, key, prepared.cache_comparison[key])
                 performance.client_input_prefix_preserved = prepared.cache_comparison["prior_input_prefix_preserved"]
@@ -5958,7 +5986,21 @@ class _GatewayHandler(BaseHTTPRequestHandler):
                     bundle["stable_message"] if bundle is not None and bundle["layout"] is not None else prepared.session.message)
         def observe(content):
             mode = "anthropic_messages" if prepared.session.opus_state.using_messages else prepared.wire_route.api_mode
-            performance.note_outbound_context(observe_stable_context(content, expected, mode))
+            metrics = performance.google_prefix
+            window = self.app.google_prefix_window
+            if performance.provider_prefix is not None:
+                metrics = performance.provider_prefix
+                window = self.app.provider_prefix_window
+                if mode in ("responses", "anthropic_messages", "chat_completions"):
+                    metrics["protocol"] = mode
+
+            def compare(payload):
+                metrics.update(window.compare(
+                    prepared.thread_id, prepared.wire_route, self.headers.get("X-Orbis-Turn-ID"),
+                    payload, len(content), api_mode=mode))
+            # Native video is assembled later, so this is not its final payload.
+            callback = compare if metrics is not None and prepared.native_video is None else None
+            performance.note_outbound_context(observe_stable_context(content, expected, mode, on_payload=callback))
         return observe
 
     @staticmethod

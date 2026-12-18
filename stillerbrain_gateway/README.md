@@ -219,6 +219,6 @@ STBRAIN_GATEWAY_AUDIO_ROUTES_JSON=[{"public_model":"my-gemini","upstream_base_ur
 
 保留原有路由和密钥配置。多条记录写在同一个 JSON 数组里，每个 ST 模型名写一次，最多 128 条。改完重启 ST，在客户端给助手打开主模型原声直传，并为该模型开启音频输入。可用一条带转写的短录音验证，让模型复述仅录音里出现的数字。收到 `input_audio_unsupported_route` 时，核对以上三项、Chat Completions 接口和普通用户聊天模式。更换中转或上游模型时同步更新对应记录。
 
-额外路由默认为 `[]`。删掉指定记录并重启即可取消该项授权。Google 官方兼容接口上的 `gemini-4-argon`、`gemini-3.8-flash` 和[指定的 ZenMux Astra 路由](../docs/CACHE.md#astra-的原声消息)沿用内置支持。
+额外路由默认为 `[]`。删掉指定记录并重启即可取消该项授权。Google 官方兼容接口上的 `gemini-4-argon`、`gemini-4-carbon`、`gemini-3.8-flash` 和[指定的 ZenMux Astra 路由](../docs/CACHE.md#astra-的原声消息)沿用内置支持。
 
 每次随用户文字发送一段 MP3 或 WAV，编码前最多 1,258,291 字节。工具续轮可带同一段原声，下一轮的历史与 ST 记忆使用随附文字。详见[客户端消息格式](../RELEASE-NOTES-1.0.7.md#客户端如何发送)和[语音接收方](../PRIVACY.md)。

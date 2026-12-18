@@ -19,7 +19,7 @@ import httpx
 
 from runtime.atlas_device_grants import (
     AtlasGrantError, capabilities, registration, revocation, strict_object,
-    token_verifier,
+    SUMMARY_PROBE, SUMMARY_RESULT, SUMMARY_SCHEMA, summary_id, token_verifier, valid_summary_line,
 )
 
 
@@ -27,12 +27,16 @@ CAPABILITIES = "/v1/st/atlas/capabilities"
 REGISTER = "/v1/st/atlas/grants"
 SNAPSHOT = "/v1/atlas"
 REVOKE = "/v1/st/atlas/grants/revoke"
-ROUTES = {CAPABILITIES: "GET", REGISTER: "POST", SNAPSHOT: "GET", REVOKE: "POST"}
+SUMMARY = "/v1/st/atlas/summary"
+ORBIT = "/v1/st/atlas/orbit"
+ROUTES = {CAPABILITIES: "GET", REGISTER: "POST", SNAPSHOT: "GET", REVOKE: "POST", SUMMARY: "POST", ORBIT: "GET"}
 CONTROL_PATHS = {
     CAPABILITIES: "/v1/host/atlas/capabilities",
     REGISTER: "/v1/host/atlas/register",
     SNAPSHOT: "/v1/host/atlas/snapshot",
     REVOKE: "/v1/host/atlas/revoke",
+    SUMMARY: "/v1/host/atlas/summary",
+    ORBIT: "/v1/host/atlas/orbit",
 }
 TIMEOUT_SECONDS = 6.0
 HEX32 = re.compile(r"[0-9a-f]{32}\Z")
@@ -62,7 +66,7 @@ def _unavailable():
 
 
 def project_response(route, value, request):
-    """Exact metadata-only shape: unknown fields cannot become a body channel."""
+    """Exact per-route projection. Text views require an extra device proof."""
     invalid = False
     if route == CAPABILITIES:
         invalid = (type(value.get("enabled")) is not bool or
@@ -77,6 +81,17 @@ def project_response(route, value, request):
                    or value.get("expiresAt") is not None)
     elif route == REVOKE:
         invalid = value != {"schema": "orbis.st.atlas-revoke-result/1", "status": "revoked"}
+    elif route == SUMMARY:
+        invalid = (set(value) != {"schema", "id", "line"} or value["schema"] != SUMMARY_RESULT
+                   or not _valid(HEX64, value["id"]) or value["id"] != request.get("id")
+                   or (value["id"] == SUMMARY_PROBE and value["line"] is not None)
+                   or not valid_summary_line(value["line"]))
+    elif route == ORBIT:
+        from runtime.atlas_orbit import AtlasUnavailable, validate_host
+        try:
+            validate_host(value)
+        except AtlasUnavailable:
+            raise _unavailable() from None
     elif route == SNAPSHOT:
         invalid = (set(value) != {"schema", "generatedAt", "truncated", "stars", "edges"}
                    or value.get("schema") != "orbis.st.atlas/1"
@@ -138,7 +153,7 @@ class AtlasGateway:
 
     @staticmethod
     def _check_verifier(route, payload, protected):
-        if route in {REGISTER, SNAPSHOT, REVOKE}:
+        if route in {REGISTER, SNAPSHOT, REVOKE, SUMMARY, ORBIT}:
             verifier = payload.get("verifier")
             if not isinstance(verifier, str) or not HEX64.fullmatch(verifier):
                 raise AtlasGrantError(400, "invalid_request")
@@ -146,7 +161,7 @@ class AtlasGateway:
                 raise AtlasGrantError(401, "unauthorized")
 
     async def _post(self, route, payload):
-        limit = 1024 * 1024 if route == SNAPSHOT else 4096
+        limit = 1024 * 1024 if route in (SNAPSHOT, ORBIT) else 4096
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(4.0, connect=2.0, pool=1.0), trust_env=False,
             follow_redirects=False, transport=self._transport,
@@ -189,11 +204,13 @@ class AtlasGateway:
                 result = project_response(route, result, payload)
                 return result
 
-    def request(self, route, payload):
+    def request(self, route, payload, *, cache=None):
         if route not in CONTROL_PATHS:
             raise _unavailable()
         if not isinstance(payload, dict):
             raise AtlasGrantError(400, "invalid_request")
+        if route == SUMMARY:
+            summary_id(payload, host=True)
         protected = self._protected_snapshot()
         self._check_verifier(route, payload, protected)
         if not self._slots.acquire(blocking=False):
@@ -206,8 +223,19 @@ class AtlasGateway:
             # before returning metadata or a grant; never deliver new secrets.
             protected = protected | self._protected_snapshot()
             self._check_verifier(route, payload, protected)
+            if route == ORBIT:
+                from runtime.atlas_orbit import first_sentence
+                from .short_term import Scope
+                subject = result.pop("subject")
+                entries = cache.peek(Scope(*subject)) if subject and cache is not None else ()
+                result["transient"] = [{"t": t, "expires": expires, "line": sentence}
+                                       for text, t, expires in entries if (sentence := first_sentence(text))]
+                lines = result["identity"] + [v["line"] for v in result["transient"]]
+                if any(secret in text for secret in protected for text in lines):
+                    raise _unavailable()
             encoded = json.dumps(result, ensure_ascii=False)
-            if any(secret in encoded for secret in protected):
+            if any(secret in encoded or (route == SUMMARY and secret in (result["line"] or ""))
+                   for secret in protected):
                 raise _unavailable()
             return result
         except AtlasGrantError:
@@ -247,11 +275,23 @@ def handle_atlas_request(handler, method):
                     raise AtlasGrantError(401, "unauthorized")
             else:
                 payload["verifier"] = token_verifier(token)
+                if route in (SUMMARY, ORBIT):
+                    proofs = handler.headers.get_all("X-Atlas-Summary-Proof", [])
+                    key = handler.app.config.gateway_token
+                    if (len(proofs) != 1 or not _valid(HEX64, proofs[0]) or not key or not key.isascii()):
+                        raise AtlasGrantError(401, "unauthorized")
+                    data = (SUMMARY_SCHEMA + "\n" + payload["verifier"]).encode("ascii")
+                    expected = hmac.new(key.encode("ascii"), data, hashlib.sha256).hexdigest()
+                    if not hmac.compare_digest(proofs[0], expected):
+                        raise AtlasGrantError(401, "unauthorized")
         lengths = handler.headers.get_all("Content-Length", [])
         if method == "GET":
             if lengths not in ([], ["0"]):
                 raise AtlasGrantError(400, "invalid_request")
-            if route == SNAPSHOT:
+            if route == ORBIT:
+                from runtime.atlas_orbit import SCHEMA as orbit_schema
+                payload["schema"] = orbit_schema
+            elif route == SNAPSHOT:
                 payload["schema"] = "orbis.st.atlas-snapshot/1"
         else:
             if len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,4}", lengths[0]):
@@ -285,10 +325,23 @@ def handle_atlas_request(handler, method):
             if route == REGISTER:
                 registration(value)
                 payload = value
+            elif route == SUMMARY:
+                star_id = summary_id(value)
+                if star_id in (proofs[0], payload["verifier"]):
+                    raise AtlasGrantError(400, "invalid_request")
+                payload.update(schema=SUMMARY_SCHEMA, id=star_id)
             else:
                 revocation(value)
                 payload.update(value)
-        handler._json(200, handler.app.atlas.request(route, payload))
+        if route == ORBIT:
+            value = handler.app.atlas.request(route, payload, cache=handler.app.short_term)
+            # Dynamic device credentials stay on this side of the Control boundary.
+            lines = value["identity"] + [v["line"] for v in value["transient"]]
+            if any(secret in text for text in lines for secret in (token, proofs[0], payload["verifier"])):
+                raise _unavailable()
+        else:
+            value = handler.app.atlas.request(route, payload)
+        handler._json(200, value)
     except AtlasGrantError as exc:
         handler._json(exc.status, {"error": {"code": exc.code}})
     except (ValueError, RecursionError):

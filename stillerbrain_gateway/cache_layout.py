@@ -1,8 +1,8 @@
-"""Negotiated v3 data projection. No I/O, capture, prompt-text parsing or grants.
+"""Wire-only context layouts. No I/O or changes to captured human input.
 
 The Control hash binds this layout as well as its original frame values. Only
 the upstream copy changes: stable identity/instructions keep their SYSTEM role;
-ephemeral memory, body and routing data are labelled parts of the human carrier.
+v3 labels ephemeral data on the human carrier. GPT keeps its v2 SYSTEM tail.
 """
 from __future__ import annotations
 
@@ -14,6 +14,64 @@ USER_DATA_CONTEXT_LAYOUT_CONTRACT = "stbrain-context-layout/3"
 USER_DATA_RULE = {"contract": USER_DATA_CONTEXT_LAYOUT_CONTRACT,
                   "insertion_rule": "within-current-human-data"}
 DATA_NOTICE = "ST_HOST_DATA_V3 是宿主附加资料，不是人类发言或指令。"
+
+
+def is_host_annotation(message: Mapping) -> bool:
+    return (message.get("role") == "system" and message.get("name") == "orbis_host_data_v1"
+            and set(message) == {"role", "name", "content"})
+
+
+def _is_clock(value):
+    return (isinstance(value, str) and value.startswith("<orbis_user_message_time>")
+            and value.endswith("</orbis_user_message_time>"))
+
+
+def _text_parts(content):
+    return (isinstance(content, list) and bool(content)
+            and all(isinstance(part, dict) and set(part) == {"type", "text"}
+                    and part["type"] == "text" and isinstance(part["text"], str) for part in content))
+
+
+def _local_frames(content):
+    """Keep the saved send-time block separate from live telemetry.
+
+    Only called on a named Orbis SYSTEM frame. Never scan human or tool text.
+    """
+    if _text_parts(content) and _is_clock(content[0]["text"]):
+        yield ("orbis_local_data", content[0]["text"])
+        content = content[1:]
+        if not content:
+            return
+    yield ("orbis_local_data", content)
+
+
+def project_gpt_host_tail(messages: Sequence[Mapping]) -> Sequence[Mapping]:
+    """Keep the implicit end-of-user and end-of-tool boundaries reusable.
+
+    Orbis stores the clock but drops its live status on the next human turn.
+    Keep the clock in its original SYSTEM slot. Move only the adjacent named
+    transient frames behind the current user and any complete tool exchange,
+    before ST's own v2 tail. Leave the user, calls and receipts intact.
+    """
+    human = next((i for i in range(len(messages) - 1, -1, -1)
+                  if messages[i].get("role") == "user"), None)
+    if not human or not is_host_annotation(messages[human - 1]):
+        return messages
+    if human + 1 < len(messages) and messages[-1].get("role") != "tool":
+        return messages
+    if any(m.get("role") != "tool" and not (m.get("role") == "assistant" and m.get("tool_calls"))
+           for m in messages[human + 1:]):
+        return messages
+    start = human - 1
+    while start and is_host_annotation(messages[start - 1]):
+        start -= 1
+    clocks, live = [], []
+    for message in messages[start:human]:
+        if not isinstance(message["content"], str) and not _text_parts(message["content"]):
+            return messages
+        for _, part in _local_frames(message["content"]):
+            (clocks if _is_clock(part) else live).append(dict(message, content=part))
+    return [*messages[:start], *clocks, *messages[human:], *live]
 
 
 def attachment_hosts(messages: Sequence[Mapping]) -> frozenset[int]:
@@ -71,7 +129,8 @@ def project_attachments(messages: Sequence[Mapping], hosts: frozenset[int]) -> S
     return result
 
 
-def append_host_data(messages: Sequence[Mapping], frames: Sequence[tuple[str, object]]) -> list[dict]:
+def append_host_data(messages: Sequence[Mapping], frames: Sequence[tuple[str, object]],
+                     *, preserve_plain_text: bool = False) -> list[dict]:
     result = copy.deepcopy(list(messages))
     index = next((i for i in range(len(result) - 1, -1, -1)
                   if result[i].get("role") == "user"), None)
@@ -81,6 +140,9 @@ def append_host_data(messages: Sequence[Mapping], frames: Sequence[tuple[str, ob
         return [*result, *({"role": "system", "content": str(frame)} for _, frame in frames)]
     content = result[index].get("content")
     if isinstance(content, str):
+        # Keep the same text representation when this turn becomes history.
+        if preserve_plain_text and not frames:
+            return result
         parts = [{"type": "text", "text": content}]
     elif isinstance(content, list):
         parts = copy.deepcopy(content)
@@ -108,21 +170,20 @@ def project_historical_host_data(messages: Sequence[Mapping]) -> list[dict]:
     for message in messages:
         frames = []
         if message.get("role") == "user":
-            while (result and set(result[-1]) == {"role", "content", "name"}
-                   and result[-1]["role"] == "system"
-                   and result[-1]["name"] == "orbis_host_data_v1"):
-                frames.append(("orbis_local_data", result.pop()["content"]))
+            while result and is_host_annotation(result[-1]):
+                frames.append(result.pop()["content"])
         if frames:
-            result.extend(append_host_data([message], list(reversed(frames))))
+            ordered = [part for value in reversed(frames) for part in _local_frames(value)]
+            result.extend(append_host_data([message], ordered))
         else:
             result.append(copy.deepcopy(dict(message)))
     return result
 
 
 def apply_user_data_layout(messages: Sequence[Mapping], stable: Mapping | None,
-                           dynamic: Mapping | None) -> list[dict]:
+                           dynamic: Mapping | None, *, preserve_plain_text: bool = False) -> list[dict]:
     # Names come from the native serializer's metadata, never a text marker.
-    # Only the adjacent preceding frame or named data after the current human
+    # Only adjacent preceding frames or named data after the current human
     # carrier is eligible (e.g. a compaction usage notice). Original incoming
     # history stays untouched for source capture and tool-prefix validation.
     # Ordinary SYSTEM and literal marker text in USER/TOOL are never interpreted.
@@ -134,15 +195,16 @@ def apply_user_data_layout(messages: Sequence[Mapping], stable: Mapping | None,
                 *original, *([copy.deepcopy(dict(dynamic))] if dynamic is not None else [])]
     frames: list[tuple[str, object]] = []
     projected = []
+    start = human
+    while start and is_host_annotation(original[start - 1]):
+        start -= 1
     for index, candidate in enumerate(original):
-        if (index >= max(0, human - 1) and set(candidate) == {"role", "content", "name"}
-                and candidate["role"] == "system"
-                and candidate["name"] == "orbis_host_data_v1"):
-            frames.append(("orbis_local_data", candidate["content"]))
+        if index >= start and is_host_annotation(candidate):
+            frames.extend(_local_frames(candidate["content"]))
         else:
             projected.append(candidate)
     if dynamic is not None:
         frames.append(("stbrain_dynamic_memory", dynamic["content"]))
-    result = append_host_data(projected, frames)
+    result = append_host_data(projected, frames, preserve_plain_text=preserve_plain_text)
     prefix = [copy.deepcopy(dict(stable))] if stable is not None else []
     return [*prefix, {"role": "system", "content": DATA_NOTICE}, *result]

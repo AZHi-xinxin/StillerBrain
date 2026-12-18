@@ -23,7 +23,7 @@ def _text(value):
     raise ValueError("unsupported_system_content")
 
 
-def observe_stable_context(content: bytes, expected_stable: Mapping | list | None, api_mode: str) -> dict:
+def observe_stable_context(content: bytes, expected_stable: Mapping | list | None, api_mode: str, *, on_payload=None) -> dict:
     expected_prefix = expected_stable if isinstance(expected_stable, list) else None
     expected = expected_stable.get("content") if isinstance(expected_stable, Mapping) else None
     expected = expected if isinstance(expected, str) and expected else None
@@ -44,6 +44,11 @@ def observe_stable_context(content: bytes, expected_stable: Mapping | list | Non
             return result
         if not isinstance(messages, list):
             return result
+        if on_payload is not None:
+            try:
+                on_payload(payload)
+            except Exception:
+                pass  # A secondary observation must not suppress stable-context evidence.
         texts = []
         if api_mode == "anthropic_messages" and payload.get("system") is not None:
             system = payload["system"]

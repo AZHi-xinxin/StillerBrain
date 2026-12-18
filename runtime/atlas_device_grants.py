@@ -13,12 +13,16 @@ from pathlib import Path
 import re
 import sqlite3
 import threading
+import unicodedata
 import uuid
 from typing import Mapping
 
 from .atlas_metadata import AtlasMetadataReader, AtlasScope, AtlasUnavailable
 
 SCOPE = "atlas.metadata.read"
+SUMMARY_SCHEMA = "orbis.st.atlas-summary/1"
+SUMMARY_RESULT = "orbis.st.atlas-summary-result/1"
+SUMMARY_PROBE = "0" * 64
 MAX_BODY = 2048
 MAX_SMALL_RESPONSE = 4096
 HEX32 = re.compile(r"[0-9a-f]{32}\Z")
@@ -117,6 +121,21 @@ def token_verifier(token: str) -> str:
     return hashlib.sha256(token.encode("ascii")).hexdigest()
 
 
+def summary_id(body: dict, *, host=False) -> str:
+    fields = {"schema", "id", "verifier"} if host else {"schema", "id"}
+    if (not isinstance(body, dict) or set(body) != fields or body.get("schema") != SUMMARY_SCHEMA
+            or not isinstance(body.get("id"), str) or not HEX64.fullmatch(body["id"])):
+        raise AtlasGrantError(400, "invalid_request")
+    return body["id"]
+
+
+def valid_summary_line(line) -> bool:
+    return (line is None or
+            (isinstance(line, str) and 1 <= len(line) <= 58 and bool(line.strip())
+             and not TOKEN.fullmatch(line) and not any(
+                 c in "<>" or unicodedata.category(c) in {"Cc", "Cf", "Cs", "Zl", "Zp"} for c in line)))
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
@@ -143,8 +162,8 @@ class AtlasDeviceGrants:
         self.forbidden = forbidden
         self._lock = threading.RLock()
         self._reads = threading.BoundedSemaphore(1)
-        self._reader = reader or (AtlasMetadataReader(AtlasScope(database, owner_id, model_id, id_key)).read
-                                  if id_key is not None else None)
+        self._scope = AtlasScope(database, owner_id, model_id, id_key) if id_key is not None else None
+        self._reader = reader or (AtlasMetadataReader(self._scope).read if self._scope else None)
         if enabled:
             self._initialize()
 
@@ -285,6 +304,29 @@ class AtlasDeviceGrants:
                 db.close()
 
     def snapshot(self, verifier: str):
+        return self._authorized_read(verifier, lambda: strict_object(self._reader(), limit=1024 * 1024))
+
+    def orbit(self, verifier: str):
+        from .atlas_orbit import AtlasOrbitReader
+        return self._authorized_read(verifier, lambda: strict_object(
+            AtlasOrbitReader(self._scope).read(), limit=1024 * 1024))
+
+    def summary(self, verifier: str, star_id: str):
+        if not isinstance(star_id, str) or not HEX64.fullmatch(star_id):
+            raise AtlasGrantError(400, "invalid_request")
+
+        def project():
+            line = None
+            if star_id != SUMMARY_PROBE:
+                from .atlas_line import read_line
+                line = read_line(self._scope, star_id)
+                if not valid_summary_line(line):
+                    raise AtlasUnavailable()
+            return {"schema": SUMMARY_RESULT, "id": star_id, "line": line}
+
+        return self._authorized_read(verifier, project)
+
+    def _authorized_read(self, verifier: str, project):
         self._verifier(verifier)
         if not self.enabled:
             raise AtlasGrantError(403, "atlas_disabled")
@@ -302,13 +344,17 @@ class AtlasDeviceGrants:
                 if current != 1 or self._reader is None:
                     raise AtlasGrantError(401, "unauthorized")
                 try:
-                    result = strict_object(self._reader(), limit=1024 * 1024)
-                except AtlasGrantError:
+                    result = project()
+                except Exception:
+                    # Projection errors may contain private values. Return a fixed error only.
                     raise AtlasGrantError(503, "atlas_unavailable") from None
                 # A second process may revoke or rotate while the read-only
                 # projection runs. Never return that stale authorized snapshot.
                 latest = self._find(db, verifier)
-                if latest["status"] != "active" or latest["grant_id"] != row["grant_id"]:
+                if not self.enabled:
+                    raise AtlasGrantError(403, "atlas_disabled")
+                if (latest["status"] != "active" or latest["grant_id"] != row["grant_id"]
+                        or latest["device_id"] != row["device_id"]):
                     raise AtlasGrantError(401, "unauthorized")
                 return result
         except (sqlite3.Error, OSError, ValueError, AtlasUnavailable):

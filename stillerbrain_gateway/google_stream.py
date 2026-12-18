@@ -67,7 +67,7 @@ def google_chat_payload(payload):
             message["content"] = kept
         outgoing.append(message)
         if role == "system":
-            systems.append((index, message))
+            systems.append(message)
         if role not in ("tool",) and not (role == "assistant" and message.get("tool_calls")):
             flush()
     flush()
@@ -75,7 +75,9 @@ def google_chat_payload(payload):
         # The tested Google compatibility endpoint replaces earlier SYSTEM
         # messages. Merge their full text only in the outbound provider copy.
         blocks = []
-        for index, message in systems:
+        # Near-user instructions move as history grows. Number only SYSTEM
+        # blocks so unchanged instructions keep the same merged prefix.
+        for ordinal, message in enumerate(systems):
             content = message.get("content")
             if isinstance(content, list):
                 if any(not isinstance(p, dict) or p.get("type") != "text" or not isinstance(p.get("text"), str) for p in content):
@@ -83,14 +85,14 @@ def google_chat_payload(payload):
                 content = "\n".join(p["text"] for p in content)
             if not isinstance(content, str):
                 raise httpx.RemoteProtocolError("google_system_content_unsupported")
-            origin = {"source_message_index": index}
+            origin = {"source_system_index": ordinal}
             if isinstance(message.get("name"), str):
                 origin["source_name"] = message["name"]
             blocks.append("[System context block " + json.dumps(origin, ensure_ascii=False) + "]\n" + content)
-        merged = dict(systems[0][1], content="\n\n".join(blocks))
+        merged = dict(systems[0], content="\n\n".join(blocks))
         merged.pop("name", None)
-        outgoing = [merged if m is systems[0][1] else m for m in outgoing
-                    if m.get("role") != "system" or m is systems[0][1]]
+        outgoing = [merged if m is systems[0] else m for m in outgoing
+                    if m.get("role") != "system" or m is systems[0]]
     result["messages"] = outgoing
     return result
 

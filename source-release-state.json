@@ -1,12 +1,12 @@
 {
   "format": "stiller-source-release-state/1",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "release_channel": "stable",
   "distribution": "open-source-stable-release",
   "license": "AGPL-3.0-only",
-  "base_public_commit": "be2973f03e945d218b19018c3b28e9d9a441a0d2",
+  "base_public_commit": "869991a364d7aebce3ceb6259445bd35288dc5cc",
   "historical_public_state": "source-release-state-1.0.2.json",
-  "implemented_revisions": "Chinese audio route guidance, stable redacted error codes, read-only st_audio.enabled in the model catalog, and stillerbrain_gateway with legacy launch and import compatibility.",
+  "implemented_revisions": "Read-only Atlas captions and orbit, Gemini 4 Carbon audio and reasoning summaries, and model-specific context prefix stability.",
   "blind_listening_probe_calls": 0,
   "upstream_audio_verification": {
     "scope": "Local HTTP gateway with synthetic recordings and a simulated provider. Relay compatibility depends on the configured upstream."

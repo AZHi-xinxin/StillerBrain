@@ -404,6 +404,20 @@ class ShortTermMemory:
             state.expires_at = expiry
             return CompletionResult(True, "stored")
 
+    def peek(self, scope: Scope) -> tuple[tuple[str, int, int], ...]:
+        """Snapshot live replies and wall-clock milliseconds without consuming a handover."""
+        with self._lock:
+            state = self._states.get(scope)
+            if self._closed or not state:
+                return ()
+            now = self._clock()
+            if not math.isfinite(now) or (self._last_clock_value is not None and now < self._last_clock_value):
+                return ()
+            offset = time.time() - now
+            return tuple((entry.text, int((entry.completed_at + offset) * 1000),
+                          int((entry.expires_at + offset) * 1000))
+                         for entry in state.messages if entry.expires_at > now)
+
     def stats(self) -> CacheStats:
         """Body-free diagnostic counts; reading them does not renew retention."""
         with self._lock:

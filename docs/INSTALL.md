@@ -16,9 +16,9 @@
 
 普通安装和一键更新沿用原有核心依赖。使用客户端本地抽帧可以直接开始聊天。需要 ST 接收完整 MP4 时，在 Linux 网关的虚拟环境[安装视频解码器](ASTRA-VIDEO.md)，然后按线路设置 [Astra](ASTRA-VIDEO.md) 或 [Gemini](GEMINI-COMPATIBILITY.md#短视频经-st-发送)。重启 ST，在客户端刷新模型列表。
 
-## 从 1.0.2 及更早版本保留数据升级到 1.0.10
+## 从 1.0.2 及更早版本保留数据升级到 1.0.11
 
-按下方[保留数据步骤](#从-0211-保留数据升级)手动替换一次源码，后续即可使用一键更新。1.0.10 沿用 1.0.2 以来的数据库结构、私有配置与核心依赖。
+按下方[保留数据步骤](#从-0211-保留数据升级)手动替换一次源码，后续即可使用一键更新。1.0.11 沿用 1.0.2 以来的数据库结构、私有配置与核心依赖。
 
 ## 从 1.0.1 保留数据升级到 1.0.2
 
@@ -97,7 +97,7 @@ OpenCode Go 或本地代理可按 [网关路由配置](../stillerbrain_gateway/R
 
 ## 3. 下载并打开源码
 
-打开 [1.0.10 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.10)，下载 [StillerBrain-1.0.10-source.zip](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.10/StillerBrain-1.0.10-source.zip)，对照 [SHA256SUMS.txt](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.10/SHA256SUMS.txt) 核对压缩包后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。该正式包带有匹配源码的完整性清单，安装或手动升级前建议先运行 `python -B scripts/check_source_package.py`（Linux/macOS 用 `python3 -B scripts/check_source_package.py`）确认返回 `"source_archive_integrity_ok": true`。
+打开 [1.0.11 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.11)，下载 [StillerBrain-1.0.11-source.zip](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/StillerBrain-1.0.11-source.zip)，对照 [SHA256SUMS.txt](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/SHA256SUMS.txt) 核对压缩包后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。该正式包带有匹配源码的完整性清单，安装或手动升级前建议先运行 `python -B scripts/check_source_package.py`（Linux/macOS 用 `python3 -B scripts/check_source_package.py`）确认返回 `"source_archive_integrity_ok": true`。
 
 > 请选择发布页附件中的完整源码包，或使用下方固定版本的 `git clone` 命令。仓库主页的 `Code → Download ZIP` 下载的是分支快照，校验结果可能与正式包不同。
 
@@ -106,7 +106,7 @@ Windows 可以在文件夹空白处右键，选择“在终端中打开”，使
 熟悉 Git 的使用者也可以这样下载：
 
 ```sh
-git clone --depth 1 --branch v1.0.10 https://github.com/AZHi-xinxin/StillerBrain.git
+git clone --depth 1 --branch v1.0.11 https://github.com/AZHi-xinxin/StillerBrain.git
 cd StillerBrain
 ```
 
@@ -135,7 +135,7 @@ python3.12 -B scripts/install_stiller.py
 
 源码与私有目录应彼此分开，各自位于普通文件夹中。向导会为网关、MCP 等通道生成独立随机凭证，并为私有目录设置访问权限。模块一密码单独保存为带随机盐的哈希。
 
-新安装还会默认准备好匿名星图的设备登记配置：独立 ID key 与禁止复用凭证的摘要列表一同保存。支持星图授权的 Orbis 可在星图设置中选择已有 ST 模型网关连接，完成独立只读授权；星图不公开记忆正文。旧安装继续原配置，不自动开启或换密钥，也不能仅重跑旧安装向导来代替配置升级。详见 [星图接入与旧配置升级](ATLAS.md)。
+新安装默认准备星图设备登记配置，包括独立的 ID key 和禁止复用的凭证摘要列表。支持星图的 Orbis 及独立 Android、Linux 客户端可通过 ST 模型网关登记只读设备。升级保留旧开关与密钥。基础授权仅展示匿名星点、时间、类型和关系。**一句话摘要授权会让这台设备读到记忆文字**，包括摘要或原文首句、标题或工具提示、银心自我定义的段首句和短期回复首句，以及合并记录。已有摘要授权的客户端升级后可直接读取扩展内容。只在本人信任的设备上开启，公开投屏前可在连接设置关闭摘要。详见[连接星海与配置升级](ATLAS.md)。
 
 这条向导路径用于建立新实例，或继续它自己已经创建的同一安装。已有 ST 的升级与记忆迁移，请保留原配置，按单独确认的备份和迁移安排进行。
 

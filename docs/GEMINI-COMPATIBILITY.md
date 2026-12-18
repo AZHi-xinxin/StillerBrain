@@ -73,7 +73,7 @@ ST 在发往 Google 兼容接口前会合并多段 SYSTEM 消息。若每轮变�
 
 ## 思考摘要
 
-本次摘要参数转换限定为 Google 官方 HTTPS、标准端口、`chat_completions` 协议的 `gemini-4-argon` 上游模型。它会通过 `extra_body.google.thinking_config.include_thoughts` 请求摘要，保留显式的 `false`；`reasoning_effort` 的 `minimal` 映射为 `low`，`low`、`medium`、`high` 映射为对应原生等级。没有指定等级时不强行设置等级。
+本次摘要参数转换限定为 Google 官方 HTTPS、标准端口、`chat_completions` 协议的 `gemini-4-argon` 与 `gemini-4-carbon` 上游模型。它会通过 `extra_body.google.thinking_config.include_thoughts` 请求摘要，保留显式的 `false`；`reasoning_effort` 的 `minimal` 映射为 `low`，`low`、`medium`、`high` 映射为对应原生等级。没有指定等级时不强行设置等级。
 
 未知值、无效结构或与显式原生等级／预算冲突的参数保留给上游校验，不静默猜测。其他模型不因名称相似而启用这段转换。摘要是否返回及其内容由上游决定；网关不生成、补写或解析工具签名。
 

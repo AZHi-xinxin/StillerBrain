@@ -1,4 +1,4 @@
-"""Rolling text boundaries for ZenMux Chat Completions."""
+"""GPT and ZenMux prefix boundaries for supported transports."""
 from __future__ import annotations
 
 from .routes import GatewayRoute
@@ -11,15 +11,22 @@ _OPUS_MODELS = {
 }
 
 
+def _zenmux_gpt(route: GatewayRoute) -> bool:
+    return (not route.managed and route.api_mode == "chat_completions"
+            and route.completion_url == "https://zenmux.ai/api/v1/chat/completions"
+            and (route.upstream_model == "openai/gpt-6.3-astra"
+                 or (route.public_model, route.upstream_model) == ("zenmux-gpt-5-6-sol", "openai/gpt-5.6-sol")))
+
+
+def is_gpt_cache_route(route: GatewayRoute) -> bool:
+    return not route.opencode_go_session and (_zenmux_gpt(route) or (
+        not route.managed and route.api_mode == "responses" and route.upstream_model == "gpt-6.3-astra"
+        and route.completion_url == "https://api.openai.com/v1/responses"))
+
+
 def mark_zenmux_history(payload, route: GatewayRoute):
     """Mark up to three earlier user turns, keeping the implicit slot for this turn."""
-    if (route.managed or route.api_mode != "chat_completions"
-            or route.completion_url != "https://zenmux.ai/api/v1/chat/completions"):
-        return payload
-    if (route.upstream_model != "openai/gpt-6.3-astra"
-            and (route.public_model, route.upstream_model) != ("zenmux-gpt-5-6-sol", "openai/gpt-5.6-sol")):
-        return payload
-    if has_client_cache_policy(payload):
+    if not _zenmux_gpt(route) or has_client_cache_policy(payload):
         return payload
     return _mark_history(payload, "prompt_cache_breakpoint", {"mode": "explicit"})
 

@@ -11,7 +11,7 @@ from .routes import AudioRoutes
 
 MAX_AUDIO_BYTES = 6 * 1024 * 1024 // 5
 MAX_BASE64_BYTES = 4 * ((MAX_AUDIO_BYTES + 2) // 3)
-AUDIO_MODELS = frozenset({"gemini-4-argon", "gemini-3.8-flash"})
+AUDIO_MODELS = frozenset({"gemini-4-argon", "gemini-4-carbon", "gemini-3.8-flash"})
 
 
 class NativeAudioError(ValueError):

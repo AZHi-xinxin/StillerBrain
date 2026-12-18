@@ -1,6 +1,6 @@
 {
   "format": "stiller-public-release-state/1",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "scope": "extended-general-deployment-readiness-not-product-release-channel",
   "product_release_channel": "stable",
   "source_frozen": true,
@@ -10,6 +10,6 @@
   "dependency_audit_complete": false,
   "privacy_review_complete": false,
   "user_acceptance_complete": false,
-  "publication_authorized": true,
-  "notes": "Chinese audio route guidance, stable redacted error codes, read-only st_audio.enabled in the model catalog, and stillerbrain_gateway with legacy launch and import compatibility."
+  "publication_authorized": false,
+  "notes": "Read-only Atlas captions and orbit, Gemini 4 Carbon audio and reasoning summaries, and model-specific context prefix stability."
 }

@@ -1,7 +1,16 @@
 # Stiller Brain（ST）
 
-> 当前正式版 **1.0.10 · 原声直传查询与中文报错**。模型列表会标明哪些线路允许转发原声。当 ST 拦下原声时，中文提示会指出要检查的聊天模式、接口或线路授权。[下载完整源码包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.10/StillerBrain-1.0.10-source.zip) · [校验文件](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.10/SHA256SUMS.txt) · [正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.10) · [更新说明](RELEASE-NOTES-1.0.10.md)
->
+**1.0.11 · 星海漫游**　用手机或 Linux 电脑浏览自己的记忆星图。客户端可以先看示例，再连接 ST。
+
+| 想做什么 | 下载 | 使用方法 |
+| --- | --- | --- |
+| 新装或手动更新 ST | [ST 1.0.11 完整源码](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/StillerBrain-1.0.11-source.zip) | Windows 和 Linux 可用。1.0.3 起支持一键更新 |
+| 用手机看星海 | [Android 1.1.10 安装包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/StillerBrain-Atlas-Android-1.1.10.apk) | Android 8 起，需支持 WebGL 2 的 WebView 和 OpenGL ES 3.0 |
+| 用电脑看星海 | [Linux 0.1.3 桌面版](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/StillerBrain-Atlas-Linux-0.1.3.zip) | 解压后进入「星海桌面」，运行 `sh ./打开星海`。依赖见包内说明 |
+| 自行构建客户端 | [星海客户端源码](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/StillerBrain-Atlas-Clients-1.0.11.zip) | 内含 Android 与 Linux 源码和构建说明 |
+
+[校验文件](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/SHA256SUMS.txt) · [全部附件](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.11) · [连接星海](docs/ATLAS.md) · [更新说明](RELEASE-NOTES-1.0.11.md)
+
 > [视频设置](docs/ASTRA-VIDEO.md) · [Gemini 原片](docs/GEMINI-COMPATIBILITY.md#短视频经-st-发送) · [原声设置](stillerbrain_gateway/README.md#中转语音直传) · [缓存和模型配置](docs/CACHE.md)
 
 昕昕 & 阿止
@@ -20,11 +29,11 @@ ST 是面向 LLM 的长期记忆后端。它接住 AI 自己写下的经历、�
 
 我们把这样的交流方式叫作：“我想起了。”
 
-[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-1.0.10.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
+[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-1.0.11.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
 
 **ST 0.2.2 · 给还想做的事，一个位置。** 情感记忆可以附上可选心愿，自主改写、归档与独立置顶；当往事符合浮现条件时，心愿可随它回来。增加所选记忆的图片线索，合入手机实验路线升级/回退、下载代理与写入上下文诊断。[0.2.2 更新与升级](RELEASE-NOTES-0.2.2.md) · [欲望层用法](docs/MEMORY-DESIRES.md)
 
-[Orbis 星图接入与旧配置升级](docs/ATLAS.md) · [给记忆附上原图](docs/MEMORY-IMAGES.md) · [普通记忆迁移前端（实验）](migration_ui/README.md)。星图真实连接、点选与重开已在配套 Orbis 路径验收；新安装默认准备独立只读授权，升级已有配置不会静默改变原来的关闭选择。迁移前端仍只有合成资料验证，真实迁移暂缓；OB 直读搬运未实现。
+[星海、Orbis 星图接入与旧配置升级](docs/ATLAS.md) · [给记忆附上原图](docs/MEMORY-IMAGES.md) · [普通记忆迁移前端（实验）](migration_ui/README.md)。星图真实连接、点选与重开已在配套 Orbis 路径验收；新安装默认准备独立只读授权，升级已有配置不会静默改变原来的关闭选择。迁移前端仍只有合成资料验证，真实迁移暂缓；OB 直读搬运未实现。
 
 **0.2 新增短期换窗交接：换个窗口，刚才的话也有机会接上。** 同一记忆身份和模型下，客户端提供可靠窗口标识时，网关可把最近 30 分钟内、最多 3 条有效 AI 最终正文交给新窗口；只放内存，不自动写长期记忆。来源是否变化与有无可交接正文分别说明；标题、回复建议走独立无记忆辅助模型，避免干扰正式聊天。[设置与验收](docs/SHORT-TERM-MEMORY.md)
 
@@ -294,7 +303,7 @@ python3.12 -B scripts/install_stiller.py
 
 1.0.0 是当前功能与接口的正式维护起点。后续兼容新增使用 1.x，兼容修复提升补丁版本，破坏兼容的变更提升主版本。
 
-`1.0.10` · AGPL-3.0-only · Python / SQLite · OpenCode Go 路由 · 可选思考配对 · 自我定义局部编辑 · 日常 8 入口
+`1.0.11` · AGPL-3.0-only · Python / SQLite · OpenCode Go 路由 · 可选思考配对 · 自我定义局部编辑 · 日常 8 入口
 
 **ST 服务在 Windows 和 Linux 均有实际运行与验收记录。** 普通存入、随手记、工具卡，以及配套 Orbis 的星图和原图存取已有使用者验收。各版本的测试环境和结果见[历史验证记录](docs/UPDATE-VALIDATION.md)。
 

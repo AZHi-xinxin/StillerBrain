@@ -38,7 +38,7 @@ from runtime.version import current_version as _stiller_version
 from runtime.atlas_device_grants import (
     AtlasDeviceGrants, AtlasGrantError, MAX_BODY as ATLAS_MAX_BODY,
     capabilities as atlas_capabilities, from_env as atlas_from_env,
-    strict_object as atlas_strict_object,
+    strict_object as atlas_strict_object, summary_id as atlas_summary_id,
 )
 from mcp_server.people_ui import READ_PATHS as PEOPLE_READ_PATHS, CSP as PEOPLE_CSP, static_asset, read_people
 
@@ -413,7 +413,7 @@ class ControlApplication:
         def error(status: int, code: str):
             return self._response(status, {"error": {"code": code}})
 
-        paths = {"/v1/host/atlas/" + name for name in ("capabilities", "register", "snapshot", "revoke")}
+        paths = {"/v1/host/atlas/" + name for name in ("capabilities", "register", "snapshot", "revoke", "summary", "orbit")}
         if path not in paths:
             return error(400, "invalid_request")
         if method != "POST":
@@ -423,6 +423,8 @@ class ControlApplication:
         normalized: dict[str, list[str]] = {}
         for key, value in headers.items():
             normalized.setdefault(key.lower(), []).append(value)
+        if path.endswith(("/summary", "/orbit")) and ("x-atlas-summary-proof" in normalized or "content-encoding" in normalized):
+            return error(400, "invalid_request")
         if (any(len(values) != 1 for key, values in normalized.items()
                 if key in {"authorization", "content-type", "content-length"}) or
                 any(key in normalized for key in ("origin", "cookie", "transfer-encoding"))):
@@ -452,6 +454,19 @@ class ControlApplication:
                         payload.get("schema") != "orbis.st.atlas-snapshot/1"):
                     raise AtlasGrantError(400, "invalid_request")
                 result = self.atlas_grants.snapshot(payload["verifier"])
+            elif path.endswith("/orbit"):
+                from runtime.atlas_orbit import SCHEMA as orbit_schema
+                if set(payload) != {"schema", "verifier"} or payload.get("schema") != orbit_schema:
+                    raise AtlasGrantError(400, "invalid_request")
+                result = self.atlas_grants.orbit(payload["verifier"])
+                if any(key in text for key in (self.host_token, self.human_token)
+                       for text in result["identity"]):
+                    raise AtlasGrantError(503, "atlas_unavailable")
+            elif path.endswith("/summary"):
+                star_id = atlas_summary_id(payload, host=True)
+                result = self.atlas_grants.summary(payload["verifier"], star_id)
+                if any(key and key in (result["line"] or "") for key in (self.host_token, self.human_token)):
+                    raise AtlasGrantError(503, "atlas_unavailable")
             else:
                 if set(payload) != {"schema", "requestId", "verifier"}:
                     raise AtlasGrantError(400, "invalid_request")

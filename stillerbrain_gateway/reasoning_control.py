@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Any, Mapping
 from urllib.parse import urlsplit
 
+from .google_stream import is_google_chat_route
 from .routes import GatewayRoute
 
 
@@ -22,7 +23,7 @@ def apply_upstream_reasoning_control(payload: dict[str, Any], route: GatewayRout
     either case so only the selected native control is sent.
     https://api-docs.deepseek.com/guides/thinking_mode/
     """
-    _include_argon_summary(payload, route)
+    _include_google_summary(payload, route)
     upstream = urlsplit(route.upstream_base_url)
     if (upstream.scheme != "https" or upstream.hostname != "api.deepseek.com"
             or upstream.port not in (None, 443)
@@ -37,16 +38,13 @@ def apply_upstream_reasoning_control(payload: dict[str, Any], route: GatewayRout
     del payload["reasoning_effort"]
 
 
-def _include_argon_summary(payload: dict[str, Any], route: GatewayRoute) -> None:
+def _include_google_summary(payload: dict[str, Any], route: GatewayRoute) -> None:
     """Google requires thinking_config instead of reasoning_effort for summaries.
 
-    Only the operator's official Argon route is adapted. Preserve AUTO and explicit
+    Applies to official Argon and Carbon routes. Preserve AUTO and explicit
     levels, custom native settings, all signatures, and the original source frame.
     """
-    upstream = urlsplit(route.upstream_base_url)
-    if (upstream.scheme != "https" or upstream.hostname != "generativelanguage.googleapis.com"
-            or upstream.port not in (None, 443) or route.upstream_model != "gemini-4-argon"
-            or route.api_mode != "chat_completions"):
+    if route.upstream_model not in ("gemini-4-argon", "gemini-4-carbon") or not is_google_chat_route(route):
         return
     effort = payload.get("reasoning_effort")
     levels = {"minimal": "low", "low": "low", "medium": "medium", "high": "high"}

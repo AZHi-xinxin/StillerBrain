@@ -1,15 +1,15 @@
 # Stiller Brain（ST）
 
-**1.0.11 · 星海漫游**　用手机或 Linux 电脑浏览自己的记忆星图。客户端可以先看示例，再连接 ST。
+**1.0.12 · 更稳定的对话缓存**　Gemini 4 Carbon 将实时资料和用户消息分开，减少工具调用期间对历史消息的改动。[查看配置](docs/CACHE.md#gemini-4-carbon-的工具续轮)
 
 | 想做什么 | 下载 | 使用方法 |
 | --- | --- | --- |
-| 新装或手动更新 ST | [ST 1.0.11 完整源码](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/StillerBrain-1.0.11-source.zip) | Windows 和 Linux 可用。1.0.3 起支持一键更新 |
-| 用手机看星海 | [Android 1.1.10 安装包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/StillerBrain-Atlas-Android-1.1.10.apk) | Android 8 起，需支持 WebGL 2 的 WebView 和 OpenGL ES 3.0 |
-| 用电脑看星海 | [Linux 0.1.3 桌面版](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/StillerBrain-Atlas-Linux-0.1.3.zip) | 解压后进入「星海桌面」，运行 `sh ./打开星海`。依赖见包内说明 |
-| 自行构建客户端 | [星海客户端源码](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/StillerBrain-Atlas-Clients-1.0.11.zip) | 内含 Android 与 Linux 源码和构建说明 |
+| 新装或手动更新 ST | [ST 1.0.12 完整源码](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.12/StillerBrain-1.0.12-source.zip) | Windows 和 Linux 可用。1.0.3 起支持一键更新 |
+| 用手机看星海 | [Android 1.1.10 安装包](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.12/StillerBrain-Atlas-Android-1.1.10.apk) | Android 8 起，需支持 WebGL 2 的 WebView 和 OpenGL ES 3.0 |
+| 用电脑看星海 | [Linux 0.1.3 桌面版](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.12/StillerBrain-Atlas-Linux-0.1.3.zip) | 解压后进入「星海桌面」，运行 `sh ./打开星海`。依赖见包内说明 |
+| 自行构建客户端 | [星海客户端源码](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.12/StillerBrain-Atlas-Clients-1.0.11.zip) | 内含 Android 与 Linux 源码和构建说明 |
 
-[校验文件](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/SHA256SUMS.txt) · [全部附件](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.11) · [连接星海](docs/ATLAS.md) · [更新说明](RELEASE-NOTES-1.0.11.md)
+[校验文件](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.12/SHA256SUMS.txt) · [全部附件](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.12) · [连接星海](docs/ATLAS.md) · [更新说明](RELEASE-NOTES-1.0.12.md)
 
 > [视频设置](docs/ASTRA-VIDEO.md) · [Gemini 原片](docs/GEMINI-COMPATIBILITY.md#短视频经-st-发送) · [原声设置](stillerbrain_gateway/README.md#中转语音直传) · [缓存和模型配置](docs/CACHE.md)
 
@@ -29,7 +29,7 @@ ST 是面向 LLM 的长期记忆后端。它接住 AI 自己写下的经历、�
 
 我们把这样的交流方式叫作：“我想起了。”
 
-[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-1.0.11.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
+[开始使用](#开始使用) · [安装向导](docs/INSTALL.md) · [手机本地部署（实验）](docs/PHONE-LOCAL.md) · [两种接入](#两种接入一份记忆) · [模块地图](#一份大脑各有所长) · [浮现机制](#记忆怎样浮现) · [架构](#把经历接回对话的架构) · [设计理念](#设计理念) · [本版更新](RELEASE-NOTES-1.0.12.md) · [网关命中率排查](docs/CACHE-TROUBLESHOOTING.md)
 
 **ST 0.2.2 · 给还想做的事，一个位置。** 情感记忆可以附上可选心愿，自主改写、归档与独立置顶；当往事符合浮现条件时，心愿可随它回来。增加所选记忆的图片线索，合入手机实验路线升级/回退、下载代理与写入上下文诊断。[0.2.2 更新与升级](RELEASE-NOTES-0.2.2.md) · [欲望层用法](docs/MEMORY-DESIRES.md)
 
@@ -303,7 +303,7 @@ python3.12 -B scripts/install_stiller.py
 
 1.0.0 是当前功能与接口的正式维护起点。后续兼容新增使用 1.x，兼容修复提升补丁版本，破坏兼容的变更提升主版本。
 
-`1.0.11` · AGPL-3.0-only · Python / SQLite · OpenCode Go 路由 · 可选思考配对 · 自我定义局部编辑 · 日常 8 入口
+`1.0.12` · AGPL-3.0-only · Python / SQLite · OpenCode Go 路由 · 可选思考配对 · 自我定义局部编辑 · 日常 8 入口
 
 **ST 服务在 Windows 和 Linux 均有实际运行与验收记录。** 普通存入、随手记、工具卡，以及配套 Orbis 的星图和原图存取已有使用者验收。各版本的测试环境和结果见[历史验证记录](docs/UPDATE-VALIDATION.md)。
 

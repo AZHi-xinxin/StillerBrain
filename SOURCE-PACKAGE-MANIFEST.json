@@ -1,7 +1,7 @@
 {
   "format": "stiller-source-package/1",
   "distribution": "open-source-stable-release",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "files": [
     {
       "path": ".env.example",
@@ -17,7 +17,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "0238b9badd3296fab130a10a4d30de47ebed099fec1765fbd15eee6843be794e"
+      "sha256": "f729126453068b43c4f84c112825be0a95465ef84b05f927a022394a74babff4"
     },
     {
       "path": "COMMERCIAL-LICENSE.md",
@@ -41,7 +41,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "251fef81cfa1db0caddda5f9a0988c36701267d5b65761db73c0ddd446a1ea2f"
+      "sha256": "f0d59bf26f6f757b81b7b1a5f3e786518f94fcae91f653b3516c9d2f38037120"
     },
     {
       "path": "RELEASE-NOTES-0.2.0-preview.1.md",
@@ -144,6 +144,10 @@
       "sha256": "be537e6dff97b75d9afcd8f49a23602e88491783d640c2de43ab4acda358d96f"
     },
     {
+      "path": "RELEASE-NOTES-1.0.12.md",
+      "sha256": "7806c0c942a9980d34fd08b82fb058b8b4ec2ce0b5b0edeee7c815b9cf02b772"
+    },
+    {
       "path": "RELEASE-NOTES-1.0.2.md",
       "sha256": "532f41fa080588dfd40d51419fa3691e336c0e5918f173a0676a79c438fdf2a4"
     },
@@ -213,11 +217,11 @@
     },
     {
       "path": "docs/CACHE-TROUBLESHOOTING.md",
-      "sha256": "3652f962e68993fe6d7b28a3e7f27577b05a9a87efdbf9de640b4384f1d82a4d"
+      "sha256": "11fe85921ce161199dcf4b9d248517082e070d7aaf50a9604a13b19b6d17e492"
     },
     {
       "path": "docs/CACHE.md",
-      "sha256": "831874830a8e29f2cbea8582d48517e0ce42897edd35bf6a3e47554150fa22d4"
+      "sha256": "e2a5876ef25a0a844705cc842070440ab7f1e4da432faae1f5ebb9d5b0adf652"
     },
     {
       "path": "docs/DAILY-MEMORY-QUICKSTART.md",
@@ -249,7 +253,7 @@
     },
     {
       "path": "docs/GEMINI-COMPATIBILITY.md",
-      "sha256": "1038a797c072694c3e8a22ef2c1bbd256dce05b10613a4bcd60eaaa6f2fad423"
+      "sha256": "4afe1fd86532ef99c2b031b9880fc7db5b9137efaeba9c10580d76747c40d0da"
     },
     {
       "path": "docs/GUIDE.md",
@@ -257,7 +261,7 @@
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "3946c476bf195771ec01c9dc5cb29269b667777d325c363a387fd394d891d44d"
+      "sha256": "99e227a22d6d9c32e536cbc3f31cd87e3e3ebac4f1a3333c96edef7f67ae1846"
     },
     {
       "path": "docs/LICENSING-DECISION.md",
@@ -313,15 +317,15 @@
     },
     {
       "path": "docs/PHONE-LOCAL.md",
-      "sha256": "2d15bc3fcd047d1f396cd86d37b841e755b34fc0516376d5b19c0d8dad1fb65d"
+      "sha256": "8abda56715c35d2c69b72053f417a327132cf677c88a431fb36dc2f2ad990c93"
     },
     {
       "path": "docs/PHONE-UPGRADE.md",
-      "sha256": "851fbd61d4ddd53ab5e6c336da66846deb2bbe8a56503580ff4bc7fb8ce11111"
+      "sha256": "d04b48e72d8cfbe354d45040fda244664f3d34cb42762a648d304b516107a83c"
     },
     {
       "path": "docs/RELEASE-CHECKLIST.md",
-      "sha256": "db75f88118c9b7b761f11f6ef5dd6222c2f561dcda96ce176ee456efad4fc25a"
+      "sha256": "7c3a9a842fbb04ae14da30ec5b0c4979aaefe9942945e038941008976c31a443"
     },
     {
       "path": "docs/RETRIEVAL.md",
@@ -369,7 +373,7 @@
     },
     {
       "path": "docs/UPDATE-VALIDATION.md",
-      "sha256": "6b831edc7436d5f94db73d8220d478125802df8e6556df9693d681636368247b"
+      "sha256": "9aca4de9c0d16311fa92dc7a297163f4966aece7cbeb8657f16528e1b46c9fc8"
     },
     {
       "path": "docs/assets/stiller-cover.svg",
@@ -421,7 +425,7 @@
     },
     {
       "path": "mcp_server/control_server.py",
-      "sha256": "6f6d289a7d361b23c218184ca282bc986bd9c75c989f42db039c03aa4424cc19"
+      "sha256": "52140bcd9481d4702449fecb80a7a35cadaea160ab16ecab2c37bf68fe43e6ae"
     },
     {
       "path": "mcp_server/daily_argument_metadata.py",
@@ -1049,11 +1053,11 @@
     },
     {
       "path": "packaging_tests/test_update_stiller.py",
-      "sha256": "6e221fa9db383a682004dd6b8492f1627205fc5f392126860d02d4bb559ebfd7"
+      "sha256": "040e3de15289c53050a8305809256b640514c4168c265ba1e365de993e0512e6"
     },
     {
       "path": "release-state.json",
-      "sha256": "ee38f6cdc6c1207e8d97769a18d898b7bd9efe8194bd80e2a4b8d7d09a74bb80"
+      "sha256": "cc359d37779d120f5f34419c93a536db7562143147256df9299fa30ba40b6449"
     },
     {
       "path": "requirements-astra-video-linux.lock",
@@ -1233,7 +1237,7 @@
     },
     {
       "path": "runtime/onboarding.py",
-      "sha256": "de8ee132186059d63db0feb472084eb39ebd69ed345e83b35363700f9477ddb2"
+      "sha256": "f8e61482802a2ceb6c91ba7eec987343816a9b4cd43475b6409358b9cb991dfb"
     },
     {
       "path": "runtime/ordinary_access.py",
@@ -1525,11 +1529,11 @@
     },
     {
       "path": "source-release-state.json",
-      "sha256": "e1ed179ec52b5f266a0a9f283a3aaa1ded2eb7a16dd68715c636413fe38b86fd"
+      "sha256": "a9c1a007bf348d1bcfbe68e26eceab387fde2b18e306484884c979bbe89b0cf5"
     },
     {
       "path": "stillerbrain_gateway/README.md",
-      "sha256": "1fe739a296955f571f3e06909d74b1e7b735d8abd8b521d504be08e62bdf1502"
+      "sha256": "03c1a59a511ae6fe96f9d2ddf275e03c243acbf907aadb7850618f4c16531359"
     },
     {
       "path": "stillerbrain_gateway/ROUTE_MANAGEMENT.md",
@@ -1557,7 +1561,7 @@
     },
     {
       "path": "stillerbrain_gateway/cache_layout.py",
-      "sha256": "1011e2074cb37bc0ad7971f3e7b57d9383be478258c0a005a793da77afdb7923"
+      "sha256": "247571d77fbe8cc1b6e682885811ce52cc44d35fd735ca21f72bae5ad021a72a"
     },
     {
       "path": "stillerbrain_gateway/catalog_diagnostics.py",
@@ -1573,7 +1577,7 @@
     },
     {
       "path": "stillerbrain_gateway/google_prefix.py",
-      "sha256": "56c49a32268d7c2b8fb5818327fdd74c52f4c50297e08d3aaaee856bc2dd133d"
+      "sha256": "018bd76a146e98d6a600dfd37df4a94e7b0325388601be4a9fa7873b520629aa"
     },
     {
       "path": "stillerbrain_gateway/google_stream.py",
@@ -1597,7 +1601,7 @@
     },
     {
       "path": "stillerbrain_gateway/native_audio.py",
-      "sha256": "3582ee5adcfaef2883b0a6b71df408b5c4d65426b8aefddb836c062708d0df9d"
+      "sha256": "8743548f7555269f3fdd3c9f9fc96dc598d555296352b5d07bfd4b34719d0124"
     },
     {
       "path": "stillerbrain_gateway/native_self_thought.py",
@@ -1641,7 +1645,7 @@
     },
     {
       "path": "stillerbrain_gateway/server.py",
-      "sha256": "26aa68e8fbc8eedb41e7255dc29c3ae65cf50e454082a0450ce29012fa2f03ed"
+      "sha256": "f1126fc7000b0f969ef62b9ab4eccc65efa0a3c4c0e003e214910302168fe9d4"
     },
     {
       "path": "stillerbrain_gateway/short_term.py",
@@ -1649,7 +1653,7 @@
     },
     {
       "path": "stillerbrain_gateway/short_term_wire.py",
-      "sha256": "0b3fd31457d9591fa4285684ec3bc108dd1f770fd547ce8b47d52f3059ce7093"
+      "sha256": "8cbbcad7f61bdb61de249f05b044c2f66749c0628d89ad67b4d449a40bb6c1f1"
     },
     {
       "path": "stillerbrain_gateway/tests/__init__.py",
@@ -1737,7 +1741,11 @@
     },
     {
       "path": "stillerbrain_gateway/tests/test_cache_usage_and_context_lost.py",
-      "sha256": "50b377bdfc40415fb1e5056ba52d96ddf75d1fd38684224dd905aea9e96adce2"
+      "sha256": "05b8b65a1f53b6480945e6e54320b7942d890618a083a0eef4be18e0c3cfc609"
+    },
+    {
+      "path": "stillerbrain_gateway/tests/test_carbon_layout.py",
+      "sha256": "efa0e7513355b2353f946cd654a413b2366165188b337c4cbebde39caa524fae"
     },
     {
       "path": "stillerbrain_gateway/tests/test_catalog_diagnostics.py",
@@ -1925,7 +1933,7 @@
     },
     {
       "path": "stillerbrain_gateway/tests/test_google_prefix_observation.py",
-      "sha256": "02d12ca6f26a1baeddc82a65bfebacb3f03f892390b06f619c507d28d1ae5f30"
+      "sha256": "7f9d65f081b1f5bcca3c1b4480d50703070e0f5288505d912187612975fcfba8"
     },
     {
       "path": "stillerbrain_gateway/tests/test_google_prefix_stability.py",
@@ -2369,7 +2377,7 @@
     },
     {
       "path": "tests/test_native_self_thought_history.py",
-      "sha256": "8d3b8e831ae8db429161cabbe22ffe7d11a6a79d0a5c1402d0b3530b3bf8d05b"
+      "sha256": "e35b90b203260bacd6a6eedc211cf415db493ebc95eda340a97e5b827dff087b"
     },
     {
       "path": "tests/test_onboarding.py",
@@ -2437,7 +2445,7 @@
     },
     {
       "path": "tests/test_pro_user_data_runtime.py",
-      "sha256": "2d272dc2ca09b377f0959948b2c08f95db94f2e59f0ae2024e02688f21142f13"
+      "sha256": "0d4f4fbde6d285dc081542ed2ce4f1405d9dde65393fb9745183a05af6a4cdb7"
     },
     {
       "path": "tests/test_readonly_ephemeral_capture.py",

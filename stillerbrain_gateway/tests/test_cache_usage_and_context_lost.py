@@ -1,7 +1,7 @@
 """Provider counter compatibility and recovery of a settled tool history."""
 import unittest
 
-from stillerbrain_gateway.server import GatewayApplication, GatewayError, _RequestPerformance
+from stillerbrain_gateway.server import GatewayApplication, GatewayError, _RequestPerformance, _StreamExchange
 from stillerbrain_gateway.tests import test_gateway as f
 
 
@@ -25,6 +25,47 @@ class CacheUsageAndContextLostTests(unittest.TestCase):
                 telemetry.note_usage({'usage': {'prompt_tokens_details': {'cached_tokens': invalid}}})
                 self.assertEqual({}, telemetry.usage_snapshot)
                 self.assertEqual(['prompt_cache_hit_tokens'], telemetry.usage_snapshot_invalid_fields)
+
+    def test_cached_tokens_aliases_are_one_counter_and_preserve_explicit_zero(self):
+        for count in (0, 14, 10_000_000):
+            for aliases in (
+                {"cached_tokens": count},
+                {"cached_tokens": count, "prompt_tokens_details": {"cached_tokens": count},
+                 "prompt_cache_hit_tokens": count},
+            ):
+                telemetry = _RequestPerformance()
+                telemetry.note_usage({"usage": aliases})
+                self.assertEqual({"prompt_cache_hit_tokens": count}, telemetry.usage_snapshot)
+                self.assertEqual([], telemetry.usage_snapshot_invalid_fields)
+
+    def test_malformed_or_conflicting_cache_aliases_do_not_create_a_hit(self):
+        for alias in (True, 1.0, "private", None, [], {}, -1, 10_000_001, 2):
+            with self.subTest(alias=alias):
+                telemetry = _RequestPerformance()
+                telemetry.note_usage({"usage": {"prompt_tokens": 20, "cached_tokens": alias,
+                                                 "prompt_tokens_details": {"cached_tokens": 1}}})
+                self.assertEqual({"prompt_tokens": 20}, telemetry.usage_snapshot)
+                self.assertIsNone(telemetry.prompt_cache_hit_tokens)
+                self.assertEqual(["prompt_cache_hit_tokens"], telemetry.usage_snapshot_invalid_fields)
+
+    def test_partial_stream_preserves_last_valid_counter_apart_from_current_snapshot(self):
+        telemetry = _RequestPerformance()
+        stream = _StreamExchange(encoded=b"", deadline=0)
+        for usage, expected, last in (
+            ({"cached_tokens": 7, "total_tokens": 20}, {"prompt_cache_hit_tokens": 7}, 7),
+            ({"completion_tokens": 3}, {"completion_tokens": 3}, 7),
+            ({"cached_tokens": 3, "prompt_cache_hit_tokens": 0}, {}, 7),
+            ({"cached_tokens": 0}, {"prompt_cache_hit_tokens": 0}, 0),
+        ):
+            payload = {"usage": usage}
+            telemetry.note_usage(payload)
+            stream.note_usage(payload)
+            self.assertEqual(expected, telemetry.usage_snapshot)
+            self.assertEqual(last, telemetry.prompt_cache_hit_tokens)
+            if "total_tokens" in usage:
+                expected = {**expected, "total_tokens": 20}
+            self.assertEqual(expected, stream.current_usage)
+        self.assertEqual([], telemetry.usage_snapshot_invalid_fields)
 
     def test_completed_tool_result_retained_when_human_starts_fresh_turn(self):
         control = f.FakeControl()

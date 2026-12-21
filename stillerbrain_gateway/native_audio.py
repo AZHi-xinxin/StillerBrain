@@ -6,6 +6,7 @@ import binascii
 import hashlib
 from dataclasses import dataclass, field
 
+from .cache_layout import CarbonHostData
 from .google_stream import is_google_chat_route
 from .routes import AudioRoutes
 
@@ -75,7 +76,8 @@ class NativeAudio:
 
     def attach(self, payload):
         messages = list(payload["messages"])
-        index = next(i for i in range(len(messages) - 1, -1, -1) if messages[i]["role"] == "user")
+        index = next(i for i in range(len(messages) - 1, -1, -1)
+                     if messages[i]["role"] == "user" and not isinstance(messages[i], CarbonHostData))
         content = messages[index]["content"]
         parts = [{"type": "text", "text": content}] if isinstance(content, str) else list(content)
         parts.insert(self.part_index, {"type": "input_audio", "input_audio": {"format": self.format, "data": self.data}})

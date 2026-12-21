@@ -1,12 +1,12 @@
 {
   "format": "stiller-source-release-state/1",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "release_channel": "stable",
   "distribution": "open-source-stable-release",
   "license": "AGPL-3.0-only",
-  "base_public_commit": "869991a364d7aebce3ceb6259445bd35288dc5cc",
+  "base_public_commit": "26a6986cbf8868d6d2a7b022b66eb4738fd0a64b",
   "historical_public_state": "source-release-state-1.0.2.json",
-  "implemented_revisions": "Read-only Atlas captions and orbit, Gemini 4 Carbon audio and reasoning summaries, and model-specific context prefix stability.",
+  "implemented_revisions": "Gemini 4 Carbon context layout v4 for stable chat history and tool continuations, prefix diagnostics and cache usage reporting.",
   "blind_listening_probe_calls": 0,
   "upstream_audio_verification": {
     "scope": "Local HTTP gateway with synthetic recordings and a simulated provider. Relay compatibility depends on the configured upstream."

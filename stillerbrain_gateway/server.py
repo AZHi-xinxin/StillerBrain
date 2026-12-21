@@ -59,6 +59,7 @@ from .native_self_thought import selected_native, valid_native, layout_contract
 from runtime.self_thought_history import HISTORY_CONTRACT, BUNDLE_CONTRACT
 from .protocol_diagnostics import normalize_protocol_diagnostic, protocol_error_detail
 from .cache_layout import (USER_DATA_CONTEXT_LAYOUT_CONTRACT, USER_DATA_RULE,
+                           CARBON_CONTEXT_LAYOUT_CONTRACT, CARBON_RULE, apply_carbon_layout,
                            apply_user_data_layout, append_host_data, project_gpt_host_tail,
                            attachment_hosts, project_attachments, project_historical_host_data)
 from .management import RouteStore, ManagementError, handle_management_request, managed_stream
@@ -399,6 +400,28 @@ def _lineage_error(
     return GatewayError(409, code, detail, protocol_diagnostic=diagnostic)
 
 
+def _usage_counters(usage: Mapping, *, include_total: bool = False) -> tuple[dict[str, int], list[str]]:
+    """Normalize aliases within one provider snapshot, retaining only unambiguous counts."""
+    keys = ("prompt_tokens", "completion_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens")
+    if include_total:
+        keys += ("total_tokens",)
+    counters = {}
+    invalid = []
+    for key in keys:
+        values = [usage[key]] if key in usage else []
+        if key == "prompt_cache_hit_tokens":
+            for source in (usage.get("prompt_tokens_details"), usage):
+                if isinstance(source, Mapping) and "cached_tokens" in source:
+                    values.append(source["cached_tokens"])
+        if not values:
+            continue
+        if all(type(n) is int and 0 <= n <= 10_000_000 and n == values[0] for n in values):
+            counters[key] = values[0]
+        else:
+            invalid.append(key)
+    return counters, invalid
+
+
 @dataclass
 class _RequestPerformance:
     """One value-free timing record for an authorized chat request.
@@ -544,30 +567,9 @@ class _RequestPerformance:
         # Snapshot one provider object; never manufacture billing counts by
         # merging incomplete usage objects from separate SSE events.
         self.usage_observed = True
-        self.usage_snapshot = {}
-        self.usage_snapshot_invalid_fields = []
-        for key in (
-            "prompt_tokens",
-            "completion_tokens",
-            "prompt_cache_hit_tokens",
-            "prompt_cache_miss_tokens",
-        ):
-            value = usage.get(key)
-            present = key in usage
-            if key == "prompt_cache_hit_tokens" and not present:
-                details = usage.get("prompt_tokens_details")
-                if isinstance(details, Mapping) and "cached_tokens" in details:
-                    value = details["cached_tokens"]
-                    present = True
-            if (
-                isinstance(value, int)
-                and not isinstance(value, bool)
-                and 0 <= value <= 10_000_000
-            ):
-                setattr(self, key, value)
-                self.usage_snapshot[key] = value
-            elif present:
-                self.usage_snapshot_invalid_fields.append(key)
+        self.usage_snapshot, self.usage_snapshot_invalid_fields = _usage_counters(usage)
+        for key, value in self.usage_snapshot.items():
+            setattr(self, key, value)
 
     def mark_failed(self) -> None:
         self.failed = True
@@ -3233,9 +3235,13 @@ class GatewayApplication:
     ) -> dict[str, Any] | None:
         bundle = prepared.get("context_bundle")
         if bundle is None:
+            # Only an authenticated capability advertisement can select v4.
+            if layout is not None and layout.get("contract") == CARBON_CONTEXT_LAYOUT_CONTRACT:
+                raise GatewayError(502, "st_context_bundle_invalid")
             # Old Control omits this field entirely. An explicitly present but
             # null v2 bundle is malformed, not a reason to downgrade this wake.
-            if (layout is not None and layout.get("contract") in (TAIL_CONTEXT_LAYOUT_CONTRACT, USER_DATA_CONTEXT_LAYOUT_CONTRACT)
+            if (layout is not None and layout.get("contract") in (
+                    TAIL_CONTEXT_LAYOUT_CONTRACT, USER_DATA_CONTEXT_LAYOUT_CONTRACT)
                     and "context_bundle" in prepared):
                 raise GatewayError(502, "st_context_bundle_invalid")
             # Old Control may ignore the optional version negotiation. Its
@@ -3249,7 +3255,9 @@ class GatewayApplication:
             expected_keys.add("self_thought_history")
         if (not isinstance(bundle, dict) or set(bundle) != expected_keys
                 or (layout is None and not native)
-                or (layout is not None and layout.get("contract") not in {CONTEXT_LAYOUT_CONTRACT, TAIL_CONTEXT_LAYOUT_CONTRACT, USER_DATA_CONTEXT_LAYOUT_CONTRACT})
+                or (layout is not None and layout.get("contract") not in {
+                    CONTEXT_LAYOUT_CONTRACT, TAIL_CONTEXT_LAYOUT_CONTRACT,
+                    USER_DATA_CONTEXT_LAYOUT_CONTRACT, CARBON_CONTEXT_LAYOUT_CONTRACT})
                 or (not native and bundle.get("contract") != layout["contract"])
                 or _canonical(bundle.get("layout")) != _canonical(layout)
                 or bundle.get("legacy_message_hash") != _digest(message)
@@ -3329,6 +3337,10 @@ class GatewayApplication:
         if _digest(session.context_bundle) != session.context_hash:
             raise GatewayError(502, "st_context_hash_mismatch")
         layout = session.context_bundle["layout"]
+        if layout_contract(session.context_bundle) == CARBON_CONTEXT_LAYOUT_CONTRACT:
+            if layout != CARBON_RULE:
+                raise GatewayError(502, "st_context_bundle_invalid")
+            return
         if layout_contract(session.context_bundle) == USER_DATA_CONTEXT_LAYOUT_CONTRACT:
             if layout != USER_DATA_RULE:
                 raise GatewayError(502, "st_context_bundle_invalid")
@@ -3359,16 +3371,20 @@ class GatewayApplication:
     def _apply_context(cls, session: TurnSession, messages: Sequence[Mapping[str, Any]],
                        digests: _RequestMessageDigests | None = None,
                        *, payload: Mapping[str, Any] | None = None,
-                       hosts: frozenset[int] = frozenset()) -> list[dict[str, Any]]:
+                       hosts: frozenset[int] = frozenset(),
+                       routing_frames: Sequence[Mapping] = ()) -> list[dict[str, Any]]:
         # Verify the original history first. The upstream copy can be shorter
         # when paired Orbis attachment frames are folded into their own users.
         cls._validate_context_history(session, messages, digests)
-        messages = project_attachments(messages, hosts)
-        if session.context_bundle is None:
-            return [copy.deepcopy(session.message), *copy.deepcopy(messages)]
+        # V4 splits mixed attachments and live observations itself, after
+        # validating the same attachment envelopes and original history.
         bundle = session.context_bundle
+        contract = layout_contract(bundle) if bundle is not None else None
+        if contract != CARBON_CONTEXT_LAYOUT_CONTRACT:
+            messages = project_attachments(messages, hosts)
+        if bundle is None:
+            return [copy.deepcopy(session.message), *copy.deepcopy(messages)]
         native = selected_native(session, payload or {})
-        contract = layout_contract(bundle)
         if native:
             prefix = copy.deepcopy(native["stable_messages"])
             tail = copy.deepcopy(native["dynamic_messages"])
@@ -3378,8 +3394,10 @@ class GatewayApplication:
         if contract is None:
             return ([*prefix, *tail, *copy.deepcopy(messages)] if native else
                     [copy.deepcopy(session.message), *copy.deepcopy(messages)])
-        if contract == USER_DATA_CONTEXT_LAYOUT_CONTRACT:
+        if contract in (USER_DATA_CONTEXT_LAYOUT_CONTRACT, CARBON_CONTEXT_LAYOUT_CONTRACT):
             dynamic = {"role": "system", "content": "\n".join(m["content"] for m in tail)} if tail else None
+            if contract == CARBON_CONTEXT_LAYOUT_CONTRACT:
+                return [*prefix, *apply_carbon_layout(messages, dynamic, routing_frames)]
             projected = apply_user_data_layout(
                 messages, None if native else bundle["stable_message"], dynamic,
                 preserve_plain_text=is_google_chat_route(session.route))
@@ -3835,7 +3853,12 @@ class GatewayApplication:
                             and any(m.get("role") == "user" for m in messages)
                             and isinstance(wake.get("context_layout_capabilities"), list)
                             and USER_DATA_CONTEXT_LAYOUT_CONTRACT in wake["context_layout_capabilities"]):
-                        if (selected_route.upstream_model == "deepseek-v4-pro" or claude_cache_compat
+                        if (human_chat and is_google_chat_route(selected_route)
+                                and selected_route.upstream_model == "gemini-4-carbon"
+                                and CARBON_CONTEXT_LAYOUT_CONTRACT in wake["context_layout_capabilities"]
+                                and clip is None and not has_client_cache_policy(payload)):
+                            context_layout = dict(CARBON_RULE)
+                        elif (selected_route.upstream_model == "deepseek-v4-pro" or claude_cache_compat
                                 or is_google_chat_route(selected_route)):
                             context_layout = dict(USER_DATA_RULE)
                         elif human_chat and is_gpt_cache_route(selected_route):
@@ -3986,20 +4009,26 @@ class GatewayApplication:
             forwarded = copy.deepcopy(dict(payload))
             forwarded["model"] = session.route.upstream_model
             apply_upstream_reasoning_control(forwarded, session.route)
-            forwarded["messages"] = self._apply_context(session, messages, digests, payload=forwarded, hosts=hosts)
-            if session.input_origin != "human_message":
-                forwarded["messages"].append(_input_origin_message(session.input_origin))
-            if self.config.short_term_enabled and session.short_term_allowed:
+            routing_frames = []
+            use_short_term = self.config.short_term_enabled and session.short_term_allowed
+            contract = layout_contract(session.context_bundle) if session.context_bundle else None
+            if use_short_term:
                 self.maintain_short_term()
                 # Separate ephemeral host annotation: do not alter the exact
                 # authenticated Control frames/hash or persist this reference.
                 frame = self._short_term_frames.get(session.wake_id)
                 # Control's immutable compact projection owns the window/model
                 # transition notice. Same-window turns have no routing notice.
-                routing_frames = []
                 if frame is not None:
-                    routing_frames.append(handover_message(frame[2], time.monotonic() - frame[0]))
-                if session.context_bundle and layout_contract(session.context_bundle) == USER_DATA_CONTEXT_LAYOUT_CONTRACT:
+                    routing_frames.append(handover_message(
+                        frame[2], time.monotonic() - frame[0],
+                        at_turn_start=contract == CARBON_CONTEXT_LAYOUT_CONTRACT))
+            forwarded["messages"] = self._apply_context(
+                session, messages, digests, payload=forwarded, hosts=hosts, routing_frames=routing_frames)
+            if session.input_origin != "human_message":
+                forwarded["messages"].append(_input_origin_message(session.input_origin))
+            if use_short_term and contract != CARBON_CONTEXT_LAYOUT_CONTRACT:
+                if contract == USER_DATA_CONTEXT_LAYOUT_CONTRACT:
                     forwarded["messages"] = append_host_data(forwarded["messages"],
                         [("stbrain_routing", item["content"]) for item in routing_frames],
                         preserve_plain_text=is_google_chat_route(session.route))
@@ -5265,9 +5294,8 @@ class _StreamExchange:
         if not isinstance(payload.get("usage"), Mapping):
             return
         usage = payload["usage"]
-        self.current_usage = {key: value for key, value in usage.items()
-                              if key in {"prompt_tokens", "completion_tokens", "total_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens"}
-                              and type(value) is int and 0 <= value <= 10_000_000}
+        self.current_usage, _ = _usage_counters(usage, include_total=True)
+
 
 def _set_stream_body_read_timeout(response: Any, read_timeout: float | None) -> None:
     """Switch per-read timeout after response headers arrive (stage 2 body reads).

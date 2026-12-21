@@ -64,6 +64,12 @@ FLOW_VERSION = "module-one/1"
 CONTEXT_LAYOUT_CONTRACT = "stbrain-context-layout/1"
 TAIL_CONTEXT_LAYOUT_CONTRACT = "stbrain-context-layout/2"
 USER_DATA_CONTEXT_LAYOUT_CONTRACT = "stbrain-context-layout/3"
+SEPARATE_HOST_DATA_CONTEXT_LAYOUT_CONTRACT = "stbrain-context-layout/4"
+_CONTEXT_LAYOUT_OFFERS = (
+    {"contract": TAIL_CONTEXT_LAYOUT_CONTRACT, "insertion_rule": "after-client-messages"},
+    {"contract": USER_DATA_CONTEXT_LAYOUT_CONTRACT, "insertion_rule": "within-current-human-data"},
+    {"contract": SEPARATE_HOST_DATA_CONTEXT_LAYOUT_CONTRACT, "insertion_rule": "separate-host-data-after-human"},
+)
 _CONTEXT_LAYOUT_UNSET = object()
 MAX_CALM_PROMPT_CHARS = 2000
 MAX_CANDIDATE_REASON_CHARS = 2000
@@ -2500,13 +2506,12 @@ class ModuleOneOnboardingStore:
         automatic context and are exposed only when the AI calls ``stbrain_open``.
         After activation, including controlled edit stages, the message contains
         only the AI-authored current active identity fields.
-        Hosts explicitly opting into context layout v1, or offering tail layout
-        v2 through its separate field, receive a hash-bound ordered bundle with
+        Hosts explicitly opting into context layout v1, or offering a negotiated
+        layout through its separate field, receive a hash-bound ordered bundle with
         unchanged stable/dynamic field values. Missing facet_names opts into
         hard-hit originals plus authored summaries in a separately budgeted layer; an explicit
         empty list selects none, while named facets keep exact host selection.
-        The selected layout is immutable,
-        host-only snapshot metadata; v2 does not claim a fixed client history.
+        The selected layout is immutable host-only snapshot metadata.
         """
         if self_thought_history not in (None, HISTORY_CONTRACT):
             raise OnboardingError("self_thought_history_contract_invalid")
@@ -3410,25 +3415,20 @@ class ModuleOneOnboardingStore:
     def _validate_context_layout_offer(value: Any) -> dict[str, str]:
         """Accept an exact negotiated layout; null is not a legacy downgrade.
 
-        V3 authorizes the gateway to carry dynamic frame contents as labelled
-        data parts in the latest human message, after source/capture checks.
-        The stable identity frame remains SYSTEM, and no frame content changes.
+        After source/capture checks, v3 labels dynamic data within the current
+        human message. V4 carries it separately just after that message, with
+        late Orbis notices accompanying their new tool batch. Stable identity
+        stays SYSTEM and the authenticated frame contents remain unchanged.
         """
-        expected = {
-            "contract": TAIL_CONTEXT_LAYOUT_CONTRACT,
-            "insertion_rule": "after-client-messages",
-        }
-        user_data = {"contract": USER_DATA_CONTEXT_LAYOUT_CONTRACT,
-                     "insertion_rule": "within-current-human-data"}
-        if not isinstance(value, Mapping) or dict(value) not in (expected, user_data):
+        if not isinstance(value, Mapping) or dict(value) not in _CONTEXT_LAYOUT_OFFERS:
             raise OnboardingError("context_layout_offer_invalid")
         return dict(value)
 
     @classmethod
     def _validate_stored_context_layout(cls, value: Any) -> dict[str, Any] | None:
         """Read a previously selected version without widening either input field."""
-        if isinstance(value, Mapping) and value.get("contract") in (
-                TAIL_CONTEXT_LAYOUT_CONTRACT, USER_DATA_CONTEXT_LAYOUT_CONTRACT):
+        if isinstance(value, Mapping) and any(
+                value.get("contract") == offer["contract"] for offer in _CONTEXT_LAYOUT_OFFERS):
             return cls._validate_context_layout_offer(value)
         return cls._validate_context_layout(value)
 

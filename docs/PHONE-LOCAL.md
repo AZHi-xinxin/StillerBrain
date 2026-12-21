@@ -50,11 +50,11 @@ proot-distro --help
 
 ```sh
 cd "$HOME"
-git clone --depth 1 --branch v1.0.11 https://github.com/AZHi-xinxin/StillerBrain.git StillerBrain-phone-source
+git clone --depth 1 --branch v1.0.12 https://github.com/AZHi-xinxin/StillerBrain.git StillerBrain-phone-source
 cd "$HOME/StillerBrain-phone-source"
 ```
 
-手动下载时，请在 [1.0.11 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.11)选择附件 [StillerBrain-1.0.11-source.zip](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/StillerBrain-1.0.11-source.zip)。对照 [SHA256SUMS.txt](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.11/SHA256SUMS.txt) 核对压缩包，解压后进入源码目录，运行 `python -B scripts/check_source_package.py` 校验完整性。
+手动下载时，请在 [1.0.12 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.12)选择附件 [StillerBrain-1.0.12-source.zip](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.12/StillerBrain-1.0.12-source.zip)。对照 [SHA256SUMS.txt](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.12/SHA256SUMS.txt) 核对压缩包，解压后进入源码目录，运行 `python -B scripts/check_source_package.py` 校验完整性。
 
 确认这个源码版本中已有 `scripts/install_phone.py` 和 `requirements-linux-arm64-py312.lock`。若没有，说明拿到的是没有本入口的旧版源码，不要自行拼凑文件或删除完整性检查。
 

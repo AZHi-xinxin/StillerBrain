@@ -178,6 +178,24 @@ class VersionAndHealthTests(unittest.TestCase):
         self.assertFalse(ver_mod.version_is_newer("1.0.2", "1.0.3"))
         self.assertFalse(ver_mod.version_is_newer("invalid", "1.0.3"))
 
+    def test_current_release_source_with_atlas_downloads(self):
+        version = updater.read_local_version(ROOT)
+        metadata = json.loads((ROOT / "source-release-state.json").read_text(encoding="utf-8"))
+        self.assertEqual(version, metadata["version"])
+        tag = f"v{version}"
+        prefix = f"https://github.com/AZHi-xinxin/StillerBrain/releases/download/{tag}/"
+        expected = f"StillerBrain-{version}-source.zip"
+        for doc in ("README.md", f"RELEASE-NOTES-{version}.md"):
+            with self.subTest(doc=doc):
+                text = (ROOT / doc).read_text(encoding="utf-8")
+                assets = [{"name": part.split(")", 1)[0]} for part in text.split(f"({prefix}")[1:]]
+                files = {asset["name"] for asset in assets}
+                self.assertIn("SHA256SUMS.txt", files)
+                for platform in ("Android", "Linux", "Clients"):
+                    self.assertTrue(any(name.startswith(f"StillerBrain-Atlas-{platform}-") for name in files))
+                release = {"tag_name": tag, "assets": list(reversed(assets))}
+                self.assertEqual(expected, updater.select_source_zip_asset(release)["name"])
+
     def test_control_health_includes_version(self):
         from mcp_server.control_server import ControlApplication
         from runtime import ModuleOneOnboardingStore

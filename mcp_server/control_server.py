@@ -32,6 +32,7 @@ from runtime import (
     PlanningMemoryStore,
 )
 from runtime.learning_memory import LearningMemoryStore
+from runtime.onboarding import SEPARATE_HOST_DATA_CONTEXT_LAYOUT_CONTRACT, USER_DATA_CONTEXT_LAYOUT_CONTRACT
 from runtime.tool_guidance import ToolGuidanceStore
 from runtime.execution_binding import ExecutionBindingError, ExecutionStore
 from runtime.version import current_version as _stiller_version
@@ -516,7 +517,9 @@ class ControlApplication:
                 replace_incomplete=body.get("replace_incomplete", False),
             )
             # Authenticated host capability; not included in model context.
-            return {**result, "context_layout_capabilities": ["stbrain-context-layout/3"],
+            return {**result, "context_layout_capabilities": [
+                        USER_DATA_CONTEXT_LAYOUT_CONTRACT, SEPARATE_HOST_DATA_CONTEXT_LAYOUT_CONTRACT,
+                    ],
                     "context_refresh_capabilities": ["self-model/1"],
                     "self_thought_history_capabilities": ["st-self-thought-history/1"]}
         if route == "/v1/host/context/prepare":

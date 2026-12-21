@@ -9,6 +9,7 @@ from uuid import uuid4
 
 import httpx
 
+from stillerbrain_gateway.cache_layout import apply_carbon_layout
 from stillerbrain_gateway.context_wire_evidence import observe_stable_context
 from stillerbrain_gateway.google_prefix import GooglePrefixWindow, client_markers
 from stillerbrain_gateway.routes import GatewayRoute
@@ -61,7 +62,11 @@ class PrefixTests(unittest.TestCase):
         self.assertEqual((2, "append"), (same["common_messages"], same["first_difference"]))
         self.assertEqual(sum(len(json.dumps(x, separators=(",", ":")).encode()) for x in [RULE,HUMAN]),
                          same["common_message_bytes"])
+        self.assertEqual((None, 0, 1), (same["previous_first_role"], same["previous_tail_messages"],
+                                        same["tail_messages"]))
         shorter = self.run_turn(turn="turn-002")
+        self.assertEqual(("assistant", 1, 0), (shorter["previous_first_role"],
+                                               shorter["previous_tail_messages"], shorter["tail_messages"]))
         self.assertFalse(shorter["same_turn"])
         self.assertEqual("shorter", shorter["first_difference"])
         changed = self.run_turn(dict(BODY, messages=[RULE, dict(HUMAN, content="other")], tools=[]))
@@ -73,12 +78,52 @@ class PrefixTests(unittest.TestCase):
         self.assertEqual((0, "system"), (system["common_messages"],system["first_difference"]))
         self.assertNotIn("not logged", json.dumps([changed, shorter, same, system]))
 
+    def test_carbon_boundary_identifies_previous_host_data_without_text(self):
+        def wire(messages, note):
+            projected = apply_carbon_layout(messages, {"role": "system", "content": note})
+            return json.loads(json.dumps(dict(BODY, messages=projected)))
+
+        first = wire([HUMAN], "private-memory-a")
+        current = wire([HUMAN, {"role": "assistant", "content": "answer"}, HUMAN], "private-memory-b")
+        self.run_turn(first)
+        changed = self.run_turn(current, turn="turn-002")
+        self.assertEqual(("user", "assistant", "previous"),
+                         (changed["previous_first_role"], changed["first_difference"], changed["host_data_boundary"]))
+        self.assertEqual((1, 3), (changed["previous_tail_messages"], changed["tail_messages"]))
+        self.assertFalse(changed["tools_changed"] or changed["system_changed"])
+        added = self.run_turn(first)
+        self.assertEqual(("assistant", "user", "current"),
+                         (added["previous_first_role"], added["first_difference"], added["host_data_boundary"]))
+        updated = self.run_turn(wire([HUMAN], "private-memory-c"))
+        self.assertEqual("both", updated["host_data_boundary"])
+        for marker in ("private-memory", "not logged", "thread-secret", "turn-00", "st_provider_host_data"):
+            self.assertNotIn(marker, json.dumps([changed, added, updated]))
+
+    def test_untrusted_labels_and_responses_roles(self):
+        self.run_turn({"messages": [{"role": "custom-secret", "content": "private"}]})
+        message = dict(HUMAN, name="st_provider_host_data_v1")
+        changed = self.run_turn({"messages": [message]})
+        self.assertEqual("other", changed["previous_first_role"])
+        self.assertNotIn("host_data_boundary", changed)
+        self.assertNotIn("custom-secret", json.dumps(changed))
+        def observe(kind):
+            return self.window.compare("thread", ROUTE, None, {"input": [{"type": kind}]}, 100,
+                                       api_mode="responses")
+        observe("function_call")
+        event = observe("function_call_output")
+        self.assertEqual(("assistant", "tool"), (event["previous_first_role"], event["first_difference"]))
+
     def test_large_or_invalid_wire_never_reports_false_equality(self):
         many = dict(messages=[HUMAN]*2050)
         self.run_turn(many)
         limited = self.run_turn(many)
         self.assertEqual((2048, True, "unknown"), (limited["common_messages"],limited["limited"],
                                                     limited["first_difference"]))
+        self.assertNotIn("previous_tail_messages", limited)
+        self.assertNotIn("previous_first_role", limited)
+        at_limit = self.run_turn({"messages": [HUMAN]*2048})
+        self.assertEqual(("shorter", "user", 2), (at_limit["first_difference"], at_limit["previous_first_role"],
+                                                  at_limit["previous_tail_messages"]))
         self.assertTrue(self.run_turn(size=5_000_000)["skipped"])
         self.assertFalse(self.run_turn()["compared"])
         self.assertTrue(self.run_turn({"messages": None})["skipped"])

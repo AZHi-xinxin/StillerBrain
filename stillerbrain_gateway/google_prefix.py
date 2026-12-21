@@ -44,6 +44,26 @@ def _digest(data):
     return hashlib.blake2b(data, digest_size=16).digest()
 
 
+def _kind(item, api_mode):
+    """Fixed wire labels only. A marker describes shape, not provenance."""
+    role = item.get("role")
+    if api_mode == "responses" and role is None:
+        kind = item.get("type")
+        if kind == "function_call":
+            return "assistant"
+        if kind == "function_call_output":
+            return "tool"
+    if role == "user" and item.get("name") == "st_provider_host_data_v1":
+        parts = item.get("content")
+        if isinstance(parts, list) and parts and all(
+            isinstance(part, dict) and part.get("type") == "text"
+            and isinstance(part.get("text"), str) and part["text"].startswith("ST_HOST_DATA_V3\n")
+            for part in parts
+        ):
+            return "host_data"
+    return role if isinstance(role, str) and role in _ROLES else "other"
+
+
 @dataclass(frozen=True, repr=False)
 class _Anchor:
     at: float
@@ -51,6 +71,7 @@ class _Anchor:
     system: bytes
     tools: bytes
     messages: tuple[bytes, ...]
+    kinds: tuple[str, ...]
     total: int
 
 
@@ -83,12 +104,14 @@ class GooglePrefixWindow:
             data = _encoded(message)
             hashes.append(_digest(data))
             sizes.append(len(data))
+        # One extra role covers append/shorten exactly at the digest limit.
+        kinds = tuple(_kind(m, api_mode) for m in messages[:_MAX_MESSAGES + 1])
         with self._lock:
             now = time.monotonic()
             while self._anchors and now - next(iter(self._anchors.values())).at > _MAX_AGE:
                 self._anchors.popitem(last=False)
             prior = self._anchors.pop(key, None)
-            self._anchors[key] = _Anchor(now, turn, system, tools, tuple(hashes), len(messages))
+            self._anchors[key] = _Anchor(now, turn, system, tools, tuple(hashes), kinds, len(messages))
             if len(self._anchors) > _MAX_ROUTES:
                 self._anchors.popitem(last=False)
         result = {"compared": prior is not None, "skipped": False, "messages": len(messages)}
@@ -102,16 +125,20 @@ class GooglePrefixWindow:
         limited = same == _MAX_MESSAGES and same < min(prior.total, len(messages))
         if limited:
             change = "unknown"
-        elif same == prior.total:
-            change = "equal" if same == len(messages) else "append"
-        elif same == len(messages):
-            change = "shorter"
         else:
-            item = messages[same]
-            role = item.get("role")
-            if api_mode == "responses" and role is None:
-                role = {"function_call": "assistant", "function_call_output": "tool"}.get(item.get("type"))
-            change = role if role in _ROLES else "other"
+            old = prior.kinds[same] if same < prior.total else None
+            new = kinds[same] if same < len(messages) else None
+            result.update(previous_tail_messages=prior.total - same, tail_messages=len(messages) - same,
+                          previous_first_role="user" if old == "host_data" else old)
+            if old == "host_data" or new == "host_data":
+                result["host_data_boundary"] = "both" if old == new else (
+                    "previous" if old == "host_data" else "current")
+            if old is None:
+                change = "equal" if new is None else "append"
+            elif new is None:
+                change = "shorter"
+            else:
+                change = "user" if new == "host_data" else new
         result.update(
             previous_messages=prior.total, common_messages=same, common_message_bytes=sum(sizes[:same]),
             limited=limited, first_difference=change, system_changed=prior.system != system,

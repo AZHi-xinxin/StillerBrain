@@ -77,6 +77,8 @@ STBRAIN_GATEWAY_OPENCODE_GO_SESSION=1
 
 新示例配置选择 `tail-context-v2`。它让较长聊天前缀保持稳定，同时把当前 ST 提示放在接近生成的位置。工具续轮复用同一份 ST 帧，当前客户端消息仍如实传递。旧配置省略变量时保留原布局。
 
+**Gemini 4 Carbon** 使用 Google 官方兼容接口时，沿用 `tail-context-v2`。网关与控制服务会为符合条件的普通对话协商 `stbrain-context-layout/4`，将发送时间随对应消息保留，实时资料单独排列。详见 [Gemini 缓存布局](../docs/GEMINI-COMPATIBILITY.md#缓存布局)。
+
 当前源码还包含 **DeepSeek V4 Pro 配套适配（已包含于 0.2.4）**：配置仍选 `tail-context-v2`，当实际上游模型是 `deepseek-v4-pro`、Control 明确支持新布局且本轮有真人消息时，自动协商 `stbrain-context-layout/3`。稳定身份与系统指令保持 SYSTEM；本轮动态资料在来源、记忆采集、工具授权与哈希确认之后，作为标明来源的资料块附在当前人类消息中。不会把这些资料写回聊天记录或当人类原话采集。工具续轮复用本轮资料；整理后没有人类消息时保留独立 SYSTEM 帧，不伪造人类消息。
 
 DeepSeek V4 Pro 在上述 v3 布局下，也会将紧邻历史人类消息的 `orbis_host_data_v1` 宿主资料附回对应消息，避免已保存的发送时间等资料逐轮增加 SYSTEM 帧、影响缓存复用。这只改变发送给上游的请求副本；聊天原文、记忆采集和工具续轮的历史校验保持原样。普通 SYSTEM 消息不会被移动；旧协议、Flash 与其他未启用此布局的模型保持原行为。缓存改善仍以服务返回的用量为准，不保证固定命中比例。

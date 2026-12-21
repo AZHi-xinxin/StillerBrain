@@ -97,16 +97,22 @@ class NativeSnapshotTests(unittest.TestCase):
                 "source_digest": "source", "host_contract_digest": "host", "facet_names": ["selected"],
                 "self_thought_history": HISTORY_CONTRACT}
         if layout:
-            args["context_layout_offer"] = {"contract": layout, "insertion_rule": "after-client-messages" if layout.endswith("/2") else "within-current-human-data"}
+            rules = {
+                "stbrain-context-layout/2": "after-client-messages",
+                "stbrain-context-layout/3": "within-current-human-data",
+                "stbrain-context-layout/4": "separate-host-data-after-human",
+            }
+            args["context_layout_offer"] = {"contract": layout, "insertion_rule": rules[layout]}
         return args, self.f.store.build_pre_generation_context(**args)
 
     def test_new_contract_replay_and_restart_keep_same_hash_for_all_layouts(self):
-        for layout in (None, "stbrain-context-layout/2", "stbrain-context-layout/3"):
+        for layout in (None, "stbrain-context-layout/2", "stbrain-context-layout/3", "stbrain-context-layout/4"):
             with self.subTest(layout=layout):
                 args, result = self.prepare(layout)
                 self.assertEqual("context_prepared", result["decision"])
                 bundle = result["context_bundle"]
                 self.assertEqual(BUNDLE_CONTRACT, bundle["contract"])
+                self.assertEqual(args.get("context_layout_offer"), bundle["layout"])
                 self.assertEqual(7, len(bundle)); self.assertEqual(_sha256(bundle), result["context_hash"])
                 self.assertTrue(valid_history(bundle["self_thought_history"]["source"]))
                 restarted = ModuleOneOnboardingStore(self.f.database, capability_secret=self.f.store.capability_secret,

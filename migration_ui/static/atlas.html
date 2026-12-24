@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>导入与搬迁记忆 · ST 记忆星图</title>
+  <link rel="stylesheet" href="./atlas.css">
+  <script src="./atlas.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <svg viewBox="0 0 320 180" aria-hidden="true">
+      <g transform="rotate(-22 165 90)" fill="none" stroke="currentColor">
+        <ellipse cx="165" cy="90" rx="150" ry="47" stroke-opacity=".35"/>
+        <ellipse cx="165" cy="90" rx="118" ry="66" stroke-opacity=".38" stroke-dasharray="2 5"/>
+        <ellipse cx="165" cy="90" rx="79" ry="78" stroke-opacity=".18"/>
+        <circle cx="40" cy="64" r="4" fill="#87efe3"/>
+        <circle cx="280" cy="105" r="5" fill="#cbc3ff"/>
+        <circle cx="98" cy="132" r="2" fill="currentColor"/>
+      </g>
+      <path fill="#e1faff" d="M165 36 Q169 86 216 90 Q169 94 165 144 Q161 94 114 90 Q161 86 165 36"/>
+      <path fill="#cfc1ff" d="M225 85 Q227 100 241 101 Q227 103 225 117 Q223 103 209 101 Q223 100 225 85"/>
+    </svg>
+    <small>STILLERBRAIN　/　记忆星图</small>
+    <h1>导入与搬迁记忆</h1>
+    <p>从聊天里整理新的记忆，或把旧记忆原文搬进 ST。</p>
+  </header>
+  <noscript>请开启 JavaScript 使用记忆迁移。</noscript>
+  <section class="card" id="target">
+    <div class="line">
+      <h2><i id="light"></i>目标 ST</h2>
+      <button type="button" id="disconnect" class="link" hidden>断开并清空</button>
+    </div>
+    <p id="address" dir="ltr"></p>
+    <form id="login" autocomplete="off">
+      <label for="human-token">ST 人类令牌</label>
+      <div class="row">
+        <input id="human-token" type="password" placeholder="STBRAIN_HUMAN_TOKEN" autocomplete="off" required>
+        <button id="connect">连接并查询进度</button>
+      </div>
+      <p>使用 ST 部署配置中的人类令牌。令牌仅在本页内存中使用，连接时读取推荐提示词和最近进度。</p>
+    </form>
+  </section>
+  <p role="alert" id="error" hidden></p>
+
+  <section class="card" id="report" hidden>
+    <div class="line">
+      <h2 id="phase" role="status">正在查询进度</h2>
+      <button type="button" id="refresh" class="link">刷新进度</button>
+    </div>
+    <progress id="bar" aria-label="已处理批次"></progress>
+    <p id="counts"></p>
+    <dl>
+      <div><dt>已写入</dt><dd id="stored">0</dd></div>
+      <div><dt>已跳过</dt><dd id="skipped">0</dd></div>
+      <div><dt>失败</dt><dd id="failed">0</dd></div>
+      <div><dt>待核对</dt><dd id="unknown">0</dd></div>
+    </dl>
+    <p id="report-error"></p>
+    <ol id="details"></ol>
+    <p id="resume"></p>
+    <button type="button" class="outline" id="cancel" hidden>停止处理</button>
+    <button type="button" id="next" hidden>整理下一批</button>
+  </section>
+
+  <form autocomplete="off" id="setup" hidden>
+    <fieldset id="inputs">
+      <div class="columns">
+        <section class="card">
+          <h2><small>01</small>选择来源</h2>
+          <div class="switch" role="group" aria-label="操作方式">
+            <button type="button" id="mode-chat" aria-pressed="true">导入聊天记录<span>按天或事件</span></button>
+            <button type="button" id="mode-library" aria-pressed="false">搬迁已有记忆<span>Ombre（OB）等</span></button>
+          </div>
+          <div id="chat">
+            <label for="group-by">整理方式</label>
+            <select id="group-by">
+              <option value="event">按事件 · 合并同一话题的讨论</option>
+              <option value="day">按天 · 分日期整理</option>
+            </select>
+            <p id="group-tip"></p>
+          </div>
+          <div id="library" hidden>
+            <label for="source-kind">读取方式</label>
+            <select id="source-kind">
+              <option value="file">从导出文件搬迁</option>
+              <option value="ombre_password">Ombre（OB）· 后台密码登录</option>
+              <option value="ombre">Ombre（OB）· 使用已有会话</option>
+              <option value="url">其他记忆库 · HTTPS 导出链接</option>
+            </select>
+            <p>每条旧记忆保留原文，由外部模型补充分类和检索信息。单次最多 1000 条。</p>
+          </div>
+          <div id="upload">
+            <label for="source-file">选择文件</label>
+            <input id="source-file" type="file" required>
+          </div>
+          <div id="remote" hidden>
+            <label id="source-label" for="source-url"></label>
+            <input id="source-url" type="url" placeholder="https://" spellcheck="false" maxlength="2048">
+            <label id="key-label" for="source-key"></label>
+            <input id="source-key" type="password" autocomplete="off">
+            <p id="remote-tip"></p>
+          </div>
+          <div id="format">
+            <label for="source-format">资料格式</label>
+            <select id="source-format">
+              <option value="auto">自动识别聊天导出</option>
+              <option value="db">聊天数据库 · SQLite</option>
+              <option value="json">JSON</option>
+              <option value="jsonl">JSONL</option>
+              <option value="txt">TXT</option>
+              <option value="md">Markdown</option>
+              <option id="zip" value="zip">Ombre 备份 ZIP</option>
+            </select>
+            <div id="mapping" hidden>
+              <label for="text-field">正文所在字段</label>
+              <input id="text-field" value="content" maxlength="64" placeholder="content" spellcheck="false">
+            </div>
+            <p id="format-tip"></p>
+          </div>
+          <p id="limit"></p>
+          <div id="preview" hidden>
+            <p>点「读取会话」将整份文件上传到上方的 ST。备份可能含设置和密钥，请核对地址。确认导入后，整理模型只收到所选会话的文字、角色、日期及提示词。</p>
+            <button type="button" id="read" class="outline">读取会话</button>
+            <div id="picker" hidden>
+              <div class="line">
+                <strong id="summary" role="status"></strong>
+                <button type="button" class="link" id="all">全选</button>
+                <button type="button" class="link" id="none">清空</button>
+              </div>
+              <div id="sessions" role="group" aria-label="要导入的会话"></div>
+              <p>每个窗口单独整理。预览保留 15 分钟，重新读取会替换上一次预览。</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2><small>02</small>外部整理模型</h2>
+          <label for="model-url">OpenAI 兼容地址 · HTTPS</label>
+          <input id="model-url" type="url" placeholder="https://…/v1" spellcheck="false" maxlength="2048" required>
+          <div class="pair">
+            <div>
+              <label for="model-name">模型 ID</label>
+              <input id="model-name" placeholder="服务商提供的名称" maxlength="200" spellcheck="false" required>
+            </div>
+            <div>
+              <label for="model-key">模型 API Key</label>
+              <input id="model-key" type="password" autocomplete="off" placeholder="本次使用" required>
+            </div>
+          </div>
+          <div class="line prompt">
+            <label id="prompt-label" for="model-prompt">聊天导入提示词</label>
+            <button id="restore" type="button" class="link">恢复推荐</button>
+          </div>
+          <textarea id="model-prompt" rows="7" maxlength="8000" spellcheck="false" required></textarea>
+          <p id="prompt-tip"></p>
+        </section>
+      </div>
+      <section class="card">
+        <h2><small>03</small>核对去向</h2>
+        <p id="flow"></p>
+        <p>ST 接收所填凭据，读取资料，将正文、日期、角色和提示词交给第三方模型。整理服务可能计费。来源凭据只用于读取来源。</p>
+        <p>记忆按情感、学习、工具、规划写入此 ST。归入规划的条目会成为<strong>活跃计划</strong>。</p>
+        <label class="consent">
+          <input type="checkbox" id="consent" required>
+          我已了解以上说明，同意 ST 读取本批资料，交给所选外部模型整理并写入普通记忆。
+        </label>
+        <button id="start" disabled>一键导入</button>
+      </section>
+    </fieldset>
+  </form>
+  <aside>
+    <h2>关于第一人称记忆</h2>
+    <p>外部模型没有原 AI 的上下文和既有记忆，无法保证完整还原原 AI 的第一视角情感。对主体性要求高时，请慎重考虑。</p>
+    <p>模块一「自我定义」由原 AI 自己书写。搬迁后，可以请原窗口的 AI 回看、修整或改写记忆。</p>
+  </aside>
+</main>
+</body>
+</html>

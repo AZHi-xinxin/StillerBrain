@@ -1,12 +1,12 @@
 {
   "format": "stiller-source-release-state/1",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "release_channel": "stable",
   "distribution": "open-source-stable-release",
   "license": "AGPL-3.0-only",
-  "base_public_commit": "26a6986cbf8868d6d2a7b022b66eb4738fd0a64b",
+  "base_public_commit": "a7e81948d1a3fa30d36d287f04fa99f1a5c56b4e",
   "historical_public_state": "source-release-state-1.0.2.json",
-  "implemented_revisions": "Gemini 4 Carbon context layout v4 for stable chat history and tool continuations, prefix diagnostics and cache usage reporting.",
+  "implemented_revisions": "Import selected chat windows and migrate ordinary memory from Ombre or exports with human authorization, source-specific prompts and resumable progress.",
   "blind_listening_probe_calls": 0,
   "upstream_audio_verification": {
     "scope": "Local HTTP gateway with synthetic recordings and a simulated provider. Relay compatibility depends on the configured upstream."
@@ -24,8 +24,11 @@
     "preserve_private_config_and_identity": true
   },
   "automated_regressions_use_synthetic_state": true,
-  "core_dependencies_changed": false,
+  "core_dependencies_changed": true,
   "integrity_manifest": "SOURCE-PACKAGE-MANIFEST.json",
   "optional_video_dependency": "requirements-astra-video-linux.lock",
-  "video_validation": "Synthetic MP4 fixtures, local HTTP and simulated provider transports."
+  "video_validation": "Synthetic MP4 fixtures, local HTTP and simulated provider transports.",
+  "added_core_dependencies": [
+    "tzdata==2026.6"
+  ]
 }

@@ -74,6 +74,17 @@ inventories above remain records of their previous baselines: these functional
 tests do not constitute a new complete dependency inventory, fresh-install
 certification, vulnerability audit, or review of all bundled codec licenses.
 
+## Time zone data for memory import
+
+[tzdata 2026.6](https://pypi.org/project/tzdata/2026.6/) supplies IANA 2026f
+time zone data when Python cannot find a system time zone database. The Windows
+x86_64 and Linux x86_64 and arm64 locks all select the same
+`tzdata-2026.6-py2.py3-none-any.whl`. The three inventories record its verified
+SHA-256 and the `Apache-2.0` identifier from the wheel's `License` field.
+The wheel includes the copyright notice in
+`tzdata-2026.6.dist-info/licenses/LICENSE` and the full Apache License 2.0 in
+`tzdata-2026.6.dist-info/licenses/licenses/LICENSE_APACHE`.
+
 ## Clients and source provenance
 
 The ST gateway implements Python-side protocol adaptation. The release does not include the RikkaHub native client or its APK, Kotlin/Java code, UI resources, or modified frontend. RikkaHub's inspected revision has its own [GNU AGPL v3 license](https://raw.githubusercontent.com/rikkahub/rikkahub/12ee935e0b0063dc3194d5145248795e071393cc/LICENSE). Interface compatibility does not relicense that client and is not a license to copy its implementation into this package.

@@ -6,7 +6,7 @@
 > python -B scripts/install_phone.py update --execute
 > ```
 >
-> 会自动从 GitHub 下载最新正式版源码到独立新目录，并直接衔接下方的 `upgrade` 安全备份升级流程（支持 `--mirror 加速前缀` 与标准代理环境变量），无需手动 `git clone` 或填写 `--from-source`。从 `1.0.2` 及更早版本升级时，按下方手动步骤直接升到 `1.0.12`。
+> 会自动从 GitHub 下载最新正式版源码到独立新目录，并直接衔接下方的 `upgrade` 安全备份升级流程（支持 `--mirror 加速前缀` 与标准代理环境变量），无需手动 `git clone` 或填写 `--from-source`。从 `1.0.2` 及更早版本升级时，按下方手动步骤直接升到 `1.0.13`。
 
 适用：用 `install_phone.py` 建立的 Termux → 专用 Ubuntu 24.04 ARM64 实例，仍保留完整旧源码、`phone-owner.json` 和原专用目录。其他手动部署、改过安装归属、丢失旧源码的实例，不套用本流程。**不卸载 Termux、不清数据、不重建发行版、不重新生成密钥。**
 
@@ -16,11 +16,11 @@
 
 在原来运行 ST 的 Termux 终端按一次 `Ctrl+C`，等待正常退出。若手动启动过其他写同一数据库的进程，也要先停止；脚本不会替你杀别的进程。以下命令在 **Termux 外层** 执行，不是在 Ubuntu 里面。
 
-不要在旧源码目录直接 `git pull` 或切换版本。安装标记绑定旧源码内容；保留原目录是校验与回退的依据。以下命令固定正式标签 `v1.0.12`，使用可复现的完整发行包，而非随时更新的 `main`。另取一个尚不存在的新目录：
+不要在旧源码目录直接 `git pull` 或切换版本。安装标记绑定旧源码内容；保留原目录是校验与回退的依据。以下命令固定正式标签 `v1.0.13`，使用可复现的完整发行包，而非随时更新的 `main`。另取一个尚不存在的新目录：
 
 ```sh
 cd "$HOME"
-git clone --depth 1 --branch v1.0.12 https://github.com/AZHi-xinxin/StillerBrain.git StillerBrain-phone-update
+git clone --depth 1 --branch v1.0.13 https://github.com/AZHi-xinxin/StillerBrain.git StillerBrain-phone-update
 cd "$HOME/StillerBrain-phone-update"
 python -B scripts/install_phone.py upgrade --from-source "$HOME/StillerBrain-phone-source" --directory "$HOME/StillerBrain-phone"
 ```
@@ -38,7 +38,7 @@ python -B scripts/install_phone.py upgrade --from-source "$HOME/StillerBrain-pho
 1. 校验新旧源码、旧安装归属、同一 Ubuntu 实例及操作锁，检查服务端口已停止。
 2. 用 SQLite 备份接口制作主库、想法库、保险库三份离线快照，检查完整性和哈希。
 3. 复制已有私有配置与数据准备候选副本；原实例连同原运行环境完整保留。
-4. 为候选安装锁定依赖，短暂启动三个本机服务检查，随后停止；**不请求真实模型**。
+4. 为候选安装锁定依赖（1.0.13 新增时区数据包 `tzdata==2026.6`），短暂启动三个本机服务检查，随后停止；**不请求真实模型**。
 5. 确认 `config.env` 与密码授权文件未变化，成功后才更新源码归属标记。
 
 备份位于终端打印的 `~/StillerBrain-phone/phone-upgrades/upgrade-…/`：`databases/` 是带校验清单的三库备份，`original/` 是切换前的完整私有实例，包括原运行环境和配置。目录含网关 Key、MCP 令牌及私人记忆，**请勿公开、发群或放到共享存储**。它不是跨设备灾备；卸载 Termux 仍会删除 Termux 私有空间。

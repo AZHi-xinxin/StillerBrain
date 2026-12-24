@@ -40,6 +40,8 @@ import httpx
 from .balance import BalanceError, read_balance
 from .image_files import ImageFiles, ImageFilesError, MAX_REQUEST_BYTES as IMAGE_FILES_MAX_REQUEST_BYTES
 from .atlas import AtlasGateway, handle_atlas_request
+from .migration import handle_migration
+from migration_ui.atlas_import import AtlasImport
 from .routes import (AudioRoutes, GatewayRoute, MAX_EXTRA_ROUTES, audio_routes_from_env,
                      routes_from_env, validate_audio_routes, validate_route)
 from .reasoning_control import apply_upstream_reasoning_control
@@ -1060,6 +1062,7 @@ class GatewayConfig:
     max_tool_tail_bytes: int = DEFAULT_MAX_TOOL_TAIL_BYTES
     stream_keepalive_seconds: float = DEFAULT_STREAM_KEEPALIVE_SECONDS
     audio_routes: AudioRoutes = field(default=(), repr=False)
+    migration_env: tuple[tuple[str, str], ...] = field(default=(), repr=False)
 
     def __post_init__(self) -> None:
         validate_audio_routes(self.audio_routes)
@@ -1227,6 +1230,10 @@ class GatewayConfig:
             context_layout=os.environ.get("STBRAIN_GATEWAY_CONTEXT_LAYOUT", "legacy"),
             claude_cache_routes=_claude_cache_routes_from_env(),
             audio_routes=audio_routes_from_env(os.environ),
+            migration_env=tuple((name, os.environ.get(name, "")) for name in (
+                "STBRAIN_DB_PATH", "STBRAIN_MCP_PORT", "STBRAIN_MCP_TOKEN", "STBRAIN_OWNER_ID",
+                "STBRAIN_MODEL_ID", "STBRAIN_ACCESS_PROFILE",
+            )),
             native_self_thought=os.environ.get("STBRAIN_GATEWAY_NATIVE_SELF_THOUGHT", "auto"),
             opencode_go_session=_opencode_go_session_from_env(),
             short_term_enabled=os.environ.get("STBRAIN_GATEWAY_SHORT_TERM", "1") == "1",
@@ -1506,6 +1513,11 @@ class GatewayApplication:
         self.image_files = ImageFiles(config.gateway_token)
         self._balance_transport = balance_transport
         self._balance_slots = threading.BoundedSemaphore(2)
+        self.migration = AtlasImport(
+            dict(config.migration_env), self._atlas_protected_values,
+            authorities=(config.gateway_token, config.host_token, config.human_token,
+                         config.management_token, *config.management_forbidden_tokens),
+        )
         self.atlas = AtlasGateway(config.control_url, config.host_token,
                                   protected_values=self._server_secrets,
                                   protected_values_provider=self._atlas_protected_values,
@@ -5703,6 +5715,8 @@ class _GatewayHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         if handle_management_request(self, "GET"):
             return
+        if handle_migration(self, "GET", GatewayError):
+            return
         if handle_atlas_request(self, "GET"):
             return
         route = urlsplit(self.path).path
@@ -5745,6 +5759,8 @@ class _GatewayHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         if handle_management_request(self, "POST"):
+            return
+        if handle_migration(self, "POST", GatewayError):
             return
         if handle_atlas_request(self, "POST"):
             return

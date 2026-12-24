@@ -1,7 +1,7 @@
 {
   "format": "stiller-source-package/1",
   "distribution": "open-source-stable-release",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "files": [
     {
       "path": ".env.example",
@@ -17,7 +17,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "f729126453068b43c4f84c112825be0a95465ef84b05f927a022394a74babff4"
+      "sha256": "5703b3275d82fbcfe6b540c2a7f496de354bc0c42b4212adb271db3c087298ea"
     },
     {
       "path": "COMMERCIAL-LICENSE.md",
@@ -37,11 +37,11 @@
     },
     {
       "path": "PRIVACY.md",
-      "sha256": "0f69e1a63e48e9a586c7f2fb73511aafa2a3832d63f7087b9e073ea3131abd97"
+      "sha256": "a3433a1f66939933cd527f576c8b2a2e5e7b4570d23a245ca142c986c208b624"
     },
     {
       "path": "README.md",
-      "sha256": "f0d59bf26f6f757b81b7b1a5f3e786518f94fcae91f653b3516c9d2f38037120"
+      "sha256": "9c039659b12f7f5e249cc7d53f4900b900fa18fa4ca6a69ff68933023dcc29a4"
     },
     {
       "path": "RELEASE-NOTES-0.2.0-preview.1.md",
@@ -148,6 +148,10 @@
       "sha256": "7806c0c942a9980d34fd08b82fb058b8b4ec2ce0b5b0edeee7c815b9cf02b772"
     },
     {
+      "path": "RELEASE-NOTES-1.0.13.md",
+      "sha256": "645f70270cf373521c08ebee3a912dffab513cf41a8825867272f341d0d3a1f0"
+    },
+    {
       "path": "RELEASE-NOTES-1.0.2.md",
       "sha256": "532f41fa080588dfd40d51419fa3691e336c0e5918f173a0676a79c438fdf2a4"
     },
@@ -201,7 +205,7 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "sha256": "997ba3cf74289a56e7b95287c2bf768ca22335a5f4a7f4f66c6b9192c75ea951"
+      "sha256": "165429ce5b3ea49e5000180f9a68602d3c14ff1945374601117f84dd2b06a5a4"
     },
     {
       "path": "docs/ARCHITECTURE.md",
@@ -213,7 +217,7 @@
     },
     {
       "path": "docs/ATLAS.md",
-      "sha256": "18dfadb82a6adc8b5f959a3a58e49c36734d4b29e6c7c7f99538e0261303ec9c"
+      "sha256": "db3654951a442765c75b475193a3e3958a20ae76149df1d7cd987755ae3b5152"
     },
     {
       "path": "docs/CACHE-TROUBLESHOOTING.md",
@@ -229,7 +233,7 @@
     },
     {
       "path": "docs/DEPENDENCIES.md",
-      "sha256": "889ea338ae2877362d799fcbeca65feffa944f0f46e1fb13a34a53e93b6cdbca"
+      "sha256": "ccd538830c48bfb6409304af311529dcd61bdcf57d88534c565b6c2e0400e7d5"
     },
     {
       "path": "docs/DYNAMIC-TOOLS.md",
@@ -261,7 +265,7 @@
     },
     {
       "path": "docs/INSTALL.md",
-      "sha256": "99e227a22d6d9c32e536cbc3f31cd87e3e3ebac4f1a3333c96edef7f67ae1846"
+      "sha256": "fe8f83539207b08020e66793efcb093ad8ad4de237ba1f2c5af63246f59f3c9b"
     },
     {
       "path": "docs/LICENSING-DECISION.md",
@@ -296,6 +300,10 @@
       "sha256": "f5c243078285f9382406972f7850a74ca3ab372edadb552cf103b3e1097b1610"
     },
     {
+      "path": "docs/MEMORY-IMPORT.md",
+      "sha256": "ecb016bda0ce013270c6cdda48335ace029cfa2f520034454a82d4d5ebd907ad"
+    },
+    {
       "path": "docs/MODULES.md",
       "sha256": "90082af992d9da4e5d04826965534bb7b8ccdabe3e66a7a5ce952ec83cfa31aa"
     },
@@ -317,15 +325,15 @@
     },
     {
       "path": "docs/PHONE-LOCAL.md",
-      "sha256": "8abda56715c35d2c69b72053f417a327132cf677c88a431fb36dc2f2ad990c93"
+      "sha256": "796439ca02526818cdf4b5ffa67f68e8fb3b447a682e8da9940f26d1f241cc3f"
     },
     {
       "path": "docs/PHONE-UPGRADE.md",
-      "sha256": "d04b48e72d8cfbe354d45040fda244664f3d34cb42762a648d304b516107a83c"
+      "sha256": "bf14d816ad2bc48074964763f5e853d32ebbcf8a37e90469c3d313cfa5505654"
     },
     {
       "path": "docs/RELEASE-CHECKLIST.md",
-      "sha256": "7c3a9a842fbb04ae14da30ec5b0c4979aaefe9942945e038941008976c31a443"
+      "sha256": "cf714d734d34c5b7df52008f58e3a62b7a8474ead01278cc071c13edb9a5738d"
     },
     {
       "path": "docs/RETRIEVAL.md",
@@ -373,7 +381,7 @@
     },
     {
       "path": "docs/UPDATE-VALIDATION.md",
-      "sha256": "9aca4de9c0d16311fa92dc7a297163f4966aece7cbeb8657f16528e1b46c9fc8"
+      "sha256": "8348698f6b904c667ec1f085869daa87e3cda8cf48fee6dd2bccd2de79fa609d"
     },
     {
       "path": "docs/assets/stiller-cover.svg",
@@ -381,15 +389,15 @@
     },
     {
       "path": "docs/dependency-inventory-linux-arm64-py312.json",
-      "sha256": "9a366b2feaeea783911c6290dcd5c90d284807857164466fba7fd5e3c2c94e68"
+      "sha256": "bbc9a0a16f597fe6135a801c5511a51d0835077cfa45c3bf037c996db9537981"
     },
     {
       "path": "docs/dependency-inventory-linux-py312.json",
-      "sha256": "df60d7a6bc299111722530856136d708d013c8a4cf01e9882e02f07a33e4f99a"
+      "sha256": "26ee9436639796963c9d75f016b56d15e38d26d6291720059f65d580107df892"
     },
     {
       "path": "docs/dependency-inventory.json",
-      "sha256": "5fa6c7922a150ad63bef9b223781f4bddf20c10b886d49a2c02e7cd72e103798"
+      "sha256": "c69d67db8f07460fcee60aa75af217135a6e12788f1fb62b4c07b52976d499c8"
     },
     {
       "path": "docs/dependency-osv-check.json",
@@ -937,11 +945,43 @@
     },
     {
       "path": "migration_ui/README.md",
-      "sha256": "126a52af3f28a9541be0be0eb03473ff492924cb61a8aeb0ec0acb99eb8afaea"
+      "sha256": "f4137437422bf3d2ae847a09831ce1e7974f0797a3f60d9de6837896344bef56"
     },
     {
       "path": "migration_ui/__init__.py",
       "sha256": "f742abc460376ca07ae8edd2354af8f6fdc00cab004e6b79e362a105acb1a580"
+    },
+    {
+      "path": "migration_ui/atlas_import.py",
+      "sha256": "18805c5d4eb43f18b7f70245ba1abbefcf963faf51ccd1b9be39d625027acffb"
+    },
+    {
+      "path": "migration_ui/atlas_writer.py",
+      "sha256": "a5956a83d1d9b4287b6e4a982723116770e7149e0973b6e1141723f1d6ddde6b"
+    },
+    {
+      "path": "migration_ui/chat_archive.py",
+      "sha256": "e3ce655703e30aa84e64e17f5df9ffae45dfe9d903c344acf4a0c3114f56d16d"
+    },
+    {
+      "path": "migration_ui/chat_deepseek.py",
+      "sha256": "97637c2d2681e70b6a8d0928f9396573db8512c0a8401c2b9f7cadd7089cda32"
+    },
+    {
+      "path": "migration_ui/chat_frontends.py",
+      "sha256": "1d99867873067ffd94bfe0b14aa7b4eb715398e3a13c3ca7998518c853837c0b"
+    },
+    {
+      "path": "migration_ui/chat_preview.py",
+      "sha256": "ec805d00d904c3bedbfffe2de062a1abc248801b2c4667cbfaa8b6f70005cafd"
+    },
+    {
+      "path": "migration_ui/chat_source.py",
+      "sha256": "59c47f641bfb571d858dcb29e83fb63039e9eec84a5bc47f5d1d76cfa08c2211"
+    },
+    {
+      "path": "migration_ui/chat_sqlite.py",
+      "sha256": "56e815b01df031778c7499ee542cabf6faf825f96d67edbd803674349b217d21"
     },
     {
       "path": "migration_ui/clients.py",
@@ -956,12 +996,36 @@
       "sha256": "27970cdbfd10d31970d618d51ee857fe217c9ba19ee81dd3e0966d487ae4b12d"
     },
     {
+      "path": "migration_ui/external.py",
+      "sha256": "706e229c7fb694862339b2952ba77e36d2157593833982907a9deb2892a9ce60"
+    },
+    {
+      "path": "migration_ui/library_source.py",
+      "sha256": "7af3e2392c86c9ad91d2c37e9029d3088d486c3f66dc4e3fa1911680380c56d0"
+    },
+    {
+      "path": "migration_ui/organizer.py",
+      "sha256": "6bf762895cf6b4c0d327cbb575a8baf64975d70d8c4da57e9b0f3d9f12d9051d"
+    },
+    {
       "path": "migration_ui/server.py",
       "sha256": "5a8f0312036dd08b59c9348acdffe66d679e743ff74c4df944df9a363c22b5ec"
     },
     {
       "path": "migration_ui/static/app.js",
       "sha256": "4b144329ab671361493cd60a6f79612c46c2fb7e4116dc63d5cced4e564ecff9"
+    },
+    {
+      "path": "migration_ui/static/atlas.css",
+      "sha256": "298044e90767ee8c28b7cf1f921c702ced8173d787fcbba638a30cedb25efee9"
+    },
+    {
+      "path": "migration_ui/static/atlas.html",
+      "sha256": "967f7cb341f45069a111765651cb3cb16d7f21d368ceb3658e8b96c022c37802"
+    },
+    {
+      "path": "migration_ui/static/atlas.js",
+      "sha256": "5d4c53b0b71f6f8ae753f9d7b17730ad6c32356686a857bef7ad8c4459732976"
     },
     {
       "path": "migration_ui/static/index.html",
@@ -982,6 +1046,42 @@
     {
       "path": "migration_ui/tests/browser-smoke.cjs",
       "sha256": "21ba4c2f45d469aeacf88e7be4d29a0886347e4a566a086edf2be02d3874fec6"
+    },
+    {
+      "path": "migration_ui/tests/test_atlas_import.py",
+      "sha256": "a5763e764221f78ca27c280f2017f36e76fc80d97d909b82143ce673b6f845e0"
+    },
+    {
+      "path": "migration_ui/tests/test_atlas_migration_e2e.py",
+      "sha256": "f5ef51f3e04dda0caeaf34c920e37dd382018c9f026adb965e313139d15dfa46"
+    },
+    {
+      "path": "migration_ui/tests/test_atlas_writer.py",
+      "sha256": "99614ed35f49bdee81352a78b2d427c39c2840ba5b25580bef68738f330f34be"
+    },
+    {
+      "path": "migration_ui/tests/test_chat_archives.py",
+      "sha256": "6658a9fabaf28eed1dddffff557ad96b226bc9c9aa1b81768330a9afcbe2886c"
+    },
+    {
+      "path": "migration_ui/tests/test_chat_deepseek.py",
+      "sha256": "4a0251fa9890d241e21b5738787500fa397b103ef2c1c852e3ae55a9eec82f08"
+    },
+    {
+      "path": "migration_ui/tests/test_chat_frontends.py",
+      "sha256": "dab312bdb51212eb5eeb1225bd01b0f5ef7bcc8e05779acd56e81a1e7f4e028d"
+    },
+    {
+      "path": "migration_ui/tests/test_chat_previews.py",
+      "sha256": "d6338791abd4f8bed7ac6cc376e53ba34b35546f1281597c06ce33bd3f3b6c71"
+    },
+    {
+      "path": "migration_ui/tests/test_chat_sqlite.py",
+      "sha256": "3ebd60c5c1a47c1ddd69c2d7942687fcfbb3f75a047891ffeab497c61d7db1b3"
+    },
+    {
+      "path": "migration_ui/tests/test_library_source.py",
+      "sha256": "7297a38303ccc739034419b8b06536cd6ffcd98d0319845fcd12eef848924cd8"
     },
     {
       "path": "migration_ui/tests/test_migration.py",
@@ -1057,7 +1157,7 @@
     },
     {
       "path": "release-state.json",
-      "sha256": "cc359d37779d120f5f34419c93a536db7562143147256df9299fa30ba40b6449"
+      "sha256": "b24f05d1d620a41316c76708701ca5f0c79b1d1300df7bc24a74d33f50365324"
     },
     {
       "path": "requirements-astra-video-linux.lock",
@@ -1065,11 +1165,11 @@
     },
     {
       "path": "requirements-linux-arm64-py312.lock",
-      "sha256": "21d93748859694359252989ecd3879c68493c11fe31f87f14d47723b14a00716"
+      "sha256": "609b7bfd7d6552bf214d1f0f73935a2d2254be039278128aebe1cc6bc2a60647"
     },
     {
       "path": "requirements-linux-py312.lock",
-      "sha256": "75f6454890e56f59f31f41b49b068aa086d845f5cff1fb0e338d9d7c1c945353"
+      "sha256": "9abe37e382143c2eb9ef6c5a17c6ea3fa53cc477964010878d6d1861b8d8bc3f"
     },
     {
       "path": "requirements-semantic.txt",
@@ -1077,11 +1177,11 @@
     },
     {
       "path": "requirements-windows-py314.lock",
-      "sha256": "2f4c9afd47d6ac3742ca747830bc56bf120b44520a1dc05cdc30c0a3e2fa58af"
+      "sha256": "5a295e25bb4247d18fa31e7c750d8f56eab5906827fa1b993d9fe3fb1d303ff8"
     },
     {
       "path": "requirements.txt",
-      "sha256": "a13c62e0e8dc654973076d14d53db03b03d7891d1543974fc7ac749677f52e73"
+      "sha256": "96db05384a2826b407df07a553d48e3bc41132a405a703412d27ee6b86674980"
     },
     {
       "path": "rikkahub_gateway/README.md",
@@ -1529,7 +1629,7 @@
     },
     {
       "path": "source-release-state.json",
-      "sha256": "a9c1a007bf348d1bcfbe68e26eceab387fde2b18e306484884c979bbe89b0cf5"
+      "sha256": "668b4c6d7edf8522c0c003779201eb22d985aa2f11ad5ca8910d2f45c2f2ea6e"
     },
     {
       "path": "stillerbrain_gateway/README.md",
@@ -1600,6 +1700,10 @@
       "sha256": "daaca0885b8fd72edb13469ae9fde697da966f2d9aae8ede94858c5ee43ad788"
     },
     {
+      "path": "stillerbrain_gateway/migration.py",
+      "sha256": "63fc546944850f2e9657a30e5a7874d324efdad5d7401ae8b36329cb0778177a"
+    },
+    {
       "path": "stillerbrain_gateway/native_audio.py",
       "sha256": "8743548f7555269f3fdd3c9f9fc96dc598d555296352b5d07bfd4b34719d0124"
     },
@@ -1645,7 +1749,7 @@
     },
     {
       "path": "stillerbrain_gateway/server.py",
-      "sha256": "f1126fc7000b0f969ef62b9ab4eccc65efa0a3c4c0e003e214910302168fe9d4"
+      "sha256": "876634ba94886477d8209704865a06d4cec83104e8c84cedf6d37bacfdfd86bc"
     },
     {
       "path": "stillerbrain_gateway/short_term.py",

@@ -1,7 +1,7 @@
 {
   "format": "stiller-dependency-inventory/1",
   "platform": "Windows x86_64 CPython 3.14",
-  "source": "official PyPI installation report",
+  "source": "official PyPI installation report and verified PyPI wheel metadata for tzdata",
   "packages": [
     {
       "name": "annotated-types",
@@ -309,6 +309,16 @@
       "origin_host": "files.pythonhosted.org",
       "metadata_license": "MIT",
       "direct": false,
+      "license_classifiers": []
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.6",
+      "sha256": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec",
+      "distribution": "tzdata-2026.6-py2.py3-none-any.whl",
+      "origin_host": "files.pythonhosted.org",
+      "metadata_license": "Apache-2.0",
+      "direct": true,
       "license_classifiers": []
     },
     {

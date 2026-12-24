@@ -12,13 +12,19 @@
 
 升级后按原命令启动。1.0.8 起配置的[中转原声授权](../stillerbrain_gateway/README.md#中转语音直传)继续生效。可用网关凭证访问 `GET /v1/models`，按模型 ID 核对 `st_audio.enabled`。
 
+## 1.0.13 的时区依赖和迁入入口
+
+新增 `tzdata==2026.6`，在系统时区资料缺失时，按设备时区给聊天记录分组。安装向导与一键更新会按平台锁安装。请为依赖下载保留网络连接，离线部署时把新版锁中的 `tzdata` 加入本地 wheel 目录。
+
+升级后启动网关和 MCP，用手机或电脑浏览器访问目标网关的 `/v1/st/migration/`，使用 ST 人类令牌连接。[查看迁入步骤与反向代理设置](MEMORY-IMPORT.md)
+
 ## 选装短视频支持
 
-普通安装和一键更新沿用原有核心依赖。使用客户端本地抽帧可以直接开始聊天。需要 ST 接收完整 MP4 时，在 Linux 网关的虚拟环境[安装视频解码器](ASTRA-VIDEO.md)，然后按线路设置 [Astra](ASTRA-VIDEO.md) 或 [Gemini](GEMINI-COMPATIBILITY.md#短视频经-st-发送)。重启 ST，在客户端刷新模型列表。
+使用客户端本地抽帧可以直接开始聊天。需要 ST 接收完整 MP4 时，在 Linux 网关的虚拟环境[安装视频解码器](ASTRA-VIDEO.md)，然后按线路设置 [Astra](ASTRA-VIDEO.md) 或 [Gemini](GEMINI-COMPATIBILITY.md#短视频经-st-发送)。重启 ST，在客户端刷新模型列表。
 
-## 从 1.0.2 及更早版本保留数据升级到 1.0.12
+## 从 1.0.2 及更早版本保留数据升级到 1.0.13
 
-按下方[保留数据步骤](#从-0211-保留数据升级)手动替换一次源码，后续即可使用一键更新。1.0.12 沿用 1.0.2 以来的数据库结构、私有配置与核心依赖。
+按下方[保留数据步骤](#从-0211-保留数据升级)手动替换一次源码并更新依赖，后续即可使用一键更新。原身份、配置和记忆继续使用。
 
 ## 从 1.0.1 保留数据升级到 1.0.2
 
@@ -38,8 +44,14 @@
 
 1. 等当前生成和工具调用结束，按原部署方式停止 ST 服务。
 2. 下载并校验本版完整源码包，将旧源码目录另存为副本，再把新包完整内容放到**原来绑定的源码绝对路径**。这一层应直接包含 `README.md`、`scripts` 和 `SOURCE-PACKAGE-MANIFEST.json`。
-3. 使用原私有环境的 Python 运行 `scripts/check_source_package.py` 核对完整清单，再沿原启动命令启动。安装向导的 `installer.json` 会核对原源码路径。
-4. 核对原连接、记忆读取及一次工具续调用。
+3. 在新源码目录激活原 ST 私有目录里的 `venv`，运行 `python -B scripts/check_source_package.py`，核对 `source_archive_integrity_ok` 为 `true`。
+4. 在同一个虚拟环境中按下表选择一条命令更新依赖。完成后运行 `python -m pip check`，再沿原启动命令启动，核对原连接、记忆读取及工具续调用。
+
+| 运行平台 | 在源码目录执行 |
+| --- | --- |
+| Windows x64 · Python 3.14 | `python -m pip install --only-binary=:all: --require-hashes -r requirements-windows-py314.lock` |
+| Linux x64 · Python 3.12 | `python -m pip install --only-binary=:all: --require-hashes -r requirements-linux-py312.lock` |
+| Linux ARM64 · Python 3.12 | `python -m pip install --only-binary=:all: --require-hashes -r requirements-linux-arm64-py312.lock` |
 
 手工运维也可在新源码目录中，使用原私有 `venv` 的 Python 执行 `scripts/stiller_ops.py check --config <原config.env>`，通过后用相同参数执行 `start`，见 [运维说明](OPERATIONS.md)。手机本地实例使用 [专用升级流程](PHONE-UPGRADE.md)。
 
@@ -97,7 +109,7 @@ OpenCode Go 或本地代理可按 [网关路由配置](../stillerbrain_gateway/R
 
 ## 3. 下载并打开源码
 
-打开 [1.0.12 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.12)，下载 [StillerBrain-1.0.12-source.zip](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.12/StillerBrain-1.0.12-source.zip)，对照 [SHA256SUMS.txt](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.12/SHA256SUMS.txt) 核对压缩包后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。该正式包带有匹配源码的完整性清单，安装或手动升级前建议先运行 `python -B scripts/check_source_package.py`（Linux/macOS 用 `python3 -B scripts/check_source_package.py`）确认返回 `"source_archive_integrity_ok": true`。
+打开 [1.0.13 正式发布页](https://github.com/AZHi-xinxin/StillerBrain/releases/tag/v1.0.13)，下载 [StillerBrain-1.0.13-source.zip](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.13/StillerBrain-1.0.13-source.zip)，对照 [SHA256SUMS.txt](https://github.com/AZHi-xinxin/StillerBrain/releases/download/v1.0.13/SHA256SUMS.txt) 核对压缩包后解压。进入能同时看到 `README.md` 和 `scripts` 文件夹的那一层。该正式包带有匹配源码的完整性清单，安装或手动升级前建议先运行 `python -B scripts/check_source_package.py`（Linux/macOS 用 `python3 -B scripts/check_source_package.py`）确认返回 `"source_archive_integrity_ok": true`。
 
 > 请选择发布页附件中的完整源码包，或使用下方固定版本的 `git clone` 命令。仓库主页的 `Code → Download ZIP` 下载的是分支快照，校验结果可能与正式包不同。
 
@@ -106,7 +118,7 @@ Windows 可以在文件夹空白处右键，选择“在终端中打开”，使
 熟悉 Git 的使用者也可以这样下载：
 
 ```sh
-git clone --depth 1 --branch v1.0.12 https://github.com/AZHi-xinxin/StillerBrain.git
+git clone --depth 1 --branch v1.0.13 https://github.com/AZHi-xinxin/StillerBrain.git
 cd StillerBrain
 ```
 

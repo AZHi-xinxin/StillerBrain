@@ -1,8 +1,8 @@
-# 1.0.12 发布检查表
+# 1.0.13 发布检查表
 
-- 版本、固定标签 `v1.0.12`、源码包名称和安装升级链接一致。
+- 版本、固定标签 `v1.0.13`、源码包名称和安装升级链接一致。
 - `LICENSE` 为 GNU AGPL 第 3 版完整标准文本；`NOTICE` 标明 `AGPL-3.0-only`，第三方条款按原许可保留。
-- 核对最终文件集合、逐文件 SHA256、源码包和校验文件；运行 `python -B scripts/check_source_package.py`。
+- 核对三份平台锁中的 `tzdata` 版本与哈希，核对最终文件集合、逐文件 SHA256、源码包和校验文件；运行 `python -B scripts/check_source_package.py`。
 - 在解包源码上完成安装、启动及升级入口验证，按实际结果更新 [本版验证](UPDATE-VALIDATION.md) 与 [发行状态](../source-release-state.json)。
 - 发布源码、标签、Release、完整源码包、Android APK、Linux 桌面包、客户端源码和校验文件。逐件从公开下载入口读回，确认旧版更新器选择 ST 源码包。
 
